@@ -1,4 +1,4 @@
-# Manual testing checklist — Secure Temporary Login 1.0.0
+# Manual testing checklist — Secure Temporary Login 1.0.1
 
 Use a local or staging site. Keep one browser signed in as an administrator ("Admin") and use a
 private/incognito window (or a second browser) for the temporary user ("Guest").
@@ -16,6 +16,7 @@ Plugin screen: **Users → Temporary Access**.
 | 1.6 | Close the dialog. | Success notice; the row shows name, role + *Restricted* badge, *Active*, expiry, "Never signed in". |
 | 1.7 | Try each expiry type: custom duration (e.g. 90 minutes), specific date, "at first sign-in". | Expires column shows the matching text; "at first sign-in" shows e.g. "1 day after first sign-in". |
 | 1.8 | Advanced → set a start date tomorrow. | Status *Scheduled*; opening the link says "Not available yet". |
+| 1.9 | Open **Advanced options** on a wide screen, then at phone width. | Wide: fields in each row start on the same line (Access starts / Usage limit, Language / confirmation checkbox). Phone: one column, even spacing, nothing cut off. |
 
 ## 2. Signing in (Guest window)
 
@@ -33,8 +34,8 @@ Plugin screen: **Users → Temporary Access**.
 | # | Steps | Expected result |
 |---|---|---|
 | 3.1 | Posts/Pages/Media, WooCommerce screens. | Work normally. |
-| 3.2 | Plugins screen. | No **Add New**, no **Activate** on inactive plugins, no **Deactivate** for Secure Temporary Login. Other active plugins can be deactivated, and those can be re-activated. |
-| 3.3 | Users → Add New, Profile, Tools → Import. | "Not allowed" / screens hidden. |
+| 3.2 | Plugins screen. | No **Add New Plugin**, no **Activate** on inactive plugins, no **Deactivate** for Secure Temporary Login. Other active plugins can be deactivated, and those can be re-activated. |
+| 3.3 | Users → Add User, Profile, Tools → Import. | "Not allowed" / screens hidden. |
 | 3.4 | Settings → General: tick *Anyone can register*, role *Administrator*, change admin e-mail; save. | Notice explains these stay unchanged; after saving they are unchanged. |
 | 3.5 | Appearance → Theme/Plugin file editor, Customizer → Additional CSS. | Not available. |
 | 3.6 | Visit `/wp-admin/options.php`. | "Temporary users cannot access this screen." |
@@ -54,7 +55,7 @@ Plugin screen: **Users → Temporary Access**.
 | 4.7 | Select rows → bulk **Extend by 1 day**, **Revoke**, **Delete permanently**. | Confirmation for revoke/delete; counts in the notice. |
 | 4.8 | Delete a temporary user who created a post. | Post remains, reassigned (Settings → reassignment target / creator). |
 | 4.9 | Search, status views (Active/Scheduled/Expired/Revoked), role filter, sorting. | List filters correctly. |
-| 4.10 | Activity log tab, filter "Sign-ins & security", click a person. | Sign-ins, blocked attempts, changes, "Change blocked" entries; no links/tokens anywhere. |
+| 4.10 | Activity log tab, filter "Sign-ins & security", click a person. | Sign-ins, blocked attempts, changes, "Change blocked" entries described in plain language (e.g. "Tried to change the default role for new users", never `option:…`); no links/tokens anywhere. |
 
 ## 5. Settings (Admin)
 
@@ -73,7 +74,7 @@ Plugin screen: **Users → Temporary Access**.
 |---|---|---|
 | 6.1 | Deactivate the plugin (as Admin). | Every temporary account loses its role; Guest sessions end. |
 | 6.2 | Reactivate. | Only still-valid access is restored; expired/revoked stays disabled. |
-| 6.3 | Install `build/secure-temporary-login-1.0.0.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
+| 6.3 | Install `build/secure-temporary-login-1.0.1.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
 | 6.4 | Multisite: site admin creates access; another site's admin and links cannot see/use it; Network Admin → Users → Temporary Access lists all. | Isolation holds; Super Admin access only from Network Admin. |
 | 6.5 | WP-CLI: `wp sectl create --role=editor --expires=2h`, `wp sectl list`, `wp sectl revoke <id>`. | Link printed once; list/revoke work. |
 | 6.6 | Mobile width (≈390 px): list, dialogs, sign-in pages. | Usable without horizontal scrolling. |

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Secure Temporary Login
  * Description:       Create secure, self-expiring login links for temporary users. Restricted access by default, instant revocation, usage limits, IP allowlists and a complete activity log.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Secure Temporary Login Contributors
@@ -21,7 +21,7 @@ namespace SecureTempLogin;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SECTL_VERSION', '1.0.0' );
+define( 'SECTL_VERSION', '1.0.1' );
 define( 'SECTL_DB_VERSION', 1 );
 define( 'SECTL_FILE', __FILE__ );
 define( 'SECTL_DIR', plugin_dir_path( __FILE__ ) );

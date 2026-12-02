@@ -26,7 +26,7 @@ single site and subdirectory multisite, with WooCommerce 11.3 (HPOS).
 │   ├── class-grant-repository.php  Table access, object cache, atomic consume()
 │   ├── class-grant-service.php     ALL business rules & authorization (REST, admin, CLI share it)
 │   ├── class-account-manager.php   The only code touching WP users: roles, super admin, sessions
-│   ├── class-authenticator.php     /?sectl_access= endpoint, confirmation page, rate limiting, login
+│   ├── class-authenticator.php     /?sectl_login=1#token landing page, confirmation page, rate limiting, login
 │   ├── class-guard.php             Per-request validation, map_meta_cap restrictions, auth blocks
 │   ├── class-logger.php            Audit log (never stores tokens)
 │   ├── class-activity-tracker.php  Key actions of temporary users
@@ -43,7 +43,8 @@ single site and subdirectory multisite, with WooCommerce 11.3 (HPOS).
 ├── languages/secure-temporary-login.pot
 └── readme.txt                       WordPress.org readme (Stable tag, changelog)
 
-Development only, never shipped: .github/, build/, tests/, phpcs.xml.dist, README.md, TESTING.md, .gitignore, .gitattributes, .distignore
+Development only, never shipped: .github/, .wordpress-org/ (listing assets), design/ (asset sources), tools/ (asset
+export and screenshot capture), build/, tests/, phpcs.xml.dist, README.md, TESTING.md, .gitignore, .gitattributes, .distignore
 ```
 
 ### Data
@@ -76,8 +77,9 @@ Development only, never shipped: .github/, build/, tests/, phpcs.xml.dist, READM
 
 **Known limitations:** Full access (or any Super Admin) can execute arbitrary code and therefore cannot be
 sandboxed. Restricted administrators keep the role's other powers (settings, activating/deactivating other
-installed plugins, content). Login tokens appear in the address and therefore in server access logs and
-browser history. All of this is stated in the UI, help tabs and readme.
+installed plugins, content). A link is still a secret wherever it was shared (e-mail, chat) and sits in that
+browser's history until the landing page has removed the fragment. All of this is stated in the UI, help tabs
+and readme.
 
 ## Quality checks
 
@@ -100,11 +102,11 @@ Run against **local/staging** sites only — the suites create and delete users.
 
 | Suite | What it covers | Command |
 |---|---|---|
-| Integration (in-process, 120 checks) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions | `wp eval-file wp-content/plugins/temp-login-plugin/tests/integration-tests.php` |
+| Integration (in-process, 125 checks; 2 need WooCommerce) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions, readable blocked-change descriptions | `wp eval-file wp-content/plugins/temp-login-plugin/tests/integration-tests.php` |
 | HTTP security (37 checks; 2 need ACCESS_LOG / DORMANT_PLUGIN) | confirmation/nonce, settings-based persistence, raw options screen, REST/AJAX, app passwords, revocation, reuse, regeneration, password/XML-RPC/reset, 25-way concurrency, rate limiting, login CSRF, mid-session expiry | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… bash tests/http-security-tests.sh` |
 | E-mail (18 checks) | link e-mails, resend with one-time token, notifications off by default, alerts, templates | `WP_PATH=… BASE_URL=… MAIL_DIR=… bash tests/email-tests.sh` |
 | Multisite (25 checks) | site isolation, temporary Super Admin restrictions, network screens, bulk deactivation, log isolation, network (de)activation | `WP_PATH=… BASE_URL=… ALPHA_PASS=… BETA_PASS=… MAIN_PASS=… bash tests/multisite-tests.sh` |
-| Browser + accessibility (66 checks) | full admin workflow, dialogs, validation UI, mobile layout, guest pages, toolbar, live revocation; axe-core WCAG 2.1 A/AA | `cd tests/ui && npm install && SECTL_BASE_URL=… SECTL_ADMIN_USER=… SECTL_ADMIN_PASS=… npm test` |
+| Browser + accessibility (65 checks on an empty list, 66 with existing access) | full admin workflow, dialogs, validation UI, mobile layout, guest pages, toolbar, live revocation; axe-core WCAG 2.1 A/AA | `cd tests/ui && npm install && SECTL_BASE_URL=… SECTL_ADMIN_USER=… SECTL_ADMIN_PASS=… npm test` |
 
 **E-mail tests** need mail routed to a local catcher, never a real mailer: run `node tests/mailcatcher.js`
 (listens on 127.0.0.1:2525, writes `tests/mail/*.eml`) and add a test-site-only mu-plugin such as:
@@ -132,8 +134,8 @@ add_action( 'phpmailer_init', function ( $m ) { $m->isSMTP(); $m->Host = '127.0.
 5. Merge to `main`, then push a version tag — this is the only thing that triggers a release:
 
    ```bash
-   git tag 1.0.0 && git push origin 1.0.0          # stable release (commit must be on main)
-   git tag 1.0.1-rc1 && git push origin 1.0.1-rc1  # pre-release (any branch)
+   git tag 1.0.1 && git push origin 1.0.1          # stable release (commit must be on main)
+   git tag 1.0.2-rc1 && git push origin 1.0.2-rc1  # pre-release (any branch)
    ```
 
    [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
@@ -144,7 +146,9 @@ add_action( 'phpmailer_init', function ( $m ) { $m->isSMTP(); $m->Host = '127.0.
    changelog. The ZIP is also kept as a workflow artifact. Pushes to branches never run it. Re-running
    the workflow for an existing release replaces its assets.
 6. WordPress.org (not automated yet): copy the ZIP contents to SVN `trunk/` and tag `tags/<version>/`.
-   Screenshots, banner and icon belong in the SVN `assets/` folder, not in the plugin.
+   Copy `.wordpress-org/` (icon, banners, screenshots) to the SVN `assets/` folder; they are never part of the
+   plugin. Their editable sources are in [`design/`](design/README.md); regenerate icons, banners and
+   screenshots with the scripts in [`tools/`](tools/README.md).
 
 ## Local development setup
 

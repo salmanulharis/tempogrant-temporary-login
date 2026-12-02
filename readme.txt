@@ -4,7 +4,7 @@ Tags: temporary login, passwordless login, temporary access, support access, sec
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,7 +56,7 @@ Everything is free. There are no limits, upsells, premium tiers or tracking.
 
 == Installation ==
 
-1. Install and activate the plugin through **Plugins → Add New**.
+1. Install and activate the plugin through **Plugins → Add New Plugin**.
 2. Go to **Users → Temporary Access**.
 3. Click **Create access link**, choose a role and expiry, and share the link.
 
@@ -86,6 +86,17 @@ No. Temporary users can never create, edit, promote or delete users, open regist
 
 The plugin registers a suggested privacy policy text and personal data exporter and eraser. You can anonymize IP addresses in the log and choose how long log entries are kept.
 
+== Screenshots ==
+
+1. All temporary access in one place: role, access level, status, expiry and last sign-in, with quick actions for each person.
+2. Create an access link in seconds: who it is for, the role, the access level and when it expires.
+3. Advanced options: delayed start, usage limit, IP allowlist, landing page, language, confirmation page and internal notes.
+4. The sign-in link is shown once, ready to copy or e-mail. Only a hash of it is stored.
+5. The confirmation page stops e-mail scanners and link previews from using up the link.
+6. Temporary users see how much time they have left and can end their session at any time.
+7. The activity log records sign-ins, changes made, blocked attempts, expiry and revocation.
+8. Settings: secure defaults for new access, how links are stored and what happens to expired accounts.
+
 == WP-CLI ==
 
 * `wp sectl create --role=editor --name="Jane" --expires=3d [--after-first-login] [--max-uses=1] [--ip=203.0.113.0/24] [--access=full] [--porcelain]`
@@ -106,10 +117,18 @@ Actions: `sectl_grant_created`, `sectl_grant_updated`, `sectl_grant_extended`, `
 
 == Changelog ==
 
+= 1.0.1 =
+* Improvement: blocked changes in the activity log are described in plain language (for example "Tried to change the default role for new users") instead of internal option names. Entries recorded by 1.0.0 are shown the same way.
+* Fix: fields in the Advanced options of the create and edit dialog are now aligned.
+* Readme: added screenshots and their captions.
+
 = 1.0.0 =
 * Initial release: temporary access links with restricted or full access, flexible expiry, usage limits, IP allowlists, instant revocation, activity log, optional notifications, multisite, WooCommerce and WP-CLI support, and a legacy importer.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Clearer activity log entries for blocked changes and a layout fix in the create access dialog.
 
 = 1.0.0 =
 Initial release.
