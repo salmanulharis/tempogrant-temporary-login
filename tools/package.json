@@ -7,6 +7,6 @@
     "screenshots": "node screenshots/capture.js"
   },
   "devDependencies": {
-    "puppeteer-core": "23.11.1"
+    "puppeteer-core": "25.18.1"
   }
 }

@@ -232,11 +232,20 @@ async function waitReload( page, action ) {
 	await followLink( link );
 	check( 'old link rejected after regeneration', /Link not valid/.test( await guest.content() ) );
 	const guestRequests = [];
-	guest.on( 'request', ( r ) => guestRequests.push( r.url() + ' ' + ( r.postData() || '' ) ) );
+	const pendingBodies = [];
+	guest.on( 'request', ( r ) => {
+		const entry = { url: r.url(), body: r.postData() || '' };
+		guestRequests.push( entry );
+		// Newer Puppeteer versions do not include form-navigation bodies in postData(); fetch them.
+		if ( ! entry.body && r.hasPostData && r.hasPostData() ) {
+			pendingBodies.push( r.fetchPostData().then( ( b ) => { entry.body = b || ''; } ).catch( () => {} ) );
+		}
+	} );
 	await followLink( fresh );
 	check( 'confirmation page shown', /Sign in with temporary access/.test( await guest.content() ) );
 	const freshToken = fresh.split( '#' )[ 1 ];
-	check( 'token never sent in a URL (only in the POST body)', guestRequests.every( ( r ) => ! r.split( ' ' )[ 0 ].includes( freshToken ) ) && guestRequests.some( ( r ) => r.includes( 'tempogrant_access=' + freshToken ) ) );
+	await Promise.all( pendingBodies );
+	check( 'token never sent in a URL (only in the POST body)', guestRequests.every( ( r ) => ! r.url.split( '#' )[ 0 ].includes( freshToken ) ) /* The #fragment is never sent to the server. */ && guestRequests.some( ( r ) => r.body.includes( 'tempogrant_access=' + freshToken ) ) );
 	check( 'token not left in the address bar', ! guest.url().includes( freshToken ) );
 	guest.removeAllListeners( 'request' );
 	await guest.goto( fresh.split( '#' )[ 0 ], { waitUntil: 'networkidle0' } );
