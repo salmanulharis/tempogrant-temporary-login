@@ -5,7 +5,7 @@
  * service too; timestamps are then back-dated and a coherent activity history is written in the
  * plugin's log format. IPs use documentation ranges (RFC 5737); e-mails use example.com.
  */
-use SecureTempLogin\Plugin;
+use TempoGrant\TemporaryLogin\Plugin;
 
 global $wpdb;
 $p      = Plugin::instance();
@@ -13,8 +13,8 @@ $admin  = 1;
 $T      = time();
 $H      = HOUR_IN_SECONDS;
 $D      = DAY_IN_SECONDS;
-$grants = $wpdb->base_prefix . 'sectl_grants';
-$logt   = $wpdb->base_prefix . 'sectl_log';
+$grants = $wpdb->base_prefix . 'tempogrant_grants';
+$logt   = $wpdb->base_prefix . 'tempogrant_log';
 
 // Site content referenced by the activity history and the landing-page dropdown.
 foreach ( array( 'Pricing', 'Checkout', 'About us', 'Contact', 'Accessibility statement' ) as $t ) {
@@ -30,7 +30,7 @@ $ua_mac   = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (
 $ua_win   = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 $ua_admin = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
-function sectl_demo_create( $p, $input ) {
+function tempogrant_demo_create( $p, $input ) {
 	$r = $p->service->create( $input, 1 );
 	if ( is_wp_error( $r ) ) {
 		WP_CLI::error( $input['label'] . ': ' . $r->get_error_message() );
@@ -38,13 +38,13 @@ function sectl_demo_create( $p, $input ) {
 	return $r['grant'];
 }
 $g          = array();
-$g['north'] = sectl_demo_create( $p, array( 'label' => 'Northside Studio – Theme fixes', 'contact_email' => 'dev@example.com', 'role' => 'administrator', 'access_mode' => 'full', 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
-$g['sam']   = sectl_demo_create( $p, array( 'label' => 'Sam Ortiz – Plugin conflict test', 'role' => 'administrator', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
-$g['elena'] = sectl_demo_create( $p, array( 'label' => 'Elena Rossi – Accessibility review', 'contact_email' => 'elena@example.com', 'role' => 'editor', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w', 'expiry_start' => 'first_login' ) );
-$g['maya']  = sectl_demo_create( $p, array( 'label' => 'Maya Chen – Brightline Agency', 'contact_email' => 'maya@example.com', 'role' => 'administrator', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w', 'allowed_ips' => '203.0.113.0/24', 'notes' => 'Ticket #482 – checkout bug' ) );
-$g['jonas'] = sectl_demo_create( $p, array( 'label' => 'Jonas Reid – SEO audit', 'contact_email' => 'jonas@example.com', 'role' => 'editor', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '3d', 'max_uses' => 1 ) );
+$g['north'] = tempogrant_demo_create( $p, array( 'label' => 'Northside Studio – Theme fixes', 'contact_email' => 'dev@example.com', 'role' => 'administrator', 'access_mode' => 'full', 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
+$g['sam']   = tempogrant_demo_create( $p, array( 'label' => 'Sam Ortiz – Plugin conflict test', 'role' => 'administrator', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
+$g['elena'] = tempogrant_demo_create( $p, array( 'label' => 'Elena Rossi – Accessibility review', 'contact_email' => 'elena@example.com', 'role' => 'editor', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w', 'expiry_start' => 'first_login' ) );
+$g['maya']  = tempogrant_demo_create( $p, array( 'label' => 'Maya Chen – Brightline Agency', 'contact_email' => 'maya@example.com', 'role' => 'administrator', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '1w', 'allowed_ips' => '203.0.113.0/24', 'notes' => 'Ticket #482 – checkout bug' ) );
+$g['jonas'] = tempogrant_demo_create( $p, array( 'label' => 'Jonas Reid – SEO audit', 'contact_email' => 'jonas@example.com', 'role' => 'editor', 'access_mode' => 'restricted', 'expiry_type' => 'preset', 'expiry_preset' => '3d', 'max_uses' => 1 ) );
 $tomorrow9  = ( new DateTimeImmutable( 'tomorrow 09:00', wp_timezone() ) )->getTimestamp();
-$g['lena']  = sectl_demo_create( $p, array( 'label' => 'Lena Park – Copywriter', 'role' => 'author', 'access_mode' => 'restricted', 'starts_at' => wp_date( 'Y-m-d\TH:i', $tomorrow9 ), 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
+$g['lena']  = tempogrant_demo_create( $p, array( 'label' => 'Lena Park – Copywriter', 'role' => 'author', 'access_mode' => 'restricted', 'starts_at' => wp_date( 'Y-m-d\TH:i', $tomorrow9 ), 'expiry_type' => 'preset', 'expiry_preset' => '1w' ) );
 
 // Back-date and set usage.
 $set = static function ( $grant, array $cols ) use ( $wpdb, $grants ) {

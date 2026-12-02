@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Locates a Chromium-based browser for puppeteer-core.
- * Set SECTL_BROWSER to override; otherwise the usual install locations are tried.
+ * Set TEMPOGRANT_BROWSER to override; otherwise the usual install locations are tried.
  */
 const fs = require( 'fs' );
 
@@ -21,15 +21,15 @@ const CANDIDATES = {
 };
 
 function findBrowser() {
-	if ( process.env.SECTL_BROWSER ) {
-		if ( ! fs.existsSync( process.env.SECTL_BROWSER ) ) {
-			throw new Error( `SECTL_BROWSER does not exist: ${ process.env.SECTL_BROWSER }` );
+	if ( process.env.TEMPOGRANT_BROWSER ) {
+		if ( ! fs.existsSync( process.env.TEMPOGRANT_BROWSER ) ) {
+			throw new Error( `TEMPOGRANT_BROWSER does not exist: ${ process.env.TEMPOGRANT_BROWSER }` );
 		}
-		return process.env.SECTL_BROWSER;
+		return process.env.TEMPOGRANT_BROWSER;
 	}
 	const found = ( CANDIDATES[ process.platform ] || [] ).find( ( p ) => fs.existsSync( p ) );
 	if ( ! found ) {
-		throw new Error( 'No Chrome, Edge or Chromium found. Set SECTL_BROWSER to the browser executable.' );
+		throw new Error( 'No Chrome, Edge or Chromium found. Set TEMPOGRANT_BROWSER to the browser executable.' );
 	}
 	return found;
 }

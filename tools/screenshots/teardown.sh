@@ -4,7 +4,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MARKER=".sectl-screenshot-demo"
+MARKER=".tempogrant-screenshot-demo"
 
 [ -f "$HERE/.env" ] || { echo "No tools/screenshots/.env found." >&2; exit 1; }
 set -a

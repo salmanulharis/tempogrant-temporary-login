@@ -56,7 +56,7 @@ const sleep = ( ms ) => new Promise( ( r ) => setTimeout( r, ms ) );
 function startProxy() {
 	const lib = 'https:' === ORIGIN.protocol ? https : http;
 	const server = https.createServer( { key: fs.readFileSync( path.join( STATE, 'key.pem' ) ), cert: fs.readFileSync( path.join( STATE, 'cert.pem' ) ) }, ( req, res ) => {
-		const headers = { ...req.headers, host: 'example.com', 'x-sectl-shots': '1' };
+		const headers = { ...req.headers, host: 'example.com', 'x-tempogrant-shots': '1' };
 		const up = lib.request( { host: ORIGIN.hostname, port: ORIGIN.port || ( 'https:' === ORIGIN.protocol ? 443 : 80 ), method: req.method, path: PREFIX + req.url, headers, rejectUnauthorized: false }, ( r ) => {
 			res.writeHead( r.statusCode, r.headers );
 			r.pipe( res );
@@ -71,7 +71,7 @@ function startProxy() {
 }
 
 ( async () => {
-	if ( ! cfg.SECTL_ADMIN_PASS ) {
+	if ( ! cfg.TEMPOGRANT_ADMIN_PASS ) {
 		throw new Error( 'No demo credentials found. Run tools/screenshots/setup.sh first.' );
 	}
 	fs.mkdirSync( OUT, { recursive: true } );
@@ -105,10 +105,10 @@ function startProxy() {
 		const a = await admin.newPage();
 		await prep( a, ADMIN_IP );
 		await a.goto( `${ BASE }/wp-login.php`, { waitUntil: 'networkidle0' } );
-		await a.type( '#user_login', cfg.SECTL_ADMIN_USER || 'alex' );
-		await a.type( '#user_pass', cfg.SECTL_ADMIN_PASS );
+		await a.type( '#user_login', cfg.TEMPOGRANT_ADMIN_USER || 'alex' );
+		await a.type( '#user_pass', cfg.TEMPOGRANT_ADMIN_PASS );
 		await Promise.all( [ a.waitForNavigation( { waitUntil: 'networkidle0' } ), a.click( '#wp-submit' ) ] );
-		const page = `${ BASE }/wp-admin/users.php?page=secure-temporary-login`;
+		const page = `${ BASE }/wp-admin/users.php?page=tempogrant-temporary-login`;
 
 		// 1. Access list, with the row actions of one row visible.
 		await a.goto( page, { waitUntil: 'networkidle0' } );
@@ -119,46 +119,46 @@ function startProxy() {
 		await save( a, 1, 'Access list' );
 
 		// 2. Create dialog: essentials.
-		await a.click( '.sectl-create-button' );
-		await a.waitForSelector( '#sectl-grant-dialog[open]' );
+		await a.click( '.tempogrant-create-button' );
+		await a.waitForSelector( '#tempogrant-grant-dialog[open]' );
 		await sleep( 400 );
-		await a.type( '#sectl-f-label', 'Priya Shah – Payments support' );
-		await a.type( '#sectl-f-contact_email', 'priya@example.com' );
-		await a.select( '#sectl-f-role', 'editor' );
-		await a.select( '#sectl-f-expiry', '3d' );
+		await a.type( '#tempogrant-f-label', 'Priya Shah – Payments support' );
+		await a.type( '#tempogrant-f-contact_email', 'priya@example.com' );
+		await a.select( '#tempogrant-f-role', 'editor' );
+		await a.select( '#tempogrant-f-expiry', '3d' );
 		await a.evaluate( () => {
-			document.querySelector( '#sectl-f-expiry' ).dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			document.querySelector( '#tempogrant-f-expiry' ).dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			document.activeElement.blur();
 		} );
 		await parkMouse( a );
 		await save( a, 2, 'Create dialog' );
 
 		// 3. Advanced options.
-		await a.click( '.sectl-advanced summary' );
+		await a.click( '.tempogrant-advanced summary' );
 		await sleep( 300 );
-		await a.type( '#sectl-f-max_uses', '5' );
-		await a.type( '#sectl-f-allowed_ips', '203.0.113.0/24' );
-		await a.type( '#sectl-f-notes', 'Ticket #519 – payment gateway error' );
+		await a.type( '#tempogrant-f-max_uses', '5' );
+		await a.type( '#tempogrant-f-allowed_ips', '203.0.113.0/24' );
+		await a.type( '#tempogrant-f-notes', 'Ticket #519 – payment gateway error' );
 		await a.evaluate( () => {
 			const cb = document.querySelector( 'input[name="require_confirm"]' );
 			if ( cb && ! cb.checked ) {
 				cb.click();
 			}
 			document.activeElement.blur();
-			const d = document.querySelector( '.sectl-advanced' );
-			const body = d.closest( '.sectl-dialog__body' );
+			const d = document.querySelector( '.tempogrant-advanced' );
+			const body = d.closest( '.tempogrant-dialog__body' );
 			body.scrollTop = d.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 20;
 		} );
 		await parkMouse( a );
 		await save( a, 3, 'Advanced options' );
 
 		// 4. Result dialog (real creation; the link only works on this throwaway site).
-		await a.click( '#sectl-grant-form button[type="submit"]' );
-		await a.waitForSelector( '#sectl-result-dialog[open]', { timeout: 15000 } );
+		await a.click( '#tempogrant-grant-form button[type="submit"]' );
+		await a.waitForSelector( '#tempogrant-result-dialog[open]', { timeout: 15000 } );
 		await sleep( 500 );
-		const link = await a.$eval( '#sectl-result-link', ( el ) => el.value );
+		const link = await a.$eval( '#tempogrant-result-link', ( el ) => el.value );
 		await a.evaluate( () => {
-			const i = document.querySelector( '#sectl-result-link' );
+			const i = document.querySelector( '#tempogrant-result-link' );
 			i.setSelectionRange( 0, 0 );
 			i.scrollLeft = 0;
 			i.blur();
@@ -175,7 +175,7 @@ function startProxy() {
 		await g.goto( link, { waitUntil: 'networkidle0' } );
 		await sleep( 800 );
 		const card = await g.evaluate( () => {
-			const r = document.querySelector( '#sectl-title' ).closest( 'main' ).getBoundingClientRect();
+			const r = document.querySelector( '#tempogrant-title' ).closest( 'main' ).getBoundingClientRect();
 			return { cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
 		} );
 		await g.mouse.move( 5, 5 );
@@ -183,11 +183,11 @@ function startProxy() {
 
 		// 6. The temporary user's dashboard with the toolbar countdown open.
 		await g.setViewport( VIEW );
-		await Promise.all( [ g.waitForNavigation( { waitUntil: 'networkidle0' } ), g.click( 'button.sectl-button' ) ] );
+		await Promise.all( [ g.waitForNavigation( { waitUntil: 'networkidle0' } ), g.click( 'button.tempogrant-button' ) ] );
 		if ( ! g.url().includes( '/wp-admin/' ) ) {
 			await g.goto( `${ BASE }/wp-admin/`, { waitUntil: 'networkidle0' } );
 		}
-		const node = await g.$eval( '#wp-admin-bar-sectl-access', ( el ) => {
+		const node = await g.$eval( '#wp-admin-bar-tempogrant-access', ( el ) => {
 			const r = el.getBoundingClientRect();
 			return { x: r.x, y: r.y };
 		} );

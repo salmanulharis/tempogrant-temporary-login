@@ -7,12 +7,12 @@ ZIP is built from an allowlist (`build/build-zip.php`) and `tools/` is excluded 
 cd tools && npm install      # once: installs puppeteer-core (uses your installed Chrome, Edge or Chromium)
 ```
 
-Set `SECTL_BROWSER` if the browser is not in a standard location. Install [oxipng](https://github.com/shssoichiro/oxipng)
+Set `TEMPOGRANT_BROWSER` if the browser is not in a standard location. Install [oxipng](https://github.com/shssoichiro/oxipng)
 to have PNGs compressed losslessly; without it they are written uncompressed (still valid).
 
 | Task | Command | Output |
 |---|---|---|
-| Production ZIP | `php build/build-zip.php` | `build/secure-temporary-login-<version>.zip` |
+| Production ZIP | `php build/build-zip.php` | `build/tempogrant-temporary-login-<version>.zip` |
 | Icon and banner PNGs | `node tools/assets/export.js [--install]` | `tools/out/assets/`, or `.wordpress-org/` with `--install` |
 | Screenshots | `bash tools/screenshots/setup.sh`, then `node tools/screenshots/capture.js [--install]`, then `bash tools/screenshots/teardown.sh` | `tools/out/screenshots/`, or `.wordpress-org/` with `--install` |
 

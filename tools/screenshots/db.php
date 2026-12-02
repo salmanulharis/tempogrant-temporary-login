@@ -5,7 +5,7 @@
  *   php db.php create   # fails if the database already exists (never reuses a database)
  *   php db.php drop     # only called by teardown.sh after it verified the demo marker
  *
- * @package SecureTempLogin
+ * @package TempoGrant\TemporaryLogin
  */
 
 // phpcs:disable -- Standalone CLI helper, not WordPress code.

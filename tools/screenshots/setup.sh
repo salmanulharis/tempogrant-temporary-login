@@ -13,7 +13,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 STATE="$HERE/.state"
-MARKER=".sectl-screenshot-demo"
+MARKER=".tempogrant-screenshot-demo"
 
 [ -f "$HERE/.env" ] || { echo "Copy tools/screenshots/config.example.env to tools/screenshots/.env and adjust it." >&2; exit 1; }
 set -a
@@ -23,7 +23,7 @@ set +a
 : "${DEMO_DIR:?set DEMO_DIR in .env}" "${DEMO_PATH:?set DEMO_PATH in .env}" "${DB_NAME:?set DB_NAME in .env}" "${DB_USER:?set DB_USER in .env}"
 export DB_HOST="${DB_HOST:-localhost}" DB_PASS="${DB_PASS:-}"
 
-[[ "$DEMO_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "DEMO_PATH must look like /sectl-screenshots" >&2; exit 1; }
+[[ "$DEMO_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "DEMO_PATH must look like /tempogrant-screenshots" >&2; exit 1; }
 DEMO_PATH="${DEMO_PATH%/}"
 if [ -e "$DEMO_DIR" ]; then
 	echo "Refusing: $DEMO_DIR already exists. Use a new folder, or run teardown.sh if it is a previous demo site." >&2
@@ -39,8 +39,8 @@ W() { "${WP_CMD[@]}" --path="$DEMO_DIR" --url=https://example.com "$@"; }
 
 echo "== Building the production ZIP"
 php "$ROOT/build/build-zip.php"
-VERSION="$(sed -n "s/.*define( 'SECTL_VERSION', '\([^']*\)' );.*/\1/p" "$ROOT/secure-temporary-login.php")"
-ZIP="$ROOT/build/secure-temporary-login-$VERSION.zip"
+VERSION="$(sed -n "s/.*define( 'TEMPOGRANT_VERSION', '\([^']*\)' );.*/\1/p" "$ROOT/tempogrant-temporary-login.php")"
+ZIP="$ROOT/build/tempogrant-temporary-login-$VERSION.zip"
 
 echo "== Creating the demo database ($DB_NAME)"
 php "$HERE/db.php" create
@@ -63,7 +63,7 @@ W config create --dbname="$DB_NAME" --dbuser="$DB_USER" --dbpass="$DB_PASS" --db
 mkdir -p "$STATE"
 ADMIN_PASS="$(php -r 'echo bin2hex(random_bytes(16));')"
 umask 077
-printf 'SECTL_ADMIN_USER=alex\nSECTL_ADMIN_PASS=%s\n' "$ADMIN_PASS" > "$STATE/credentials.env"
+printf 'TEMPOGRANT_ADMIN_USER=alex\nTEMPOGRANT_ADMIN_PASS=%s\n' "$ADMIN_PASS" > "$STATE/credentials.env"
 # Relative file names: MSYS_NO_PATHCONV keeps "/CN=..." intact in Git Bash on Windows.
 ( cd "$STATE" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=example.com" \
 	-keyout key.pem -out cert.pem 2>/dev/null ) || { echo "openssl could not create the demo certificate." >&2; exit 1; }

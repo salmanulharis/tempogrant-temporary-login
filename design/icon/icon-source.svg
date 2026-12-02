@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Secure Temporary Login: plugin icon, editable source.
+  TempoGrant – Temporary Login: plugin icon, editable source.
   Concept A "Keyhole countdown": a keyhole that doubles as a person, inside a partly spent ring.
 
   Grid: 256 x 256, centre (128,128). Even coordinates so the 128 px render stays crisp.
@@ -14,7 +14,7 @@
   Export: .wordpress-org/icon.svg (this file without comments), icon-256x256.png, icon-128x128.png.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <title>Secure Temporary Login</title>
+  <title>TempoGrant – Temporary Login</title>
   <rect id="background" width="256" height="256" fill="#1B2340"/>
   <g id="countdown-ring" fill="none" stroke-width="18">
     <circle id="ring-track" cx="128" cy="128" r="86" stroke="#333E66"/>

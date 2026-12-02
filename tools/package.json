@@ -1,7 +1,7 @@
 {
-  "name": "secure-temporary-login-tools",
+  "name": "tempogrant-temporary-login-tools",
   "private": true,
-  "description": "Development tools for Secure Temporary Login: WordPress.org asset export and screenshot capture. Never shipped.",
+  "description": "Development tools for TempoGrant: WordPress.org asset export and screenshot capture. Never shipped.",
   "scripts": {
     "assets": "node assets/export.js",
     "screenshots": "node screenshots/capture.js"
