@@ -43,5 +43,6 @@ Static analysis: PHPStan level 5 with WordPress stubs — no defects; remaining 
 * **Multisite per-site activation:** protections run only on sites where TempoGrant is active. Temporary accounts
   have no role elsewhere, sessions must come from a link, and e-mail addresses are removed; network-activate for
   the strongest guarantees.
-* **Migration window:** an approved upgrade takes seconds under a database lock; concurrent requests wait for it
-  (up to 15 s) instead of racing.
+* **Migration window:** an approved upgrade runs under a database lock; concurrent requests wait for it (up to
+  15 s). A request that still cannot proceed fails closed: neither plugin boots and temporary users are treated as
+  signed out for that request only (sessions are kept).

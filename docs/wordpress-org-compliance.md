@@ -61,7 +61,7 @@ Sources (read on the research date):
 | Stable tag not `trunk`, matches version | PASS | `1.0.0`. |
 | Licence declared and consistent | PASS | Header and readme both GPLv2-or-later. |
 | Changing active plugins | PASS | TempoGrant never changes any plugin's activation status. (Rollback deactivates only TempoGrant itself.) |
-| Interfering with another plugin | WARNING (documented) | After the administrator approves the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), TempoGrant skips that plugin's boot callback while it is still active, to prevent two plugins enforcing the same accounts. No guideline addresses this; explained in readme FAQ and README. |
+| Interfering with another plugin | PASS (documented) | Only after an administrator approved and completed the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), and only while that plugin is still active, TempoGrant skips that plugin's own boot callback so two plugins never enforce the same accounts. Before approval it never interferes (regression-tested); activation status is never changed; the notice links to core's own deactivation. No guideline prohibits this; explained in the readme FAQ and README. |
 | Update checker / phone home | PASS | None. |
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
