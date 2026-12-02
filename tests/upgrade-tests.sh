@@ -19,7 +19,8 @@ admin_ok() { curl -sk -b "$1" -o "$T/page" -w "%{http_code}" "$B/wp-admin/$2"; }
 eq() { [ "$1" = "$2" ] && echo 1 || echo 0; }
 login() { curl -sk -c "$1" -b "wordpress_test_cookie=WP%20Cookie%20check" -o /dev/null --data-urlencode "log=$2" --data-urlencode "pwd=$3" -d "testcookie=1" "$B/wp-login.php"; }
 nonce_on_plugins() { curl -sk -b "$1" "$B/wp-admin/plugins.php" | grep -o 'name="_wpnonce" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//'; }
-approve() { curl -sk -b "$1" -o /dev/null -w "%{http_code} %{redirect_url}" -e "$B/wp-admin/plugins.php" --data "action=tempogrant_upgrade&_wpnonce=$2&_wp_http_referer=%2Fwp-admin%2Fplugins.php" "$B/wp-admin/admin-post.php" | tr -d ''; }
+approve() { curl -sk -b "$1" -o /dev/null -w "%{http_code} %{redirect_url}" -e "$B/wp-admin/plugins.php" --data "action=tempogrant_upgrade&_wpnonce=$2&_wp_http_referer=%2Fwp-admin%2Fplugins.php" "$B/wp-admin/admin-post.php" | tr -d '
+'; }
 set_record_running() { EV '$r = get_site_option("tempogrant_migration", array()); $r["status"] = "running"; update_site_option("tempogrant_migration", $r);'; }
 snap() { Q "SELECT id,blog_id,user_id,network,token_hash,token_enc,status,role,access_mode,label,starts_at,expires_at,expiry_mode,expiry_duration,max_uses,use_count,allowed_ips,require_confirm,first_used_at,ended_at FROM ${P}$1_grants ORDER BY id" | md5sum | cut -c1-32; }
 roles() { EV 'foreach (get_users(["meta_key"=>$args[0],"orderby"=>"ID"]) as $u) echo $u->ID, "=", implode("+", $u->roles), ";";' "$1"; }
@@ -57,6 +58,7 @@ echo "== Install and activate TempoGrant while $LEG is still active"
 W plugin install "$NEWZIP" >/dev/null
 W plugin activate tempogrant-temporary-login
 t "activation alone moves nothing (awaiting approval)" "$(eq "$(W tempogrant migration status | grep -o 'State: [a-z]*')/$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)/$(Q "SHOW TABLES LIKE '${P}tempogrant%'" | wc -l)/$(snap sectl)" "State: awaiting/2/0/$BEFORE")"
+t "old plugin boots normally before approval (no interference)" "$(eq "$(W eval '$p=new ReflectionProperty("SecureTempLogin\Plugin","instance"); $p->setAccessible(true); echo null===$p->getValue()?"off":"on", "/", TempoGrant\TemporaryLogin\Migration::state();')" "on/awaiting")"
 t "old plugin keeps enforcing meanwhile (session ok, users.php denied)" "$(eq "$(admin_ok "$T/jar_a" "")/$(admin_ok "$T/jar_a" users.php)" "200/403")"
 login "$T/adm" "$ADMIN_USER" "$ADMIN_PASS"
 PL=$(curl -sk -b "$T/adm" "$B/wp-admin/plugins.php")
@@ -139,7 +141,9 @@ W tempogrant migration rollback --yes >/dev/null
 set_record_running >/dev/null
 W option update active_plugins '["secure-temporary-login/secure-temporary-login.php","tempogrant-temporary-login/tempogrant-temporary-login.php"]' --format=json >/dev/null
 for i in 1 2 3 4; do ( curl -sk -b "$T/jar_a" -o /dev/null -w "%{http_code}\n" "$B/wp-admin/" > "$T/par$i" ) & done; wait
-t "parallel requests all served (no fatal)" "$(eq "$(cat "$T"/par* | tr -d '\r' | sort -u)" 200)"
+# A request that waits on another request's upgrade treats temporary users as signed out (302) for that request only.
+t "parallel requests all served (200 or fail-closed 302, never 5xx)" "$(eq "$(cat "$T"/par* | tr -d '\r' | grep -cvE '^(200|302)$')" 0)" "$(cat "$T"/par* | tr -d '\r' | tr '\n' ' ')"
+t "session intact after the parallel upgrade" "$(eq "$(admin_ok "$T/jar_a" "")" 200)"
 t "state consistent after parallel upgrade" "$(eq "$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)/$(Q "SELECT COUNT(*) FROM ${P}usermeta WHERE meta_key='_sectl_grant_id'")/$(W eval 'echo get_site_option("tempogrant_migration")["status"];')" "0/0/complete")"
 n=$(grep -cE 'PHP (Fatal|Warning|Parse)|database error' "$DIR/wp-content/debug.log" 2>/dev/null); t "no PHP errors in debug.log ($n)" "$(eq "${n:-0}" 0)"
 echo "UPGRADE RESULT ($LEG): $pass passed, $fail failed"

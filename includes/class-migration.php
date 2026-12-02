@@ -300,7 +300,7 @@ final class Migration {
 				$record['status'] = 'failed';
 				$record['error']  = $wpdb->last_error;
 				update_site_option( self::STATE_OPTION, $record );
-				return 'busy';
+				return 'failed';
 			}
 		}
 		Grant_Repository::invalidate_cache();
@@ -471,12 +471,39 @@ final class Migration {
 	}
 
 	/**
-	 * Keeps Secure Temporary Login from booting in this request (TempoGrant enforces access instead).
+	 * Keeps Secure Temporary Login from booting in this request, so only one plugin enforces access.
 	 *
-	 * @return void
+	 * Narrow on purpose: it applies only after an administrator approved and completed the upgrade
+	 * (whose data the old plugin no longer has), only to the old plugin's own boot callback, and only
+	 * while that plugin is still active. Activation status is never changed; the administrator keeps
+	 * full control through the Plugins screen (the notice links to core's own deactivation).
+	 *
+	 * @return bool Whether the old plugin's boot was skipped.
 	 */
 	public static function suppress_legacy() {
-		remove_action( 'plugins_loaded', array( self::LEGACY_PLUGIN, 'instance' ), 5 );
+		$record = get_site_option( self::STATE_OPTION, array() );
+		if ( ! is_array( $record ) || ! isset( $record['status'] ) || ! in_array( $record['status'], array( 'complete', 'running' ), true ) ) {
+			return false; // No approved upgrade: never interfere with another plugin.
+		}
+		$callback = array( self::LEGACY_PLUGIN, 'instance' );
+		if ( false === has_action( 'plugins_loaded', $callback ) ) {
+			return false; // The old plugin is not loaded.
+		}
+		return remove_action( 'plugins_loaded', $callback, 5 );
+	}
+
+	/**
+	 * While an approved upgrade is still running in another request, temporary users (old or new marker)
+	 * are treated as signed out for this request only; their sessions are not touched.
+	 *
+	 * @param int|false $user_id Resolved user ID.
+	 * @return int|false
+	 */
+	public static function sign_out_temporary_users( $user_id ) {
+		if ( $user_id && ( '' !== (string) get_user_meta( (int) $user_id, Grant_Repository::USER_META, true ) || '' !== (string) get_user_meta( (int) $user_id, Grant_Repository::LEGACY_USER_META, true ) ) ) {
+			return 0;
+		}
+		return $user_id;
 	}
 
 	/**

@@ -96,6 +96,12 @@ final class Plugin {
 				)
 			);
 		}
+		if ( 'busy' === Migration::state() ) {
+			// An approved upgrade is running in another request: neither plugin can enforce access right now.
+			Migration::suppress_legacy();
+			add_filter( 'determine_current_user', array( Migration::class, 'sign_out_temporary_users' ), 100 );
+			return;
+		}
 		if ( ! Migration::is_ready() ) {
 			return; // Secure Temporary Login keeps working until the upgrade can complete.
 		}

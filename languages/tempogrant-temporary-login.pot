@@ -9,14 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T14:02:42+00:00\n"
+"POT-Creation-Date: 2026-12-02T14:25:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: tempogrant-temporary-login\n"
 
 #. Plugin Name of the plugin
 #: tempogrant-temporary-login.php
-#: includes/class-migration.php:507
+#: includes/class-migration.php:534
 msgid "TempoGrant – Temporary Login"
 msgstr ""
 
@@ -1231,40 +1231,40 @@ msgid "Tried to change the protected setting “%s”"
 msgstr ""
 
 #. translators: %s: TempoGrant – Temporary Login.
-#: includes/class-migration.php:513
+#: includes/class-migration.php:540
 msgid "Upgrade complete. %s now manages your temporary access. Links already sent and current sessions keep working."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
-#: includes/class-migration.php:521
+#: includes/class-migration.php:548
 msgid "%1$s found temporary access created by %2$s, its previous name. Until you upgrade, %1$s stays inactive and %2$s keeps working. Upgrading moves the temporary users, links, settings and activity log to %1$s; links already sent and current sessions keep working, and revoked or expired access stays ended. Back up your database first."
 msgstr ""
 
-#: includes/class-migration.php:529
+#: includes/class-migration.php:556
 msgid "Upgrade now"
 msgstr ""
 
-#: includes/class-migration.php:531
+#: includes/class-migration.php:558
 msgid "A network administrator can approve the upgrade."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
-#: includes/class-migration.php:539
+#: includes/class-migration.php:566
 msgid "%1$s can take over from %2$s, its previous name, once it is network-activated or active on every site where %2$s is active. Until then, %2$s keeps working as before."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login, 3: command.
-#: includes/class-migration.php:549
+#: includes/class-migration.php:576
 msgid "%1$s could not move the data of %2$s. Nothing was lost; %2$s keeps working. Run %3$s for details."
 msgstr ""
 
 #. translators: 1: Secure Temporary Login, 2: TempoGrant – Temporary Login.
-#: includes/class-migration.php:569
+#: includes/class-migration.php:596
 msgid "%1$s is now %2$s. Your temporary access, settings and activity log have moved to %2$s, which is protecting them. The old plugin is no longer doing anything: deactivate and delete it."
 msgstr ""
 
 #. translators: %s: Secure Temporary Login.
-#: includes/class-migration.php:574
+#: includes/class-migration.php:601
 msgid "Deactivate %s"
 msgstr ""
 
