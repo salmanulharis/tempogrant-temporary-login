@@ -2,10 +2,10 @@
 /**
  * E-mail notifications.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,8 +36,8 @@ final class Notifier {
 	 * @return void
 	 */
 	public function register() {
-		add_action( 'sectl_login', array( $this, 'on_login' ), 10, 2 );
-		add_action( 'sectl_login_blocked', array( $this, 'on_blocked' ), 10, 2 );
+		add_action( 'tempogrant_login', array( $this, 'on_login' ), 10, 2 );
+		add_action( 'tempogrant_login_blocked', array( $this, 'on_blocked' ), 10, 2 );
 	}
 
 	/**
@@ -51,7 +51,7 @@ final class Notifier {
 	public function send_link( Grant $grant, $url, $to ) {
 		$service = Plugin::instance()->service;
 		$vars    = array(
-			'{name}'       => '' !== $grant->label ? $grant->label : __( 'there', 'secure-temporary-login' ),
+			'{name}'       => '' !== $grant->label ? $grant->label : __( 'there', 'tempogrant-temporary-login' ),
 			'{site_name}'  => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'{site_url}'   => home_url( '/' ),
 			'{role}'       => $service->role_label( $grant ),
@@ -73,7 +73,7 @@ final class Notifier {
 		 * @param Grant $grant Grant.
 		 */
 		$mail = apply_filters(
-			'sectl_link_email',
+			'tempogrant_link_email',
 			array(
 				'to'      => $to,
 				'subject' => $subject,
@@ -99,19 +99,19 @@ final class Notifier {
 		$service = Plugin::instance()->service;
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		/* translators: 1: site name, 2: person name. */
-		$subject = sprintf( __( '[%1$s] %2$s signed in with temporary access', 'secure-temporary-login' ), $site, $grant->display_name() );
+		$subject = sprintf( __( '[%1$s] %2$s signed in with temporary access', 'tempogrant-temporary-login' ), $site, $grant->display_name() );
 		$lines   = array(
 			/* translators: %s: person name. */
-			sprintf( __( '%s just signed in using a temporary access link.', 'secure-temporary-login' ), $grant->display_name() ),
+			sprintf( __( '%s just signed in using a temporary access link.', 'tempogrant-temporary-login' ), $grant->display_name() ),
 			'',
 			/* translators: %s: role. */
-			sprintf( __( 'Role: %s', 'secure-temporary-login' ), $service->role_label( $grant ) ),
+			sprintf( __( 'Role: %s', 'tempogrant-temporary-login' ), $service->role_label( $grant ) ),
 			/* translators: %s: expiry description. */
-			sprintf( __( 'Expires: %s', 'secure-temporary-login' ), $service->expiry_text( $grant ) ),
+			sprintf( __( 'Expires: %s', 'tempogrant-temporary-login' ), $service->expiry_text( $grant ) ),
 			/* translators: %s: IP address. */
-			sprintf( __( 'IP address: %s', 'secure-temporary-login' ), Util::client_ip() ),
+			sprintf( __( 'IP address: %s', 'tempogrant-temporary-login' ), Util::client_ip() ),
 			'',
-			__( 'Manage or revoke access:', 'secure-temporary-login' ),
+			__( 'Manage or revoke access:', 'tempogrant-temporary-login' ),
 			Admin\Admin::page_url(),
 		);
 		$this->notify_admins( $grant, $subject, implode( "\n", $lines ) );
@@ -129,7 +129,7 @@ final class Notifier {
 			return;
 		}
 		// At most one alert per grant and reason every 15 minutes.
-		$key = 'sectl_blk_' . $grant->id . '_' . md5( $reason );
+		$key = 'tempogrant_blk_' . $grant->id . '_' . md5( $reason );
 		if ( get_transient( $key ) ) {
 			return;
 		}
@@ -138,15 +138,15 @@ final class Notifier {
 		$labels = Logger::reason_labels();
 		$site   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		/* translators: 1: site name, 2: person name. */
-		$subject = sprintf( __( '[%1$s] Blocked sign-in attempt for %2$s', 'secure-temporary-login' ), $site, $grant->display_name() );
+		$subject = sprintf( __( '[%1$s] Blocked sign-in attempt for %2$s', 'tempogrant-temporary-login' ), $site, $grant->display_name() );
 		$lines   = array(
 			/* translators: %s: person name. */
-			sprintf( __( 'Someone tried to use the temporary access link for %s, but the attempt was blocked.', 'secure-temporary-login' ), $grant->display_name() ),
+			sprintf( __( 'Someone tried to use the temporary access link for %s, but the attempt was blocked.', 'tempogrant-temporary-login' ), $grant->display_name() ),
 			'',
 			/* translators: %s: reason. */
-			sprintf( __( 'Reason: %s', 'secure-temporary-login' ), isset( $labels[ $reason ] ) ? $labels[ $reason ] : $reason ),
+			sprintf( __( 'Reason: %s', 'tempogrant-temporary-login' ), isset( $labels[ $reason ] ) ? $labels[ $reason ] : $reason ),
 			/* translators: %s: IP address. */
-			sprintf( __( 'IP address: %s', 'secure-temporary-login' ), Util::client_ip() ),
+			sprintf( __( 'IP address: %s', 'tempogrant-temporary-login' ), Util::client_ip() ),
 			'',
 			Admin\Admin::page_url(),
 		);
@@ -180,7 +180,7 @@ final class Notifier {
 		 * @param string[] $to    Recipients.
 		 * @param Grant    $grant Grant.
 		 */
-		$to = (array) apply_filters( 'sectl_notification_recipients', $to, $grant );
+		$to = (array) apply_filters( 'tempogrant_notification_recipients', $to, $grant );
 		if ( $to ) {
 			wp_mail( $to, $subject, $body );
 		}

@@ -2,10 +2,10 @@
 /**
  * Access grant value object.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -381,6 +381,6 @@ final class Grant {
 			return $this->label;
 		}
 		$user = get_userdata( $this->user_id );
-		return $user ? $user->user_login : __( 'Temporary user', 'secure-temporary-login' );
+		return $user ? $user->user_login : __( 'Temporary user', 'tempogrant-temporary-login' );
 	}
 }

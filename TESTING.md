@@ -1,4 +1,4 @@
-# Manual testing checklist — Secure Temporary Login 1.0.1
+# Manual testing checklist — TempoGrant – Temporary Login 1.1.0
 
 Use a local or staging site. Keep one browser signed in as an administrator ("Admin") and use a
 private/incognito window (or a second browser) for the temporary user ("Guest").
@@ -12,7 +12,7 @@ Plugin screen: **Users → Temporary Access**.
 | 1.2 | Click **Create access link**. | Dialog opens with Role **Editor**, Access level **Restricted**, Expires **1 week**, confirmation page enabled (Advanced). |
 | 1.3 | Pick **Full** access. | Warning about code execution appears; switching back to Restricted hides it. |
 | 1.4 | Enter an invalid e-mail or `not-an-ip` in Allowed IP addresses, submit. | Inline error on that field; nothing is created. |
-| 1.5 | Create access with a name, role Administrator, 1 day. | Result dialog shows a link like `…/?sectl_login=1#…`, a **Copy** button, and "will not be shown again". |
+| 1.5 | Create access with a name, role Administrator, 1 day. | Result dialog shows a link like `…/?tempogrant_login=1#…`, a **Copy** button, and "will not be shown again". |
 | 1.6 | Close the dialog. | Success notice; the row shows name, role + *Restricted* badge, *Active*, expiry, "Never signed in". |
 | 1.7 | Try each expiry type: custom duration (e.g. 90 minutes), specific date, "at first sign-in". | Expires column shows the matching text; "at first sign-in" shows e.g. "1 day after first sign-in". |
 | 1.8 | Advanced → set a start date tomorrow. | Status *Scheduled*; opening the link says "Not available yet". |
@@ -34,7 +34,7 @@ Plugin screen: **Users → Temporary Access**.
 | # | Steps | Expected result |
 |---|---|---|
 | 3.1 | Posts/Pages/Media, WooCommerce screens. | Work normally. |
-| 3.2 | Plugins screen. | No **Add New Plugin**, no **Activate** on inactive plugins, no **Deactivate** for Secure Temporary Login. Other active plugins can be deactivated, and those can be re-activated. |
+| 3.2 | Plugins screen. | No **Add New Plugin**, no **Activate** on inactive plugins, no **Deactivate** for TempoGrant – Temporary Login. Other active plugins can be deactivated, and those can be re-activated. |
 | 3.3 | Users → Add User, Profile, Tools → Import. | "Not allowed" / screens hidden. |
 | 3.4 | Settings → General: tick *Anyone can register*, role *Administrator*, change admin e-mail; save. | Notice explains these stay unchanged; after saving they are unchanged. |
 | 3.5 | Appearance → Theme/Plugin file editor, Customizer → Additional CSS. | Not available. |
@@ -65,7 +65,7 @@ Plugin screen: **Users → Temporary Access**.
 | 5.2 | Enable **Allow "Never expires"**. | Warning shown; "Never" appears in the expiry list. |
 | 5.3 | Notifications: all off by default. Enable first sign-in alerts, sign in as Guest. | One e-mail to the creator/configured addresses; no link inside. |
 | 5.4 | Create access with an e-mail and "E-mail the link". | Guest receives the template e-mail; link works. |
-| 5.5 | Cleanup → delete after N days. | Expired/revoked users removed after N days (or run `wp sectl cleanup`). |
+| 5.5 | Cleanup → delete after N days. | Expired/revoked users removed after N days (or run `wp tempogrant cleanup`). |
 | 5.6 | Emergency → **Revoke all access now**. | Every active access revoked and signed out. |
 
 ## 6. Lifecycle and environment
@@ -74,7 +74,24 @@ Plugin screen: **Users → Temporary Access**.
 |---|---|---|
 | 6.1 | Deactivate the plugin (as Admin). | Every temporary account loses its role; Guest sessions end. |
 | 6.2 | Reactivate. | Only still-valid access is restored; expired/revoked stays disabled. |
-| 6.3 | Install `build/secure-temporary-login-1.0.1.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
+| 6.3 | Install `build/tempogrant-temporary-login-1.1.0.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
 | 6.4 | Multisite: site admin creates access; another site's admin and links cannot see/use it; Network Admin → Users → Temporary Access lists all. | Isolation holds; Super Admin access only from Network Admin. |
-| 6.5 | WP-CLI: `wp sectl create --role=editor --expires=2h`, `wp sectl list`, `wp sectl revoke <id>`. | Link printed once; list/revoke work. |
+| 6.5 | WP-CLI: `wp tempogrant create --role=editor --expires=2h`, `wp tempogrant list`, `wp tempogrant revoke <id>`. | Link printed once; list/revoke work. |
 | 6.6 | Mobile width (≈390 px): list, dialogs, sign-in pages. | Usable without horizontal scrolling. |
+
+## 7. Upgrade from Secure Temporary Login 1.0.x
+
+Use a separate site that runs Secure Temporary Login 1.0.0 or 1.0.1 with a few links in different states (active,
+scheduled, single-use and used, expired, revoked), a temporary user signed in in the Guest window, and changed
+settings. Back up the database first. (Automated version: `tests/upgrade-tests.sh`.)
+
+| # | Steps | Expected result |
+|---|---|---|
+| 7.1 | Install the TempoGrant ZIP and activate it, leaving Secure Temporary Login active. | Notice: the old plugin "is now TempoGrant – Temporary Login" with a **Deactivate Secure Temporary Login** link. Users → Temporary Access lists every access with unchanged status, expiry, uses and settings. |
+| 7.2 | Guest reloads wp-admin. | Still signed in; toolbar countdown unchanged. |
+| 7.3 | Open an unused link sent before the upgrade (`…/?sectl_login=1#…`). | Signs in. Used single-use, scheduled, expired and revoked links are refused as before. |
+| 7.4 | `wp tempogrant migration status`. | `State: ready`, `status: complete`, grant and user counts. |
+| 7.5 | Click **Deactivate Secure Temporary Login**, then delete it (even with its "remove all data" setting on). | Temporary users, links, log and the Guest session are unaffected. |
+| 7.6 | Open an old bookmark `users.php?page=secure-temporary-login`. | Redirected to the TempoGrant screen. |
+| 7.7 | Rollback: reinstall Secure Temporary Login (inactive), run `wp tempogrant migration rollback`, activate Secure Temporary Login. | TempoGrant deactivated; Secure Temporary Login shows the same access, including changes made in TempoGrant. Activating TempoGrant again repeats the upgrade. |
+| 7.8 | Multisite with the old plugin network-active: activate TempoGrant on one site only. | Warning notice "ready to take over…"; nothing moves and the old plugin keeps working. Network-activate TempoGrant: the upgrade completes for all sites. |

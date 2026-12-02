@@ -8,28 +8,28 @@
  * Data is then removed only on sites where "remove all data on uninstall" was
  * enabled; content created by temporary users is reassigned, never deleted.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- Uninstall cleanup of the plugin's own tables.
 
-define( 'SECTL_DIR', __DIR__ . '/' );
-define( 'SECTL_BASENAME', basename( __DIR__ ) . '/secure-temporary-login.php' );
+define( 'TEMPOGRANT_DIR', __DIR__ . '/' );
+define( 'TEMPOGRANT_BASENAME', basename( __DIR__ ) . '/tempogrant-temporary-login.php' );
 require_once __DIR__ . '/includes/autoload.php';
 
 // Nothing enforces expiry once the plugin is gone: disable every temporary account.
 global $wpdb;
 if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Grant_Repository::table() ) ) === Grant_Repository::table() ) {
-	$sectl_repo     = new Grant_Repository();
-	$sectl_accounts = new Account_Manager();
-	foreach ( $sectl_repo->ids() as $sectl_id ) {
-		$sectl_grant = $sectl_repo->get( $sectl_id, true );
-		if ( $sectl_grant ) {
-			$sectl_accounts->disable( $sectl_grant );
+	$tempogrant_repo     = new Grant_Repository();
+	$tempogrant_accounts = new Account_Manager();
+	foreach ( $tempogrant_repo->ids() as $tempogrant_id ) {
+		$tempogrant_grant = $tempogrant_repo->get( $tempogrant_id, true );
+		if ( $tempogrant_grant ) {
+			$tempogrant_accounts->disable( $tempogrant_grant );
 		}
 	}
 }
@@ -39,11 +39,11 @@ if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', Grant_Repository::ta
  *
  * @return void
  */
-function sectl_uninstall_site() {
+function tempogrant_uninstall_site() {
 	global $wpdb;
-	wp_clear_scheduled_hook( 'sectl_maintenance' );
+	wp_clear_scheduled_hook( 'tempogrant_maintenance' );
 
-	$settings = get_option( 'sectl_settings', array() );
+	$settings = get_option( 'tempogrant_settings', array() );
 	if ( empty( $settings['delete_on_uninstall'] ) ) {
 		return;
 	}
@@ -63,7 +63,7 @@ function sectl_uninstall_site() {
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE blog_id = %d', Logger::table(), get_current_blog_id() ) );
 	}
 
-	delete_option( 'sectl_settings' );
+	delete_option( 'tempogrant_settings' );
 }
 
 if ( is_multisite() ) {
@@ -72,18 +72,25 @@ if ( is_multisite() ) {
 			'fields' => 'ids',
 			'number' => 0,
 		)
-	) as $sectl_site_id ) {
-		switch_to_blog( $sectl_site_id );
-		sectl_uninstall_site();
+	) as $tempogrant_site_id ) {
+		switch_to_blog( $tempogrant_site_id );
+		tempogrant_uninstall_site();
 		restore_current_blog();
 	}
 } else {
-	sectl_uninstall_site();
+	tempogrant_uninstall_site();
 }
 
 // Drop the tables once no grants remain anywhere.
-$sectl_grants = Grant_Repository::table();
-if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $sectl_grants ) ) === $sectl_grants && 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $sectl_grants ) ) ) {
-	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i, %i', $sectl_grants, Logger::table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
-	delete_site_option( 'sectl_db_version' );
+$tempogrant_grants = Grant_Repository::table();
+if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tempogrant_grants ) ) === $tempogrant_grants && 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $tempogrant_grants ) ) ) {
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i, %i', $tempogrant_grants, Logger::table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
+	delete_site_option( 'tempogrant_db_version' );
+}
+
+// The record of an upgrade from Secure Temporary Login goes with the data. Data still stored
+// under the old plugin's names (upgrade pending or rolled back) is never touched here.
+if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tempogrant_grants ) ) !== $tempogrant_grants ) {
+	delete_site_option( 'tempogrant_migration' );
+	delete_site_option( 'tempogrant_migration_rolled_back' );
 }

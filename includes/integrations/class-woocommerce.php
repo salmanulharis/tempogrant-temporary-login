@@ -2,12 +2,12 @@
 /**
  * WooCommerce compatibility.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\Integrations;
+namespace TempoGrant\TemporaryLogin\Integrations;
 
-use SecureTempLogin\Grant_Repository;
+use TempoGrant\TemporaryLogin\Grant_Repository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -35,8 +35,8 @@ final class WooCommerce {
 	 */
 	public static function declare_compatibility() {
 		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', SECTL_FILE, true );
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', SECTL_FILE, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', TEMPOGRANT_FILE, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', TEMPOGRANT_FILE, true );
 		}
 	}
 
@@ -60,7 +60,7 @@ final class WooCommerce {
 
 		// Keep temporary users (e.g. with the Customer role) out of WooCommerce customer analytics.
 		add_action( 'woocommerce_analytics_update_customer', array( $this, 'exclude_current_user_from_analytics' ) );
-		foreach ( array( 'sectl_grant_created', 'sectl_grant_updated', 'sectl_grant_extended', 'sectl_grant_reactivated' ) as $hook ) {
+		foreach ( array( 'tempogrant_grant_created', 'tempogrant_grant_updated', 'tempogrant_grant_extended', 'tempogrant_grant_reactivated' ) as $hook ) {
 			add_action( $hook, array( $this, 'exclude_grant_from_analytics' ) );
 		}
 	}
@@ -75,7 +75,7 @@ final class WooCommerce {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check that only ever denies access.
 		$route = ! empty( $wp->query_vars['wc-auth-route'] ) || ! empty( $_GET['wc-auth-route'] );
 		if ( $route && Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
-			wp_die( esc_html__( 'Temporary users cannot create API keys.', 'secure-temporary-login' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Temporary users cannot create API keys.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -97,7 +97,7 @@ final class WooCommerce {
 	/**
 	 * Removes any analytics row for a temporary user after its access changes.
 	 *
-	 * @param \SecureTempLogin\Grant $grant Grant.
+	 * @param \TempoGrant\TemporaryLogin\Grant $grant Grant.
 	 * @return void
 	 */
 	public function exclude_grant_from_analytics( $grant ) {
@@ -116,7 +116,7 @@ final class WooCommerce {
 	 */
 	public function protect_account_details( $errors, $user ) {
 		if ( ! empty( $user->ID ) && Grant_Repository::is_temporary_user( (int) $user->ID ) ) {
-			$errors->add( 'sectl_locked', __( 'Temporary accounts cannot change their account details.', 'secure-temporary-login' ) );
+			$errors->add( 'tempogrant_locked', __( 'Temporary accounts cannot change their account details.', 'tempogrant-temporary-login' ) );
 		}
 	}
 
@@ -127,7 +127,7 @@ final class WooCommerce {
 	 */
 	public function block_api_keys() {
 		if ( Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
-			wp_send_json_error( array( 'message' => __( 'Temporary users cannot create API keys.', 'secure-temporary-login' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Temporary users cannot create API keys.', 'tempogrant-temporary-login' ) ), 403 );
 		}
 	}
 }

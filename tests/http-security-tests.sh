@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTTP-level security regression tests for Secure Temporary Login.
+# HTTP-level security regression tests for TempoGrant.
 #
 # Usage: WP_PATH=/path/to/wordpress BASE_URL=https://site.test ADMIN_USER=admin ADMIN_PASS=secret \
 #        [ACCESS_LOG=/path/to/web-server/access.log] [DORMANT_PLUGIN=dummy/dummy.php] bash tests/http-security-tests.sh
@@ -15,10 +15,10 @@ fail=0
 t() { if [ "$2" = "1" ]; then pass=$((pass + 1)); echo "  PASS  $1"; else fail=$((fail + 1)); echo "  FAIL  $1 ${3:-}"; fi; }
 ok() { "$@" >/dev/null 2>&1 && echo 1 || echo 0; }
 W() { (cd "$WP_PATH" && wp "$@" 2>/dev/null | grep -v -E "^(Deprecated|Failed loading|$)"); }
-link() { W sectl create --porcelain "$@" | grep "sectl_login" | tr -d '\r'; }
+link() { W tempogrant create --porcelain "$@" | grep "tempogrant_login" | tr -d '\r'; }
 # open URL [curl args]: does what the landing-page script does — POST the fragment token to the link's site.
-open() { local u="$1"; shift; curl -sk "$@" --data-urlencode "sectl_access=${u##*#}" "${u%%\?*}"; }
-gid() { W eval "\$r=SecureTempLogin\\Plugin::instance()->repo->query(['search'=>'$1','per_page'=>1]); echo \$r['items'][0]->id;"; }
+open() { local u="$1"; shift; curl -sk "$@" --data-urlencode "tempogrant_access=${u##*#}" "${u%%\?*}"; }
+gid() { W eval "\$r=TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->query(['search'=>'$1','per_page'=>1]); echo \$r['items'][0]->id;"; }
 status() { curl -sk -o /dev/null -w "%{http_code}" "$@"; }
 login_cookie() { open "$2" -c "$1" -o /dev/null; }
 
@@ -32,9 +32,9 @@ t "landing page is token-free and loads its script" "$(grep -q "Opening your sig
 open "$URL" -D "$T/h" -o "$T/b"
 t "link shows confirmation page (200)" "$(grep -q 'Sign in with temporary access' "$T/b" && echo 1 || echo 0)"
 t "security headers present" "$(grep -qi 'referrer-policy: no-referrer' "$T/h" && grep -qi 'x-frame-options: deny' "$T/h" && grep -qi 'no-store' "$T/h" && echo 1 || echo 0)"
-N=$(grep -o 'name="_sectl_nonce" value="[^"]*"' "$T/b" | sed 's/.*value="//;s/"//')
-t "bad nonce refused" "$(curl -sk --data-urlencode "sectl_access=$TOK" --data "_sectl_nonce=x" "$B/" | grep -q 'confirmation expired' && echo 1 || echo 0)"
-curl -sk -c "$T/g" -D "$T/h2" -o /dev/null --data-urlencode "sectl_access=$TOK" --data "_sectl_nonce=$N" "$B/"
+N=$(grep -o 'name="_tempogrant_nonce" value="[^"]*"' "$T/b" | sed 's/.*value="//;s/"//')
+t "bad nonce refused" "$(curl -sk --data-urlencode "tempogrant_access=$TOK" --data "_tempogrant_nonce=x" "$B/" | grep -q 'confirmation expired' && echo 1 || echo 0)"
+curl -sk -c "$T/g" -D "$T/h2" -o /dev/null --data-urlencode "tempogrant_access=$TOK" --data "_tempogrant_nonce=$N" "$B/"
 t "confirmed sign-in sets auth cookie" "$(grep -q wordpress_logged_in "$T/g" && echo 1 || echo 0)"
 
 echo "== Restricted administrator cannot create persistent access"
@@ -47,13 +47,13 @@ t "cannot set default role to administrator" "$( [ "$(W option get default_role)
 t "cannot change admin e-mail" "$( [ -z "$(W option get new_admin_email | grep evil)" ] && echo 1 || echo 0)"
 t "raw options.php screen denied" "$( [ "$(status -b "$T/a" "$B/wp-admin/options.php")" = 403 ] && echo 1 || echo 0)"
 t "raw options.php write (active_plugins) denied" "$( [ "$(status -b "$T/a" --data "action=update&page_options=active_plugins&_wpnonce=$NON" "$B/wp-admin/options.php")" = 403 ] && echo 1 || echo 0)"
-t "plugin still active" "$(W eval "echo is_plugin_active(SECTL_BASENAME) ? 1 : 0;")"
+t "plugin still active" "$(W eval "echo is_plugin_active(TEMPOGRANT_BASENAME) ? 1 : 0;")"
 RN=$(curl -sk -b "$T/a" "$B/wp-admin/admin-ajax.php?action=rest-nonce")
 curl -sk -b "$T/a" -H "X-WP-Nonce: $RN" -H "Content-Type: application/json" -o /dev/null -d '{"email":"evil@example.test"}' "$B/?rest_route=/wp/v2/settings"
 C=$(status -b "$T/a" -H "X-WP-Nonce: $RN" -H "Content-Type: application/json" -d '{"email":"evil2@example.test"}' "$B/?rest_route=/wp/v2/settings"); t "REST settings reachable and cannot change admin e-mail" "$( [ "$C" = 200 ] && [ -z "$(W option get admin_email | grep evil)" ] && echo 1 || echo 0)" "($C)"
 t "user-new.php denied" "$( [ "$(status -b "$T/a" "$B/wp-admin/user-new.php")" = 403 ] && echo 1 || echo 0)"
 t "plugin-install.php denied (restricted)" "$( [ "$(status -b "$T/a" "$B/wp-admin/plugin-install.php")" = 403 ] && echo 1 || echo 0)"
-# Only with an explicitly named, harmless, inactive test plugin (e.g. DORMANT_PLUGIN=sectl-dummy/sectl-dummy.php):
+# Only with an explicitly named, harmless, inactive test plugin (e.g. DORMANT_PLUGIN=tempogrant-dummy/tempogrant-dummy.php):
 # if the guard ever failed, the test would activate it.
 INACTIVE="${DORMANT_PLUGIN:-}"
 if [ -n "$INACTIVE" ]; then
@@ -63,24 +63,24 @@ fi
 t "REST user creation denied" "$( [ "$(status -b "$T/a" -H "X-WP-Nonce: $RN" -H 'Content-Type: application/json' -d '{"username":"evil","email":"e@x.test","password":"x","roles":["administrator"]}' "$B/?rest_route=/wp/v2/users")" = 403 ] && echo 1 || echo 0)"
 C=$(status -b "$T/a" -H "X-WP-Nonce: $RN" -H 'Content-Type: application/json' -d '{"name":"x"}' "$B/?rest_route=/wp/v2/users/me/application-passwords")
 t "application password denied" "$( { [ "$C" = 403 ] || [ "$C" = 501 ]; } && echo 1 || echo 0)" "$C"
-t "plugin's own REST API denied" "$( [ "$(status -b "$T/a" -H "X-WP-Nonce: $RN" -H 'Content-Type: application/json' -d '{"role":"administrator"}' "$B/?rest_route=/secure-temporary-login/v1/grants")" = 403 ] && echo 1 || echo 0)"
+t "plugin's own REST API denied" "$( [ "$(status -b "$T/a" -H "X-WP-Nonce: $RN" -H 'Content-Type: application/json' -d '{"role":"administrator"}' "$B/?rest_route=/tempogrant/v1/grants")" = 403 ] && echo 1 || echo 0)"
 t "AJAX add-user denied" "$( [ "$(curl -sk -b "$T/a" -d 'action=add-user&user_login=e2&email=e2@x.test' "$B/wp-admin/admin-ajax.php")" = "-1" ] && echo 1 || echo 0)"
-t "blocked attempts are logged" "$(W eval "global \$wpdb; echo (int) \$wpdb->get_var(\"SELECT COUNT(*) FROM {\$wpdb->base_prefix}sectl_log WHERE event='blocked_change'\") > 0 ? 1 : 0;")"
+t "blocked attempts are logged" "$(W eval "global \$wpdb; echo (int) \$wpdb->get_var(\"SELECT COUNT(*) FROM {\$wpdb->base_prefix}tempogrant_log WHERE event='blocked_change'\") > 0 ? 1 : 0;")"
 
 echo "== Revocation, reuse, regeneration"
 ID=$(gid SecFlow)
-W sectl revoke "$ID" >/dev/null
+W tempogrant revoke "$ID" >/dev/null
 t "revoked session rejected immediately" "$( [ "$(status -b "$T/g" "$B/wp-admin/")" = 302 ] && echo 1 || echo 0)"
-t "revoked link refused" "$(curl -sk "$B/?sectl_access=$TOK" | grep -q 'Access revoked' && echo 1 || echo 0)"
-W sectl reactivate "$ID" >/dev/null
-NEW=$(W sectl regenerate "$ID" --porcelain | grep sectl_login | tr -d '\r')
+t "revoked link refused" "$(curl -sk "$B/?tempogrant_access=$TOK" | grep -q 'Access revoked' && echo 1 || echo 0)"
+W tempogrant reactivate "$ID" >/dev/null
+NEW=$(W tempogrant regenerate "$ID" --porcelain | grep tempogrant_login | tr -d '\r')
 t "old link dead after regeneration" "$(open "$URL0" | grep -q 'Link not valid' && echo 1 || echo 0)"
-t "legacy ?sectl_access= form still validated" "$(curl -sk "$B/?sectl_access=$TOK" | grep -q 'Link not valid' && echo 1 || echo 0)"
+t "legacy ?tempogrant_access= form still validated" "$(curl -sk "$B/?tempogrant_access=$TOK" | grep -q 'Link not valid' && echo 1 || echo 0)"
 t "new link works" "$(open "$NEW" | grep -q 'Sign in with temporary access' && echo 1 || echo 0)"
 
 echo "== Other authentication paths"
-UL=$(W eval "echo get_userdata(SecureTempLogin\\Plugin::instance()->repo->get($ID,true)->user_id)->user_login;")
-W eval "wp_set_password('Known#Pass1', SecureTempLogin\\Plugin::instance()->repo->get($ID,true)->user_id);" >/dev/null
+UL=$(W eval "echo get_userdata(TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->get($ID,true)->user_id)->user_login;")
+W eval "wp_set_password('Known#Pass1', TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->get($ID,true)->user_id);" >/dev/null
 t "password login refused" "$(curl -sk -b 'wordpress_test_cookie=WP%20Cookie%20check' -d "log=$UL&pwd=Known%23Pass1&testcookie=1" "$B/wp-login.php" | grep -q 'temporary access link' && echo 1 || echo 0)"
 t "password reset refused" "$(curl -sk -d "user_login=$UL" "$B/wp-login.php?action=lostpassword" | grep -q -i 'not allowed' && echo 1 || echo 0)"
 t "XML-RPC refused" "$(curl -sk -d "<?xml version=\"1.0\"?><methodCall><methodName>wp.getProfile</methodName><params><param><value>1</value></param><param><value>$UL</value></param><param><value>Known#Pass1</value></param></params></methodCall>" "$B/xmlrpc.php" | grep -q 'faultCode' && echo 1 || echo 0)"
@@ -94,10 +94,10 @@ t "exactly one request signs in" "$( [ "$WON" = 1 ] && echo 1 || echo 0)" "($WON
 
 echo "== Rate limiting does not lock out valid links"
 URL=$(link --role=subscriber --name="SecRate" --expires=1h --skip-confirmation)
-for i in $(seq 1 11); do curl -sk -o /dev/null "$B/?sectl_access=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$((i % 10))"; done
-t "bad links locked out (429)" "$( [ "$(status "$B/?sectl_access=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB")" = 429 ] && echo 1 || echo 0)"
+for i in $(seq 1 11); do curl -sk -o /dev/null "$B/?tempogrant_access=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$((i % 10))"; done
+t "bad links locked out (429)" "$( [ "$(status "$B/?tempogrant_access=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB")" = 429 ] && echo 1 || echo 0)"
 t "valid link still works during lockout" "$( [ "$(open "$URL" -o /dev/null -w "%{http_code}")" = 302 ] && echo 1 || echo 0)"
-W eval "global \$wpdb; \$wpdb->query(\"DELETE FROM {\$wpdb->options} WHERE option_name LIKE '%sectl_rl_%'\");" >/dev/null
+W eval "global \$wpdb; \$wpdb->query(\"DELETE FROM {\$wpdb->options} WHERE option_name LIKE '%tempogrant_rl_%'\");" >/dev/null
 
 echo "== Login CSRF"
 curl -sk -c "$T/adm" -b 'wordpress_test_cookie=WP%20Cookie%20check' -o /dev/null -d "log=$ADMIN_USER&pwd=$ADMIN_PASS&testcookie=1" "$B/wp-login.php"
@@ -110,9 +110,9 @@ echo "== Expiry during a session"
 URL=$(link --role=editor --name="SecExpire" --expires=1h --skip-confirmation)
 login_cookie "$T/e" "$URL"
 EID=$(gid SecExpire)
-W eval "global \$wpdb; \$wpdb->update(SecureTempLogin\\Grant_Repository::table(), array('expires_at'=>time()-5), array('id'=>$EID)); SecureTempLogin\\Plugin::instance()->repo->flush($EID);" >/dev/null
-t "expired session ends on next request" "$(curl -sk -b "$T/e" -o /dev/null -w '%{redirect_url}' "$B/wp-admin/" | grep -q 'sectl_notice=ended' && echo 1 || echo 0)"
-t "expired account lost its role" "$(W eval "\$g=SecureTempLogin\\Plugin::instance()->repo->get($EID,true); echo get_userdata(\$g->user_id)->roles ? 0 : 1;")"
+W eval "global \$wpdb; \$wpdb->update(TempoGrant\\TemporaryLogin\\Grant_Repository::table(), array('expires_at'=>time()-5), array('id'=>$EID)); TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->flush($EID);" >/dev/null
+t "expired session ends on next request" "$(curl -sk -b "$T/e" -o /dev/null -w '%{redirect_url}' "$B/wp-admin/" | grep -q 'tempogrant_notice=ended' && echo 1 || echo 0)"
+t "expired account lost its role" "$(W eval "\$g=TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->get($EID,true); echo get_userdata(\$g->user_id)->roles ? 0 : 1;")"
 
 if [ -n "${ACCESS_LOG:-}" ]; then
 	echo "== Web server log"
@@ -120,6 +120,6 @@ if [ -n "${ACCESS_LOG:-}" ]; then
 fi
 
 echo "== Cleanup"
-W eval "\$p=SecureTempLogin\\Plugin::instance(); foreach(\$p->repo->ids() as \$i){ \$g=\$p->repo->get(\$i,true); if(\$g && 0===strpos(\$g->label,'Sec')) \$p->service->delete(\$g,0); } echo 'test grants removed';"
+W eval "\$p=TempoGrant\\TemporaryLogin\\Plugin::instance(); foreach(\$p->repo->ids() as \$i){ \$g=\$p->repo->get(\$i,true); if(\$g && 0===strpos(\$g->label,'Sec')) \$p->service->delete(\$g,0); } echo 'test grants removed';"
 echo
 echo "HTTP SECURITY RESULT: $pass passed, $fail failed"

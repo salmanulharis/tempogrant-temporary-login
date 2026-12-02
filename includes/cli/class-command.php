@@ -2,15 +2,16 @@
 /**
  * WP-CLI commands.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\CLI;
+namespace TempoGrant\TemporaryLogin\CLI;
 
-use SecureTempLogin\Grant;
-use SecureTempLogin\Integrations\Legacy_Importer;
-use SecureTempLogin\Plugin;
-use SecureTempLogin\Util;
+use TempoGrant\TemporaryLogin\Grant;
+use TempoGrant\TemporaryLogin\Integrations\Legacy_Importer;
+use TempoGrant\TemporaryLogin\Migration;
+use TempoGrant\TemporaryLogin\Plugin;
+use TempoGrant\TemporaryLogin\Util;
 use WP_CLI;
 
 defined( 'ABSPATH' ) || exit;
@@ -23,10 +24,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * ## EXAMPLES
  *
- *     wp sectl create --role=editor --name="Jane (Acme Support)" --expires=3d
- *     wp sectl list --status=active
- *     wp sectl extend 12 --by=1d
- *     wp sectl revoke 12
+ *     wp tempogrant create --role=editor --name="Jane (Acme Support)" --expires=3d
+ *     wp tempogrant list --status=active
+ *     wp tempogrant extend 12 --by=1d
+ *     wp tempogrant revoke 12
+ *     wp tempogrant migration status
  */
 final class Command {
 
@@ -59,7 +61,7 @@ final class Command {
 	 * @return void
 	 */
 	public function list_( $args, $assoc_args ) {
-		$plugin = Plugin::instance();
+		$plugin = $this->plugin();
 		$result = $plugin->repo->query(
 			array(
 				'blog_id'  => is_multisite() && is_network_admin() ? null : get_current_blog_id(),
@@ -174,7 +176,7 @@ final class Command {
 			$input['expiry_start'] = 'first_login';
 		}
 
-		$result = Plugin::instance()->service->create( $input, get_current_user_id() );
+		$result = $this->plugin()->service->create( $input, get_current_user_id() );
 		if ( is_wp_error( $result ) ) {
 			WP_CLI::error( $result->get_error_message() );
 		}
@@ -182,7 +184,7 @@ final class Command {
 			WP_CLI::line( $result['login_url'] );
 			return;
 		}
-		$d = Plugin::instance()->service->describe( $result['grant'] );
+		$d = $this->plugin()->service->describe( $result['grant'] );
 		WP_CLI::success( sprintf( 'Created access #%d for %s (%s, %s access). Expires: %s', $d['id'], $d['display_name'], $d['role_label'], $d['access_mode'], $d['expiry_text'] ) );
 		WP_CLI::line( 'Login link (shown once): ' . $result['login_url'] );
 	}
@@ -211,7 +213,7 @@ final class Command {
 	public function extend( $args, $assoc_args ) {
 		$ext = $this->parse_extension( $assoc_args );
 		foreach ( $args as $id ) {
-			$result = Plugin::instance()->service->extend( $this->grant( $id ), $ext, get_current_user_id() );
+			$result = $this->plugin()->service->extend( $this->grant( $id ), $ext, get_current_user_id() );
 			$this->report( $result, sprintf( 'Extended #%d.', $id ) );
 		}
 	}
@@ -233,12 +235,12 @@ final class Command {
 	 */
 	public function revoke( $args, $assoc_args ) {
 		if ( WP_CLI\Utils\get_flag_value( $assoc_args, 'all', false ) ) {
-			$count = Plugin::instance()->service->revoke_all( get_current_blog_id(), get_current_user_id() );
+			$count = $this->plugin()->service->revoke_all( get_current_blog_id(), get_current_user_id() );
 			$this->report( $count, sprintf( 'Revoked %d access link(s).', is_int( $count ) ? $count : 0 ) );
 			return;
 		}
 		foreach ( $args as $id ) {
-			$this->report( Plugin::instance()->service->revoke( $this->grant( $id ), get_current_user_id() ), sprintf( 'Revoked #%d.', $id ) );
+			$this->report( $this->plugin()->service->revoke( $this->grant( $id ), get_current_user_id() ), sprintf( 'Revoked #%d.', $id ) );
 		}
 	}
 
@@ -265,7 +267,7 @@ final class Command {
 	 */
 	public function reactivate( $args, $assoc_args ) {
 		$ext = ( isset( $assoc_args['by'] ) || isset( $assoc_args['until'] ) || isset( $assoc_args['never'] ) ) ? $this->parse_extension( $assoc_args ) : array();
-		$this->report( Plugin::instance()->service->reactivate( $this->grant( $args[0] ), $ext, get_current_user_id() ), sprintf( 'Reactivated #%d.', $args[0] ) );
+		$this->report( $this->plugin()->service->reactivate( $this->grant( $args[0] ), $ext, get_current_user_id() ), sprintf( 'Reactivated #%d.', $args[0] ) );
 	}
 
 	/**
@@ -284,7 +286,7 @@ final class Command {
 	 * @return void
 	 */
 	public function regenerate( $args, $assoc_args ) {
-		$result = Plugin::instance()->service->regenerate( $this->grant( $args[0] ), get_current_user_id() );
+		$result = $this->plugin()->service->regenerate( $this->grant( $args[0] ), get_current_user_id() );
 		if ( is_wp_error( $result ) ) {
 			WP_CLI::error( $result->get_error_message() );
 		}
@@ -317,7 +319,7 @@ final class Command {
 		WP_CLI::confirm( sprintf( 'Permanently delete %d temporary user(s)?', count( $args ) ), $assoc_args );
 		$reassign = isset( $assoc_args['reassign'] ) ? (int) $assoc_args['reassign'] : 0;
 		foreach ( $args as $id ) {
-			$this->report( Plugin::instance()->service->delete( $this->grant( $id ), get_current_user_id(), $reassign ), sprintf( 'Deleted #%d.', $id ) );
+			$this->report( $this->plugin()->service->delete( $this->grant( $id ), get_current_user_id(), $reassign ), sprintf( 'Deleted #%d.', $id ) );
 		}
 	}
 
@@ -329,7 +331,7 @@ final class Command {
 	 * @return void
 	 */
 	public function cleanup( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed,Generic.CodeAnalysis.UnusedFunctionParameter.Found -- WP-CLI signature.
-		Plugin::instance()->service->maintenance( get_current_blog_id() );
+		$this->plugin()->service->maintenance( get_current_blog_id() );
 		WP_CLI::success( 'Maintenance complete.' );
 	}
 
@@ -343,8 +345,82 @@ final class Command {
 	 * @return void
 	 */
 	public function import_legacy( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WP-CLI signature.
+		$this->plugin();
 		$count = ( new Legacy_Importer() )->import( get_current_user_id() );
 		$this->report( $count, sprintf( 'Imported %d user(s). Generate new links for anyone who still needs access.', is_int( $count ) ? $count : 0 ) );
+	}
+
+	/**
+	 * Upgrade from Secure Temporary Login (the plugin's previous name).
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : status: show the upgrade state. run: complete a pending upgrade now (normally automatic).
+	 * rollback: move the data back for Secure Temporary Login 1.0.x and deactivate TempoGrant.
+	 * ---
+	 * options:
+	 *   - status
+	 *   - run
+	 *   - rollback
+	 * ---
+	 *
+	 * [--yes]
+	 * : Skip the rollback confirmation.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp tempogrant migration status
+	 *     wp db export before-rollback.sql && wp tempogrant migration rollback
+	 *
+	 * @param array $args       Positional.
+	 * @param array $assoc_args Assoc.
+	 * @return void
+	 */
+	public function migration( $args, $assoc_args ) {
+		$action = isset( $args[0] ) ? $args[0] : 'status';
+		if ( 'rollback' === $action ) {
+			WP_CLI::confirm( 'Move all temporary access back to Secure Temporary Login 1.0.x and deactivate TempoGrant? Take a database backup first (wp db export).', $assoc_args );
+			$result = Migration::rollback();
+			if ( is_wp_error( $result ) ) {
+				WP_CLI::error( $result->get_error_message() );
+			}
+			WP_CLI::success( 'Rolled back. TempoGrant is deactivated. Activate Secure Temporary Login 1.0.x now (it may already be active) so expiry stays enforced.' );
+			return;
+		}
+		if ( 'run' === $action ) {
+			delete_site_option( Migration::ROLLED_BACK_OPTION );
+			if ( is_multisite() && Migration::coverage_problem() ) {
+				WP_CLI::error( 'Network-activate TempoGrant first (or activate it on every site where Secure Temporary Login is active).' );
+			}
+		}
+		$state  = 'run' === $action ? Migration::refresh() : Migration::state();
+		$record = get_site_option( Migration::STATE_OPTION, array() );
+		WP_CLI::line( 'State: ' . $state );
+		WP_CLI::line( 'Secure Temporary Login data present: ' . ( Migration::legacy_data_present() ? 'yes' : 'no' ) );
+		$copies = Migration::active_legacy_plugins();
+		WP_CLI::line( 'Active copies of Secure Temporary Login: ' . ( $copies ? implode( ', ', $copies ) : 'none' ) );
+		if ( is_array( $record ) && $record ) {
+			foreach ( $record as $key => $value ) {
+				$shown = in_array( $key, array( 'started_at', 'finished', 'rolled_back_at' ), true ) ? gmdate( 'Y-m-d H:i:s', (int) $value ) . ' UTC' : (string) $value;
+				WP_CLI::line( sprintf( '%s: %s', $key, $shown ) );
+			}
+		}
+		if ( 'run' === $action && 'ready' !== $state ) {
+			WP_CLI::error( 'The upgrade did not complete (state: ' . $state . ').' );
+		}
+	}
+
+	/**
+	 * The plugin, once it manages access on this site.
+	 *
+	 * @return Plugin
+	 */
+	private function plugin() {
+		if ( ! Migration::is_ready() ) {
+			WP_CLI::error( 'TempoGrant is not managing temporary access yet (upgrade state: ' . Migration::state() . '). See: wp tempogrant migration status' );
+		}
+		return Plugin::instance();
 	}
 
 	/**
@@ -354,8 +430,8 @@ final class Command {
 	 * @return Grant
 	 */
 	private function grant( $id ) {
-		$grant = Plugin::instance()->repo->get( (int) $id, true );
-		if ( ! $grant || ! Plugin::instance()->service->can_access( get_current_user_id(), $grant ) ) {
+		$grant = $this->plugin()->repo->get( (int) $id, true );
+		if ( ! $grant || ! $this->plugin()->service->can_access( get_current_user_id(), $grant ) ) {
 			WP_CLI::error( sprintf( 'Access #%s not found.', $id ) );
 		}
 		return $grant;

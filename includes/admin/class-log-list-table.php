@@ -2,14 +2,14 @@
 /**
  * Activity log list.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\Admin;
+namespace TempoGrant\TemporaryLogin\Admin;
 
-use SecureTempLogin\Logger;
-use SecureTempLogin\Plugin;
-use SecureTempLogin\Util;
+use TempoGrant\TemporaryLogin\Logger;
+use TempoGrant\TemporaryLogin\Plugin;
+use TempoGrant\TemporaryLogin\Util;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -64,9 +64,9 @@ final class Log_List_Table extends \WP_List_Table {
 	 */
 	private function filters() {
 		return array(
-			''         => __( 'All events', 'secure-temporary-login' ),
-			'security' => __( 'Sign-ins & security', 'secure-temporary-login' ),
-			'activity' => __( 'Actions by temporary users', 'secure-temporary-login' ),
+			''         => __( 'All events', 'tempogrant-temporary-login' ),
+			'security' => __( 'Sign-ins & security', 'tempogrant-temporary-login' ),
+			'activity' => __( 'Actions by temporary users', 'tempogrant-temporary-login' ),
 		) + Logger::event_labels();
 	}
 
@@ -105,12 +105,12 @@ final class Log_List_Table extends \WP_List_Table {
 	 */
 	public function get_columns() {
 		return array(
-			'time'    => __( 'Time', 'secure-temporary-login' ),
-			'event'   => __( 'Event', 'secure-temporary-login' ),
-			'person'  => __( 'Temporary user', 'secure-temporary-login' ),
-			'details' => __( 'Details', 'secure-temporary-login' ),
-			'by'      => __( 'Performed by', 'secure-temporary-login' ),
-			'ip'      => __( 'IP address', 'secure-temporary-login' ),
+			'time'    => __( 'Time', 'tempogrant-temporary-login' ),
+			'event'   => __( 'Event', 'tempogrant-temporary-login' ),
+			'person'  => __( 'Temporary user', 'tempogrant-temporary-login' ),
+			'details' => __( 'Details', 'tempogrant-temporary-login' ),
+			'by'      => __( 'Performed by', 'tempogrant-temporary-login' ),
+			'ip'      => __( 'IP address', 'tempogrant-temporary-login' ),
 		);
 	}
 
@@ -128,8 +128,8 @@ final class Log_List_Table extends \WP_List_Table {
 		$grant   = absint( $this->param( 'grant' ) );
 		?>
 		<div class="alignleft actions">
-			<label class="screen-reader-text" for="sectl-filter-event"><?php esc_html_e( 'Filter by event', 'secure-temporary-login' ); ?></label>
-			<select name="event" id="sectl-filter-event">
+			<label class="screen-reader-text" for="tempogrant-filter-event"><?php esc_html_e( 'Filter by event', 'tempogrant-temporary-login' ); ?></label>
+			<select name="event" id="tempogrant-filter-event">
 				<?php foreach ( $this->filters() as $key => $label ) : ?>
 					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $current, $key ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
@@ -137,9 +137,9 @@ final class Log_List_Table extends \WP_List_Table {
 			<?php if ( $grant ) : ?>
 				<input type="hidden" name="grant" value="<?php echo esc_attr( (string) $grant ); ?>">
 			<?php endif; ?>
-			<?php submit_button( __( 'Filter', 'secure-temporary-login' ), '', 'filter_action', false ); ?>
+			<?php submit_button( __( 'Filter', 'tempogrant-temporary-login' ), '', 'filter_action', false ); ?>
 			<?php if ( $grant ) : ?>
-				<a class="button-link sectl-clear-filter" href="<?php echo esc_url( Admin::page_url( array( 'tab' => 'activity' ) ) ); ?>"><?php esc_html_e( 'Show all people', 'secure-temporary-login' ); ?></a>
+				<a class="button-link tempogrant-clear-filter" href="<?php echo esc_url( Admin::page_url( array( 'tab' => 'activity' ) ) ); ?>"><?php esc_html_e( 'Show all people', 'tempogrant-temporary-login' ); ?></a>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -151,7 +151,7 @@ final class Log_List_Table extends \WP_List_Table {
 	 * @return void
 	 */
 	public function no_items() {
-		esc_html_e( 'Nothing has been logged yet. Sign-ins, changes to access and key actions of temporary users will appear here.', 'secure-temporary-login' );
+		esc_html_e( 'Nothing has been logged yet. Sign-ins, changes to access and key actions of temporary users will appear here.', 'tempogrant-temporary-login' );
 	}
 
 	/**
@@ -162,7 +162,7 @@ final class Log_List_Table extends \WP_List_Table {
 	 */
 	protected function column_time( $item ) {
 		$ts = (int) $item['created_at'];
-		return '<span title="' . esc_attr( Util::format_datetime( $ts ) ) . '">' . esc_html( Util::relative_time( $ts ) ) . '</span><div class="sectl-sub">' . esc_html( Util::format_datetime( $ts ) ) . '</div>';
+		return '<span title="' . esc_attr( Util::format_datetime( $ts ) ) . '">' . esc_html( Util::relative_time( $ts ) ) . '</span><div class="tempogrant-sub">' . esc_html( Util::format_datetime( $ts ) ) . '</div>';
 	}
 
 	/**
@@ -175,7 +175,7 @@ final class Log_List_Table extends \WP_List_Table {
 		$labels = Logger::event_labels();
 		$event  = (string) $item['event'];
 		$tone   = in_array( $event, array( 'login_failed', 'revoked', 'revoked_all', 'deleted', 'session_ended', 'blocked_change' ), true ) ? 'bad' : ( in_array( $event, array( 'login', 'created', 'extended', 'reactivated' ), true ) ? 'good' : 'neutral' );
-		return '<span class="sectl-event sectl-event--' . esc_attr( $tone ) . '">' . esc_html( isset( $labels[ $event ] ) ? $labels[ $event ] : $event ) . '</span>';
+		return '<span class="tempogrant-event tempogrant-event--' . esc_attr( $tone ) . '">' . esc_html( isset( $labels[ $event ] ) ? $labels[ $event ] : $event ) . '</span>';
 	}
 
 	/**
@@ -187,7 +187,7 @@ final class Log_List_Table extends \WP_List_Table {
 	protected function column_person( $item ) {
 		$name = isset( $item['details']['name'] ) ? (string) $item['details']['name'] : '';
 		if ( '' === $name ) {
-			return '<span class="sectl-muted">—</span>';
+			return '<span class="tempogrant-muted">—</span>';
 		}
 		if ( (int) $item['grant_id'] ) {
 			return '<a href="' . esc_url(
@@ -220,33 +220,33 @@ final class Log_List_Table extends \WP_List_Table {
 		}
 		if ( isset( $d['role'] ) ) {
 			/* translators: %s: role. */
-			$parts[] = sprintf( __( 'Role: %s', 'secure-temporary-login' ), $d['role'] );
+			$parts[] = sprintf( __( 'Role: %s', 'tempogrant-temporary-login' ), $d['role'] );
 		}
 		if ( isset( $d['access'] ) ) {
-			$parts[] = 'full' === $d['access'] ? __( 'Full access', 'secure-temporary-login' ) : __( 'Restricted access', 'secure-temporary-login' );
+			$parts[] = 'full' === $d['access'] ? __( 'Full access', 'tempogrant-temporary-login' ) : __( 'Restricted access', 'tempogrant-temporary-login' );
 		}
 		if ( isset( $d['expires'] ) ) {
 			/* translators: %s: expiry description. */
-			$parts[] = sprintf( __( 'Expires: %s', 'secure-temporary-login' ), $d['expires'] );
+			$parts[] = sprintf( __( 'Expires: %s', 'tempogrant-temporary-login' ), $d['expires'] );
 		}
 		if ( ! empty( $d['first'] ) ) {
-			$parts[] = __( 'First sign-in', 'secure-temporary-login' );
+			$parts[] = __( 'First sign-in', 'tempogrant-temporary-login' );
 		}
 		if ( isset( $d['to'] ) ) {
 			/* translators: %s: e-mail. */
-			$parts[] = sprintf( __( 'To: %s', 'secure-temporary-login' ), $d['to'] );
+			$parts[] = sprintf( __( 'To: %s', 'tempogrant-temporary-login' ), $d['to'] );
 		}
 		if ( isset( $d['count'] ) ) {
 			/* translators: %d: count. */
-			$parts[] = sprintf( __( '%d affected', 'secure-temporary-login' ), (int) $d['count'] );
+			$parts[] = sprintf( __( '%d affected', 'tempogrant-temporary-login' ), (int) $d['count'] );
 		}
 		if ( ! empty( $d['automatic'] ) ) {
-			$parts[] = __( 'Automatic cleanup', 'secure-temporary-login' );
+			$parts[] = __( 'Automatic cleanup', 'tempogrant-temporary-login' );
 		}
 		if ( ! empty( $d['external'] ) ) {
-			$parts[] = __( 'Changed from the Users screen', 'secure-temporary-login' );
+			$parts[] = __( 'Changed from the Users screen', 'tempogrant-temporary-login' );
 		}
-		return $parts ? esc_html( implode( ' · ', $parts ) ) : '<span class="sectl-muted">—</span>';
+		return $parts ? esc_html( implode( ' · ', $parts ) ) : '<span class="tempogrant-muted">—</span>';
 	}
 
 	/**
@@ -258,7 +258,7 @@ final class Log_List_Table extends \WP_List_Table {
 	protected function column_by( $item ) {
 		$actor = (int) $item['actor_id'];
 		if ( ! $actor ) {
-			return '<span class="sectl-muted">' . esc_html( 'WP-CLI' === $item['user_agent'] ? 'WP-CLI' : __( 'System / visitor', 'secure-temporary-login' ) ) . '</span>';
+			return '<span class="tempogrant-muted">' . esc_html( 'WP-CLI' === $item['user_agent'] ? 'WP-CLI' : __( 'System / visitor', 'tempogrant-temporary-login' ) ) . '</span>';
 		}
 		$user = get_userdata( $actor );
 		if ( $user ) {
@@ -268,7 +268,7 @@ final class Log_List_Table extends \WP_List_Table {
 		if ( $actor === (int) $item['user_id'] && ! empty( $item['details']['name'] ) ) {
 			return esc_html( (string) $item['details']['name'] );
 		}
-		return '<span class="sectl-muted">' . esc_html__( 'Deleted user', 'secure-temporary-login' ) . '</span>';
+		return '<span class="tempogrant-muted">' . esc_html__( 'Deleted user', 'tempogrant-temporary-login' ) . '</span>';
 	}
 
 	/**
@@ -279,6 +279,6 @@ final class Log_List_Table extends \WP_List_Table {
 	 */
 	protected function column_ip( $item ) {
 		$ua = (string) $item['user_agent'];
-		return '<code>' . esc_html( $item['ip'] ? $item['ip'] : '—' ) . '</code>' . ( $ua && 'WP-CLI' !== $ua ? '<div class="sectl-sub sectl-ua" title="' . esc_attr( $ua ) . '">' . esc_html( mb_substr( $ua, 0, 48 ) ) . ( mb_strlen( $ua ) > 48 ? '…' : '' ) . '</div>' : '' );
+		return '<code>' . esc_html( $item['ip'] ? $item['ip'] : '—' ) . '</code>' . ( $ua && 'WP-CLI' !== $ua ? '<div class="tempogrant-sub tempogrant-ua" title="' . esc_attr( $ua ) . '">' . esc_html( mb_substr( $ua, 0, 48 ) ) . ( mb_strlen( $ua ) > 48 ? '…' : '' ) . '</div>' : '' );
 	}
 }

@@ -1,21 +1,21 @@
 <?php
 /**
- * Builds the distributable ZIP: build/secure-temporary-login-<version>.zip
+ * Builds the distributable ZIP: build/tempogrant-temporary-login-<version>.zip
  *
  * Usage (from the repository root): php build/build-zip.php
  *
  * The repository root is the plugin. Only the release allowlist below is packed,
- * inside a "secure-temporary-login/" folder (the WordPress.org slug), so
+ * inside a "tempogrant-temporary-login/" folder (the WordPress.org slug), so
  * development files (tests, build tools, reference plugin, docs, dotfiles)
  * can never leak into a release.
  */
 
 $root    = dirname( __DIR__ );
-$slug    = 'secure-temporary-login';
-$include = array( 'secure-temporary-login.php', 'uninstall.php', 'readme.txt', 'assets', 'includes', 'languages', 'templates' );
+$slug    = 'tempogrant-temporary-login';
+$include = array( 'tempogrant-temporary-login.php', 'uninstall.php', 'readme.txt', 'assets', 'includes', 'languages', 'templates' );
 $allowed = array( 'php', 'js', 'css', 'txt', 'pot', 'po', 'mo', 'json', 'png', 'svg' );
 
-$header = file_get_contents( $root . '/secure-temporary-login.php' );
+$header = file_get_contents( $root . '/tempogrant-temporary-login.php' );
 if ( ! preg_match( '/^\s*\*\s*Version:\s*(\S+)/m', $header, $m ) ) {
 	fwrite( STDERR, "Version header not found.\n" );
 	exit( 1 );
@@ -31,8 +31,8 @@ if ( ! preg_match( '/^Stable tag:\s*' . preg_quote( $version, '/' ) . '\s*$/m', 
 if ( false === strpos( $readme, '= ' . $version . ' =' ) ) {
 	$errors[] = 'readme.txt has no changelog entry for ' . $version;
 }
-if ( ! preg_match( "/define\( 'SECTL_VERSION', '" . preg_quote( $version, '/' ) . "' \)/", $header ) ) {
-	$errors[] = 'SECTL_VERSION does not match ' . $version;
+if ( ! preg_match( "/define\( 'TEMPOGRANT_VERSION', '" . preg_quote( $version, '/' ) . "' \)/", $header ) ) {
+	$errors[] = 'TEMPOGRANT_VERSION does not match ' . $version;
 }
 if ( $errors ) {
 	fwrite( STDERR, "Release check failed:\n - " . implode( "\n - ", $errors ) . "\n" );

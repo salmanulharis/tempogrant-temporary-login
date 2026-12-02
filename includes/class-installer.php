@@ -2,10 +2,10 @@
 /**
  * Installation, upgrades, activation and deactivation.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Installer {
 
-	const DB_OPTION = 'sectl_db_version';
+	const DB_OPTION = 'tempogrant_db_version';
 
 	/**
 	 * Activation hook.
@@ -26,6 +26,11 @@ final class Installer {
 	 * @return void
 	 */
 	public static function activate( $network_wide = false ) {
+		// Activating again is how an administrator repeats an upgrade that was rolled back.
+		delete_site_option( Migration::ROLLED_BACK_OPTION );
+		if ( 'ready' !== Migration::refresh( ( is_multisite() && $network_wide ) ? 'network' : 'site' ) ) {
+			return; // An admin notice explains what the upgrade from Secure Temporary Login is waiting for.
+		}
 		self::install();
 		$plugin = Plugin::instance();
 
@@ -56,6 +61,9 @@ final class Installer {
 	 * @return void
 	 */
 	public static function deactivate( $network_wide = false ) {
+		if ( ! Migration::is_ready() ) {
+			return; // Not managing anything yet (upgrade pending or rolled back).
+		}
 		$plugin  = Plugin::instance();
 		$blog_id = ( is_multisite() && $network_wide ) ? null : get_current_blog_id();
 
@@ -80,7 +88,7 @@ final class Installer {
 	 * @return void
 	 */
 	public static function maybe_upgrade() {
-		if ( (int) get_site_option( self::DB_OPTION, 0 ) < SECTL_DB_VERSION ) {
+		if ( (int) get_site_option( self::DB_OPTION, 0 ) < TEMPOGRANT_DB_VERSION ) {
 			self::install();
 		}
 	}
@@ -153,6 +161,6 @@ final class Installer {
 			) {$collate};"
 		);
 
-		update_site_option( self::DB_OPTION, SECTL_DB_VERSION );
+		update_site_option( self::DB_OPTION, TEMPOGRANT_DB_VERSION );
 	}
 }

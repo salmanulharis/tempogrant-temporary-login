@@ -2,15 +2,15 @@
 /**
  * Toolbar indicator for temporary users.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\Admin;
+namespace TempoGrant\TemporaryLogin\Admin;
 
-use SecureTempLogin\Grant;
-use SecureTempLogin\Grant_Service;
-use SecureTempLogin\Guard;
-use SecureTempLogin\Util;
+use TempoGrant\TemporaryLogin\Grant;
+use TempoGrant\TemporaryLogin\Grant_Service;
+use TempoGrant\TemporaryLogin\Guard;
+use TempoGrant\TemporaryLogin\Util;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -76,29 +76,29 @@ final class Admin_Bar {
 		$remaining = $this->remaining_label( $grant );
 		$bar->add_node(
 			array(
-				'id'     => 'sectl-access',
+				'id'     => 'tempogrant-access',
 				'parent' => 'top-secondary',
-				'title'  => '<span class="ab-icon dashicons dashicons-clock" aria-hidden="true"></span><span class="ab-label" data-sectl-expires="' . esc_attr( (string) $grant->expires_at ) . '">' . esc_html( $remaining ) . '</span>',
+				'title'  => '<span class="ab-icon dashicons dashicons-clock" aria-hidden="true"></span><span class="ab-label" data-tempogrant-expires="' . esc_attr( (string) $grant->expires_at ) . '">' . esc_html( $remaining ) . '</span>',
 				'meta'   => array(
-					'class' => 'sectl-ab',
+					'class' => 'tempogrant-ab',
 					'title' => $this->service->expiry_text( $grant ),
 				),
 			)
 		);
 		$bar->add_node(
 			array(
-				'id'     => 'sectl-access-expires',
-				'parent' => 'sectl-access',
+				'id'     => 'tempogrant-access-expires',
+				'parent' => 'tempogrant-access',
 				/* translators: %s: expiry description. */
-				'title'  => esc_html( sprintf( __( 'Expires: %s', 'secure-temporary-login' ), $this->service->expiry_text( $grant ) ) ),
+				'title'  => esc_html( sprintf( __( 'Expires: %s', 'tempogrant-temporary-login' ), $this->service->expiry_text( $grant ) ) ),
 			)
 		);
 		$bar->add_node(
 			array(
-				'id'     => 'sectl-access-end',
-				'parent' => 'sectl-access',
-				'title'  => esc_html__( 'End my session now', 'secure-temporary-login' ),
-				'href'   => wp_logout_url( add_query_arg( 'sectl_notice', 'ended', home_url( '/' ) ) ),
+				'id'     => 'tempogrant-access-end',
+				'parent' => 'tempogrant-access',
+				'title'  => esc_html__( 'End my session now', 'tempogrant-temporary-login' ),
+				'href'   => wp_logout_url( add_query_arg( 'tempogrant_notice', 'ended', home_url( '/' ) ) ),
 			)
 		);
 	}
@@ -111,10 +111,10 @@ final class Admin_Bar {
 	 */
 	private function remaining_label( Grant $grant ) {
 		if ( $grant->expires_at <= 0 ) {
-			return __( 'Temporary access', 'secure-temporary-login' );
+			return __( 'Temporary access', 'tempogrant-temporary-login' );
 		}
 		/* translators: %s: remaining time, e.g. "2 hours". */
-		return sprintf( __( 'Temporary access · %s left', 'secure-temporary-login' ), human_time_diff( time(), $grant->expires_at ) );
+		return sprintf( __( 'Temporary access · %s left', 'tempogrant-temporary-login' ), human_time_diff( time(), $grant->expires_at ) );
 	}
 
 	/**
@@ -127,10 +127,10 @@ final class Admin_Bar {
 		if ( ! $grant || ! is_admin_bar_showing() ) {
 			return;
 		}
-		wp_add_inline_style( 'admin-bar', '#wpadminbar .sectl-ab > .ab-item{background:#996800;color:#fff}#wpadminbar .sectl-ab > .ab-item .ab-icon:before{color:#fff;top:2px}#wpadminbar .sectl-ab.sectl-ab--urgent > .ab-item{background:#b32d2e}' );
+		wp_add_inline_style( 'admin-bar', '#wpadminbar .tempogrant-ab > .ab-item{background:#996800;color:#fff}#wpadminbar .tempogrant-ab > .ab-item .ab-icon:before{color:#fff;top:2px}#wpadminbar .tempogrant-ab.tempogrant-ab--urgent > .ab-item{background:#b32d2e}' );
 		if ( $grant->expires_at > 0 ) {
-			wp_enqueue_script( 'sectl-admin-bar', SECTL_URL . 'assets/js/admin-bar.js', array( 'wp-i18n' ), SECTL_VERSION, true );
-			wp_set_script_translations( 'sectl-admin-bar', 'secure-temporary-login', SECTL_DIR . 'languages' );
+			wp_enqueue_script( 'tempogrant-admin-bar', TEMPOGRANT_URL . 'assets/js/admin-bar.js', array( 'wp-i18n' ), TEMPOGRANT_VERSION, true );
+			wp_set_script_translations( 'tempogrant-admin-bar', 'tempogrant-temporary-login', TEMPOGRANT_DIR . 'languages' );
 		}
 	}
 }

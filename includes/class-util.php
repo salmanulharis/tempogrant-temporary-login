@@ -2,10 +2,10 @@
 /**
  * Stateless helpers: time, durations, IP addresses.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,31 +38,31 @@ final class Util {
 	public static function expiry_presets() {
 		$presets = array(
 			'1h'  => array(
-				'label'   => __( '1 hour', 'secure-temporary-login' ),
+				'label'   => __( '1 hour', 'tempogrant-temporary-login' ),
 				'seconds' => HOUR_IN_SECONDS,
 			),
 			'3h'  => array(
-				'label'   => __( '3 hours', 'secure-temporary-login' ),
+				'label'   => __( '3 hours', 'tempogrant-temporary-login' ),
 				'seconds' => 3 * HOUR_IN_SECONDS,
 			),
 			'1d'  => array(
-				'label'   => __( '1 day', 'secure-temporary-login' ),
+				'label'   => __( '1 day', 'tempogrant-temporary-login' ),
 				'seconds' => DAY_IN_SECONDS,
 			),
 			'3d'  => array(
-				'label'   => __( '3 days', 'secure-temporary-login' ),
+				'label'   => __( '3 days', 'tempogrant-temporary-login' ),
 				'seconds' => 3 * DAY_IN_SECONDS,
 			),
 			'1w'  => array(
-				'label'   => __( '1 week', 'secure-temporary-login' ),
+				'label'   => __( '1 week', 'tempogrant-temporary-login' ),
 				'seconds' => WEEK_IN_SECONDS,
 			),
 			'2w'  => array(
-				'label'   => __( '2 weeks', 'secure-temporary-login' ),
+				'label'   => __( '2 weeks', 'tempogrant-temporary-login' ),
 				'seconds' => 2 * WEEK_IN_SECONDS,
 			),
 			'1mo' => array(
-				'label'   => __( '1 month', 'secure-temporary-login' ),
+				'label'   => __( '1 month', 'tempogrant-temporary-login' ),
 				'seconds' => MONTH_IN_SECONDS,
 			),
 		);
@@ -72,7 +72,7 @@ final class Util {
 		 *
 		 * @param array $presets Map of key => [label, seconds].
 		 */
-		return (array) apply_filters( 'sectl_expiry_presets', $presets );
+		return (array) apply_filters( 'tempogrant_expiry_presets', $presets );
 	}
 
 	/**
@@ -166,7 +166,7 @@ final class Util {
 		$date = (string) get_option( 'date_format' );
 		$time = (string) get_option( 'time_format' );
 		/* translators: 1: date, 2: time. */
-		return sprintf( _x( '%1$s at %2$s', 'date and time', 'secure-temporary-login' ), wp_date( '' !== $date ? $date : 'Y-m-d', (int) $timestamp ), wp_date( '' !== $time ? $time : 'H:i', (int) $timestamp ) );
+		return sprintf( _x( '%1$s at %2$s', 'date and time', 'tempogrant-temporary-login' ), wp_date( '' !== $date ? $date : 'Y-m-d', (int) $timestamp ), wp_date( '' !== $time ? $time : 'H:i', (int) $timestamp ) );
 	}
 
 	/**
@@ -190,15 +190,15 @@ final class Util {
 		$now = time();
 		if ( $timestamp >= $now ) {
 			/* translators: %s: human readable duration, e.g. "3 hours". */
-			return sprintf( __( 'in %s', 'secure-temporary-login' ), human_time_diff( $now, $timestamp ) );
+			return sprintf( __( 'in %s', 'tempogrant-temporary-login' ), human_time_diff( $now, $timestamp ) );
 		}
 		/* translators: %s: human readable duration, e.g. "3 hours". */
-		return sprintf( __( '%s ago', 'secure-temporary-login' ), human_time_diff( $timestamp, $now ) );
+		return sprintf( __( '%s ago', 'tempogrant-temporary-login' ), human_time_diff( $timestamp, $now ) );
 	}
 
 	/**
 	 * The client IP address. Uses REMOTE_ADDR only; sites behind a trusted proxy
-	 * can supply the real address through the `sectl_client_ip` filter.
+	 * can supply the real address through the `tempogrant_client_ip` filter.
 	 *
 	 * @return string
 	 */
@@ -212,7 +212,7 @@ final class Util {
 		 *
 		 * @param string $ip IP address from REMOTE_ADDR.
 		 */
-		$ip = (string) apply_filters( 'sectl_client_ip', $ip );
+		$ip = (string) apply_filters( 'tempogrant_client_ip', $ip );
 
 		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 	}

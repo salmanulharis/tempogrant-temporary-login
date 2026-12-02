@@ -5,10 +5,10 @@
  * Only active while the current user is a temporary user, so it adds no
  * overhead for everyone else. Stores names and IDs only, never content.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -112,7 +112,7 @@ final class Activity_Tracker {
 		 * @param Activity_Tracker $tracker Tracker.
 		 * @param Grant            $grant   Grant.
 		 */
-		do_action( 'sectl_track_activity', $this, $this->grant );
+		do_action( 'tempogrant_track_activity', $this, $this->grant );
 	}
 
 	/**
@@ -160,24 +160,24 @@ final class Activity_Tracker {
 		}
 		$type  = get_post_type_object( $post->post_type );
 		$label = $type ? $type->labels->singular_name : $post->post_type;
-		$title = '' !== $post->post_title ? $post->post_title : __( '(no title)', 'secure-temporary-login' );
+		$title = '' !== $post->post_title ? $post->post_title : __( '(no title)', 'tempogrant-temporary-login' );
 
 		if ( 'trash' === $new_status ) {
 			$action = 'post_trashed';
 			/* translators: 1: post type, 2: title. */
-			$text = __( 'Trashed %1$s “%2$s”', 'secure-temporary-login' );
+			$text = __( 'Trashed %1$s “%2$s”', 'tempogrant-temporary-login' );
 		} elseif ( 'publish' === $new_status && 'publish' !== $old_status ) {
 			$action = 'post_published';
 			/* translators: 1: post type, 2: title. */
-			$text = __( 'Published %1$s “%2$s”', 'secure-temporary-login' );
+			$text = __( 'Published %1$s “%2$s”', 'tempogrant-temporary-login' );
 		} elseif ( in_array( $old_status, array( 'new', 'auto-draft' ), true ) ) {
 			$action = 'post_created';
 			/* translators: 1: post type, 2: title. */
-			$text = __( 'Created %1$s “%2$s”', 'secure-temporary-login' );
+			$text = __( 'Created %1$s “%2$s”', 'tempogrant-temporary-login' );
 		} else {
 			$action = 'post_updated';
 			/* translators: 1: post type, 2: title. */
-			$text = __( 'Updated %1$s “%2$s”', 'secure-temporary-login' );
+			$text = __( 'Updated %1$s “%2$s”', 'tempogrant-temporary-login' );
 		}
 		$this->record( $action, sprintf( $text, $label, $title ), array( 'object_id' => $post->ID ) );
 	}
@@ -194,7 +194,7 @@ final class Activity_Tracker {
 			return;
 		}
 		/* translators: %s: title. */
-		$this->record( 'post_deleted', sprintf( __( 'Permanently deleted “%s”', 'secure-temporary-login' ), $post->post_title ), array( 'object_id' => $post_id ) );
+		$this->record( 'post_deleted', sprintf( __( 'Permanently deleted “%s”', 'tempogrant-temporary-login' ), $post->post_title ), array( 'object_id' => $post_id ) );
 	}
 
 	/**
@@ -205,7 +205,7 @@ final class Activity_Tracker {
 	 */
 	public function on_attachment_added( $post_id ) {
 		/* translators: %s: file name. */
-		$this->record( 'media_uploaded', sprintf( __( 'Uploaded media “%s”', 'secure-temporary-login' ), get_the_title( $post_id ) ), array( 'object_id' => $post_id ) );
+		$this->record( 'media_uploaded', sprintf( __( 'Uploaded media “%s”', 'tempogrant-temporary-login' ), get_the_title( $post_id ) ), array( 'object_id' => $post_id ) );
 	}
 
 	/**
@@ -216,7 +216,7 @@ final class Activity_Tracker {
 	 */
 	public function on_plugin( $plugin ) {
 		/* translators: %s: plugin name. */
-		$this->record( 'plugin_activated', sprintf( __( 'Activated plugin %s', 'secure-temporary-login' ), $this->plugin_name( $plugin ) ) );
+		$this->record( 'plugin_activated', sprintf( __( 'Activated plugin %s', 'tempogrant-temporary-login' ), $this->plugin_name( $plugin ) ) );
 	}
 
 	/**
@@ -227,7 +227,7 @@ final class Activity_Tracker {
 	 */
 	public function on_plugin_deactivated( $plugin ) {
 		/* translators: %s: plugin name. */
-		$this->record( 'plugin_deactivated', sprintf( __( 'Deactivated plugin %s', 'secure-temporary-login' ), $this->plugin_name( $plugin ) ) );
+		$this->record( 'plugin_deactivated', sprintf( __( 'Deactivated plugin %s', 'tempogrant-temporary-login' ), $this->plugin_name( $plugin ) ) );
 	}
 
 	/**
@@ -240,7 +240,7 @@ final class Activity_Tracker {
 	public function on_plugin_deleted( $plugin, $deleted ) {
 		if ( $deleted ) {
 			/* translators: %s: plugin file. */
-			$this->record( 'plugin_deleted', sprintf( __( 'Deleted plugin %s', 'secure-temporary-login' ), $plugin ) );
+			$this->record( 'plugin_deleted', sprintf( __( 'Deleted plugin %s', 'tempogrant-temporary-login' ), $plugin ) );
 		}
 	}
 
@@ -267,7 +267,7 @@ final class Activity_Tracker {
 			$items = array( 'WordPress' );
 		}
 		/* translators: 1: action (install/update), 2: type, 3: names. */
-		$this->record( $type . '_' . $action, sprintf( __( '%1$s %2$s: %3$s', 'secure-temporary-login' ), ucfirst( $action ), $type, implode( ', ', $items ) ) );
+		$this->record( $type . '_' . $action, sprintf( __( '%1$s %2$s: %3$s', 'tempogrant-temporary-login' ), ucfirst( $action ), $type, implode( ', ', $items ) ) );
 	}
 
 	/**
@@ -278,7 +278,7 @@ final class Activity_Tracker {
 	 */
 	public function on_theme_switch( $name ) {
 		/* translators: %s: theme name. */
-		$this->record( 'theme_switched', sprintf( __( 'Switched theme to %s', 'secure-temporary-login' ), $name ) );
+		$this->record( 'theme_switched', sprintf( __( 'Switched theme to %s', 'tempogrant-temporary-login' ), $name ) );
 	}
 
 	/**
@@ -290,7 +290,7 @@ final class Activity_Tracker {
 	public function on_option( $option ) {
 		if ( in_array( $option, $this->watched_options, true ) ) {
 			/* translators: %s: option name. */
-			$this->record( 'option_updated', sprintf( __( 'Changed setting “%s”', 'secure-temporary-login' ), $option ) );
+			$this->record( 'option_updated', sprintf( __( 'Changed setting “%s”', 'tempogrant-temporary-login' ), $option ) );
 		}
 	}
 
@@ -304,7 +304,7 @@ final class Activity_Tracker {
 	 */
 	public function on_order_status( $order_id, $from, $to ) {
 		/* translators: 1: order number, 2: old status, 3: new status. */
-		$this->record( 'order_status', sprintf( __( 'Changed order #%1$d from %2$s to %3$s', 'secure-temporary-login' ), $order_id, $from, $to ), array( 'object_id' => (int) $order_id ) );
+		$this->record( 'order_status', sprintf( __( 'Changed order #%1$d from %2$s to %3$s', 'tempogrant-temporary-login' ), $order_id, $from, $to ), array( 'object_id' => (int) $order_id ) );
 	}
 
 	/**
@@ -316,7 +316,7 @@ final class Activity_Tracker {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only; WooCommerce verified the request.
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
 		/* translators: %s: settings tab. */
-		$this->record( 'wc_settings', sprintf( __( 'Saved WooCommerce settings (%s)', 'secure-temporary-login' ), $tab ) );
+		$this->record( 'wc_settings', sprintf( __( 'Saved WooCommerce settings (%s)', 'tempogrant-temporary-login' ), $tab ) );
 	}
 
 	/**

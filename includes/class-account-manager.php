@@ -10,10 +10,10 @@
  * Temporary accounts never store an e-mail address, so the core password
  * reset flow cannot be used to regain access, even with the plugin removed.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -218,7 +218,7 @@ final class Account_Manager {
 	}
 
 	/**
-	 * Generates a unique, non-guessable username such as "sectl-jane-k3x9q2".
+	 * Generates a unique, non-guessable username such as "tempogrant-jane-k3x9q2".
 	 *
 	 * @param string $label Display label.
 	 * @return string
@@ -228,7 +228,7 @@ final class Account_Manager {
 		$slug = substr( preg_replace( '/[^a-z0-9]/', '', (string) $slug ), 0, 20 );
 		do {
 			$suffix   = strtolower( wp_generate_password( 6, false, false ) );
-			$username = sanitize_user( 'sectl-' . ( '' !== $slug ? $slug . '-' : '' ) . $suffix, true );
+			$username = sanitize_user( 'tempogrant-' . ( '' !== $slug ? $slug . '-' : '' ) . $suffix, true );
 		} while ( username_exists( $username ) );
 		return $username;
 	}

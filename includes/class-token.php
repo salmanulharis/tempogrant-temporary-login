@@ -10,10 +10,10 @@
  *
  * Rotating the AUTH/SECURE_AUTH salts invalidates every existing link.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -123,7 +123,7 @@ final class Token {
 		$base = ( is_multisite() && $blog_id ) ? get_home_url( (int) $blog_id, '/' ) : home_url( '/' );
 		// The token goes in the fragment (#…), which browsers never send to the server: it cannot
 		// end up in access logs, proxy logs or Referer headers. See Authenticator::render_open_page().
-		$url = add_query_arg( 'sectl_login', '1', $base ) . '#' . $token;
+		$url = add_query_arg( 'tempogrant_login', '1', $base ) . '#' . $token;
 
 		/**
 		 * Filters a generated temporary login URL.
@@ -131,7 +131,7 @@ final class Token {
 		 * @param string $url     Login URL.
 		 * @param int    $blog_id Site ID.
 		 */
-		return (string) apply_filters( 'sectl_login_url', $url, $blog_id );
+		return (string) apply_filters( 'tempogrant_login_url', $url, $blog_id );
 	}
 
 	/**

@@ -8,13 +8,13 @@
 ( function () {
 	'use strict';
 
-	var form = document.getElementById( 'sectl-open-form' );
+	var form = document.getElementById( 'tempogrant-open-form' );
 	if ( ! form ) {
 		return;
 	}
-	var status = document.getElementById( 'sectl-open-status' );
-	var error = document.getElementById( 'sectl-open-error' );
-	var title = document.getElementById( 'sectl-title' );
+	var status = document.getElementById( 'tempogrant-open-status' );
+	var error = document.getElementById( 'tempogrant-open-error' );
+	var title = document.getElementById( 'tempogrant-title' );
 	var titleText = title.textContent;
 
 	function open() {
@@ -35,7 +35,7 @@
 		title.textContent = titleText;
 		status.hidden = false;
 		error.hidden = true;
-		form.elements.namedItem( 'sectl_access' ).value = token;
+		form.elements.namedItem( 'tempogrant_access' ).value = token;
 		form.submit();
 	}
 

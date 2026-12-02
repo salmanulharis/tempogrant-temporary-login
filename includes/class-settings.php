@@ -2,10 +2,10 @@
 /**
  * Plugin settings (one option per site).
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Settings {
 
-	const OPTION = 'sectl_settings';
+	const OPTION = 'tempogrant_settings';
 
 	/**
 	 * Request-level cache.
@@ -62,7 +62,11 @@ final class Settings {
 	 */
 	public function all() {
 		if ( null === $this->cache ) {
-			$stored      = get_option( self::OPTION, array() );
+			$stored = get_option( self::OPTION, false );
+			if ( false === $stored && false !== get_option( Migration::LEGACY_SETTINGS, false ) ) {
+				Migration::migrate_site(); // Sites not reached by the upgrade run (large networks).
+				$stored = get_option( self::OPTION, array() );
+			}
 			$this->cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
 		}
 		return $this->cache;
@@ -92,7 +96,7 @@ final class Settings {
 	 * @return string
 	 */
 	public static function default_email_subject() {
-		return __( 'Your temporary access to {site_name}', 'secure-temporary-login' );
+		return __( 'Your temporary access to {site_name}', 'tempogrant-temporary-login' );
 	}
 
 	/**
@@ -101,7 +105,7 @@ final class Settings {
 	 * @return string
 	 */
 	public static function default_email_body() {
-		return __( "Hello {name},\n\nYou have been given temporary {role} access to {site_name}.\n\nSign in using this private link:\n{login_link}\n\nAccess expires: {expires}\n\nPlease do not share this link. It signs you in without a password.", 'secure-temporary-login' );
+		return __( "Hello {name},\n\nYou have been given temporary {role} access to {site_name}.\n\nSign in using this private link:\n{login_link}\n\nAccess expires: {expires}\n\nPlease do not share this link. It signs you in without a password.", 'tempogrant-temporary-login' );
 	}
 
 	/**

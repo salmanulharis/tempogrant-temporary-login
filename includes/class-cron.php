@@ -6,10 +6,10 @@
  * finalizes expired grants (disabling accounts that are not in use), runs the
  * opt-in cleanup and prunes old log entries.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Cron {
 
-	const HOOK = 'sectl_maintenance';
+	const HOOK = 'tempogrant_maintenance';
 
 	/**
 	 * Service.

@@ -4,10 +4,10 @@
  *
  * Never stores tokens or login URLs.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,7 +41,7 @@ final class Logger {
 	 */
 	public static function table() {
 		global $wpdb;
-		return $wpdb->base_prefix . 'sectl_log';
+		return $wpdb->base_prefix . 'tempogrant_log';
 	}
 
 	/**
@@ -51,24 +51,24 @@ final class Logger {
 	 */
 	public static function event_labels() {
 		return array(
-			'created'        => __( 'Access created', 'secure-temporary-login' ),
-			'updated'        => __( 'Access updated', 'secure-temporary-login' ),
-			'extended'       => __( 'Access extended', 'secure-temporary-login' ),
-			'revoked'        => __( 'Access revoked', 'secure-temporary-login' ),
-			'reactivated'    => __( 'Access reactivated', 'secure-temporary-login' ),
-			'expired'        => __( 'Access expired', 'secure-temporary-login' ),
-			'regenerated'    => __( 'New link generated', 'secure-temporary-login' ),
-			'link_viewed'    => __( 'Link copied by admin', 'secure-temporary-login' ),
-			'link_emailed'   => __( 'Link e-mailed', 'secure-temporary-login' ),
-			'deleted'        => __( 'Temporary user deleted', 'secure-temporary-login' ),
-			'imported'       => __( 'Imported from legacy plugin', 'secure-temporary-login' ),
-			'login'          => __( 'Signed in', 'secure-temporary-login' ),
-			'login_failed'   => __( 'Sign-in blocked', 'secure-temporary-login' ),
-			'logout'         => __( 'Signed out', 'secure-temporary-login' ),
-			'session_ended'  => __( 'Session ended', 'secure-temporary-login' ),
-			'blocked_change' => __( 'Change blocked', 'secure-temporary-login' ),
-			'activity'       => __( 'Activity', 'secure-temporary-login' ),
-			'revoked_all'    => __( 'Emergency: all access revoked', 'secure-temporary-login' ),
+			'created'        => __( 'Access created', 'tempogrant-temporary-login' ),
+			'updated'        => __( 'Access updated', 'tempogrant-temporary-login' ),
+			'extended'       => __( 'Access extended', 'tempogrant-temporary-login' ),
+			'revoked'        => __( 'Access revoked', 'tempogrant-temporary-login' ),
+			'reactivated'    => __( 'Access reactivated', 'tempogrant-temporary-login' ),
+			'expired'        => __( 'Access expired', 'tempogrant-temporary-login' ),
+			'regenerated'    => __( 'New link generated', 'tempogrant-temporary-login' ),
+			'link_viewed'    => __( 'Link copied by admin', 'tempogrant-temporary-login' ),
+			'link_emailed'   => __( 'Link e-mailed', 'tempogrant-temporary-login' ),
+			'deleted'        => __( 'Temporary user deleted', 'tempogrant-temporary-login' ),
+			'imported'       => __( 'Imported from legacy plugin', 'tempogrant-temporary-login' ),
+			'login'          => __( 'Signed in', 'tempogrant-temporary-login' ),
+			'login_failed'   => __( 'Sign-in blocked', 'tempogrant-temporary-login' ),
+			'logout'         => __( 'Signed out', 'tempogrant-temporary-login' ),
+			'session_ended'  => __( 'Session ended', 'tempogrant-temporary-login' ),
+			'blocked_change' => __( 'Change blocked', 'tempogrant-temporary-login' ),
+			'activity'       => __( 'Activity', 'tempogrant-temporary-login' ),
+			'revoked_all'    => __( 'Emergency: all access revoked', 'tempogrant-temporary-login' ),
 		);
 	}
 
@@ -79,14 +79,14 @@ final class Logger {
 	 */
 	public static function reason_labels() {
 		return array(
-			'invalid_token'  => __( 'Unknown or malformed link', 'secure-temporary-login' ),
-			'revoked'        => __( 'Access was revoked', 'secure-temporary-login' ),
-			'expired'        => __( 'Access had expired', 'secure-temporary-login' ),
-			'not_started'    => __( 'Access had not started yet', 'secure-temporary-login' ),
-			'limit_reached'  => __( 'Usage limit reached', 'secure-temporary-login' ),
-			'ip_not_allowed' => __( 'IP address not allowed', 'secure-temporary-login' ),
-			'rate_limited'   => __( 'Too many failed attempts from this IP', 'secure-temporary-login' ),
-			'wrong_site'     => __( 'Link belongs to another site', 'secure-temporary-login' ),
+			'invalid_token'  => __( 'Unknown or malformed link', 'tempogrant-temporary-login' ),
+			'revoked'        => __( 'Access was revoked', 'tempogrant-temporary-login' ),
+			'expired'        => __( 'Access had expired', 'tempogrant-temporary-login' ),
+			'not_started'    => __( 'Access had not started yet', 'tempogrant-temporary-login' ),
+			'limit_reached'  => __( 'Usage limit reached', 'tempogrant-temporary-login' ),
+			'ip_not_allowed' => __( 'IP address not allowed', 'tempogrant-temporary-login' ),
+			'rate_limited'   => __( 'Too many failed attempts from this IP', 'tempogrant-temporary-login' ),
+			'wrong_site'     => __( 'Link belongs to another site', 'tempogrant-temporary-login' ),
 		);
 	}
 
@@ -106,38 +106,39 @@ final class Logger {
 		$name  = isset( $parts[1] ) ? $parts[1] : '';
 
 		if ( 'deactivate' === $type || ( 'option' === $type && in_array( $name, array( 'active_plugins', 'active_sitewide_plugins' ), true ) ) ) {
-			return __( 'Tried to deactivate Secure Temporary Login', 'secure-temporary-login' );
+			return __( 'Tried to deactivate TempoGrant', 'tempogrant-temporary-login' );
 		}
 
 		if ( 'screen' === $type ) {
 			$screens = array(
-				'options.php'    => __( 'Tried to open the screen that edits every site option (options.php)', 'secure-temporary-login' ),
-				'site-users.php' => __( 'Tried to manage the users of a network site', 'secure-temporary-login' ),
-				'site-new.php'   => __( 'Tried to add a new site to the network', 'secure-temporary-login' ),
+				'options.php'    => __( 'Tried to open the screen that edits every site option (options.php)', 'tempogrant-temporary-login' ),
+				'site-users.php' => __( 'Tried to manage the users of a network site', 'tempogrant-temporary-login' ),
+				'site-new.php'   => __( 'Tried to add a new site to the network', 'tempogrant-temporary-login' ),
 			);
 			/* translators: %s: admin screen file name. */
-			return isset( $screens[ $name ] ) ? $screens[ $name ] : sprintf( __( 'Tried to open a restricted screen (%s)', 'secure-temporary-login' ), $name );
+			return isset( $screens[ $name ] ) ? $screens[ $name ] : sprintf( __( 'Tried to open a restricted screen (%s)', 'tempogrant-temporary-login' ), $name );
 		}
 
 		if ( 'option' === $type ) {
 			$options = array(
-				'users_can_register' => __( 'Tried to let anyone register', 'secure-temporary-login' ),
-				'default_role'       => __( 'Tried to change the default role for new users', 'secure-temporary-login' ),
-				'admin_email'        => __( 'Tried to change the administration e-mail address', 'secure-temporary-login' ),
-				'new_admin_email'    => __( 'Tried to change the administration e-mail address', 'secure-temporary-login' ),
-				Settings::OPTION     => __( 'Tried to change the Secure Temporary Login settings', 'secure-temporary-login' ),
-				'registration'       => __( 'Tried to change the network registration settings', 'secure-temporary-login' ),
-				'add_new_users'      => __( 'Tried to let site administrators add new users', 'secure-temporary-login' ),
-				'site_admins'        => __( 'Tried to change the list of Super Admins', 'secure-temporary-login' ),
+				'users_can_register' => __( 'Tried to let anyone register', 'tempogrant-temporary-login' ),
+				'default_role'       => __( 'Tried to change the default role for new users', 'tempogrant-temporary-login' ),
+				'admin_email'        => __( 'Tried to change the administration e-mail address', 'tempogrant-temporary-login' ),
+				'new_admin_email'    => __( 'Tried to change the administration e-mail address', 'tempogrant-temporary-login' ),
+				Settings::OPTION     => __( 'Tried to change the TempoGrant settings', 'tempogrant-temporary-login' ),
+				'sectl_settings'     => __( 'Tried to change the TempoGrant settings', 'tempogrant-temporary-login' ), // Logged before 1.1.0.
+				'registration'       => __( 'Tried to change the network registration settings', 'tempogrant-temporary-login' ),
+				'add_new_users'      => __( 'Tried to let site administrators add new users', 'tempogrant-temporary-login' ),
+				'site_admins'        => __( 'Tried to change the list of Super Admins', 'tempogrant-temporary-login' ),
 			);
 			if ( isset( $options[ $name ] ) ) {
 				return $options[ $name ];
 			}
 			if ( '_user_roles' === substr( $name, -11 ) ) {
-				return __( 'Tried to change the user role definitions', 'secure-temporary-login' );
+				return __( 'Tried to change the user role definitions', 'tempogrant-temporary-login' );
 			}
 			/* translators: %s: option name. */
-			return sprintf( __( 'Tried to change the protected setting “%s”', 'secure-temporary-login' ), $name );
+			return sprintf( __( 'Tried to change the protected setting “%s”', 'tempogrant-temporary-login' ), $name );
 		}
 
 		return (string) $target;
@@ -181,7 +182,7 @@ final class Logger {
 		 * @param string $event Event key.
 		 * @param array  $args  Arguments.
 		 */
-		do_action( 'sectl_logged', $event, $args );
+		do_action( 'tempogrant_logged', $event, $args );
 	}
 
 	/**

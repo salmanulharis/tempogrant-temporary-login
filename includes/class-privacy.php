@@ -2,10 +2,10 @@
 /**
  * Privacy: suggested policy text, personal data exporter and eraser.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -51,8 +51,8 @@ final class Privacy {
 	public function policy_text() {
 		if ( function_exists( 'wp_add_privacy_policy_content' ) ) {
 			wp_add_privacy_policy_content(
-				__( 'Secure Temporary Login', 'secure-temporary-login' ),
-				'<p>' . esc_html__( 'When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator.', 'secure-temporary-login' ) . '</p>'
+				__( 'TempoGrant', 'tempogrant-temporary-login' ),
+				'<p>' . esc_html__( 'When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator.', 'tempogrant-temporary-login' ) . '</p>'
 			);
 		}
 	}
@@ -64,8 +64,8 @@ final class Privacy {
 	 * @return array
 	 */
 	public function add_exporter( $exporters ) {
-		$exporters['secure-temporary-login'] = array(
-			'exporter_friendly_name' => __( 'Temporary access', 'secure-temporary-login' ),
+		$exporters['tempogrant-temporary-login'] = array(
+			'exporter_friendly_name' => __( 'Temporary access', 'tempogrant-temporary-login' ),
 			'callback'               => array( $this, 'export' ),
 		);
 		return $exporters;
@@ -78,8 +78,8 @@ final class Privacy {
 	 * @return array
 	 */
 	public function add_eraser( $erasers ) {
-		$erasers['secure-temporary-login'] = array(
-			'eraser_friendly_name' => __( 'Temporary access', 'secure-temporary-login' ),
+		$erasers['tempogrant-temporary-login'] = array(
+			'eraser_friendly_name' => __( 'Temporary access', 'tempogrant-temporary-login' ),
 			'callback'             => array( $this, 'erase' ),
 		);
 		return $erasers;
@@ -107,32 +107,32 @@ final class Privacy {
 		$items = array();
 		foreach ( $this->grants_for( $email ) as $row ) {
 			$items[] = array(
-				'group_id'    => 'sectl-access',
-				'group_label' => __( 'Temporary access', 'secure-temporary-login' ),
-				'item_id'     => 'sectl-access-' . $row['id'],
+				'group_id'    => 'tempogrant-access',
+				'group_label' => __( 'Temporary access', 'tempogrant-temporary-login' ),
+				'item_id'     => 'tempogrant-access-' . $row['id'],
 				'data'        => array(
 					array(
-						'name'  => __( 'Name', 'secure-temporary-login' ),
+						'name'  => __( 'Name', 'tempogrant-temporary-login' ),
 						'value' => $row['label'],
 					),
 					array(
-						'name'  => __( 'E-mail', 'secure-temporary-login' ),
+						'name'  => __( 'E-mail', 'tempogrant-temporary-login' ),
 						'value' => $row['contact_email'],
 					),
 					array(
-						'name'  => __( 'Role', 'secure-temporary-login' ),
+						'name'  => __( 'Role', 'tempogrant-temporary-login' ),
 						'value' => $row['role'],
 					),
 					array(
-						'name'  => __( 'Created', 'secure-temporary-login' ),
+						'name'  => __( 'Created', 'tempogrant-temporary-login' ),
 						'value' => Util::format_datetime( (int) $row['created_at'] ),
 					),
 					array(
-						'name'  => __( 'Last sign-in', 'secure-temporary-login' ),
+						'name'  => __( 'Last sign-in', 'tempogrant-temporary-login' ),
 						'value' => Util::format_datetime( (int) $row['last_used_at'] ),
 					),
 					array(
-						'name'  => __( 'Last IP address', 'secure-temporary-login' ),
+						'name'  => __( 'Last IP address', 'tempogrant-temporary-login' ),
 						'value' => $row['last_ip'],
 					),
 				),
@@ -140,24 +140,24 @@ final class Privacy {
 			$logs    = $wpdb->get_results( $wpdb->prepare( 'SELECT id, event, ip, user_agent, created_at FROM %i WHERE grant_id = %d ORDER BY id ASC LIMIT 1000', Logger::table(), (int) $row['id'] ), ARRAY_A );
 			foreach ( (array) $logs as $log ) {
 				$items[] = array(
-					'group_id'    => 'sectl-log',
-					'group_label' => __( 'Temporary access log', 'secure-temporary-login' ),
-					'item_id'     => 'sectl-log-' . $log['id'],
+					'group_id'    => 'tempogrant-log',
+					'group_label' => __( 'Temporary access log', 'tempogrant-temporary-login' ),
+					'item_id'     => 'tempogrant-log-' . $log['id'],
 					'data'        => array(
 						array(
-							'name'  => __( 'Event', 'secure-temporary-login' ),
+							'name'  => __( 'Event', 'tempogrant-temporary-login' ),
 							'value' => $log['event'],
 						),
 						array(
-							'name'  => __( 'Date', 'secure-temporary-login' ),
+							'name'  => __( 'Date', 'tempogrant-temporary-login' ),
 							'value' => Util::format_datetime( (int) $log['created_at'] ),
 						),
 						array(
-							'name'  => __( 'IP address', 'secure-temporary-login' ),
+							'name'  => __( 'IP address', 'tempogrant-temporary-login' ),
 							'value' => $log['ip'],
 						),
 						array(
-							'name'  => __( 'User agent', 'secure-temporary-login' ),
+							'name'  => __( 'User agent', 'tempogrant-temporary-login' ),
 							'value' => $log['user_agent'],
 						),
 					),

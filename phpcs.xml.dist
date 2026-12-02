@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Secure Temporary Login">
-	<description>Coding standards for Secure Temporary Login.</description>
+<ruleset name="TempoGrant – Temporary Login">
+	<description>Coding standards for TempoGrant – Temporary Login.</description>
 
 	<file>.</file>
 	<exclude-pattern>/vendor/*</exclude-pattern>
@@ -21,7 +21,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="secure-temporary-login"/>
+				<element value="tempogrant-temporary-login"/>
 			</property>
 		</properties>
 	</rule>
@@ -29,8 +29,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="sectl"/>
-				<element value="SecureTempLogin"/>
+				<element value="tempogrant"/>
+				<element value="TempoGrant\TemporaryLogin"/>
 			</property>
 		</properties>
 	</rule>
@@ -38,7 +38,7 @@
 	<rule ref="WordPress.WP.Capabilities">
 		<properties>
 			<property name="custom_capabilities" type="array">
-				<element value="sectl_manage"/>
+				<element value="tempogrant_manage"/>
 			</property>
 		</properties>
 	</rule>

@@ -5,10 +5,10 @@
  * Every entry point (REST, admin screens, WP-CLI, importer) goes through this
  * class, so validation and authorization are enforced in one place.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 use WP_Error;
 
@@ -94,7 +94,7 @@ final class Grant_Service {
 			return true;
 		}
 		$actor_id = (int) $actor_id;
-		return $actor_id > 0 && ! Grant_Repository::is_temporary_user( $actor_id ) && user_can( $actor_id, 'sectl_manage' );
+		return $actor_id > 0 && ! Grant_Repository::is_temporary_user( $actor_id ) && user_can( $actor_id, 'tempogrant_manage' );
 	}
 
 	/**
@@ -165,7 +165,7 @@ final class Grant_Service {
 		 * @param string  $role    Role slug.
 		 * @param WP_User $actor   Actor.
 		 */
-		return (bool) apply_filters( 'sectl_can_assign_role', $allowed, $role, $actor );
+		return (bool) apply_filters( 'tempogrant_can_assign_role', $allowed, $role, $actor );
 	}
 
 	/**
@@ -208,7 +208,7 @@ final class Grant_Service {
 
 		$user_id = $this->accounts->create_user( $data );
 		if ( is_wp_error( $user_id ) ) {
-			return new WP_Error( 'sectl_user_failed', $user_id->get_error_message(), array( 'status' => 500 ) );
+			return new WP_Error( 'tempogrant_user_failed', $user_id->get_error_message(), array( 'status' => 500 ) );
 		}
 
 		$token = Token::generate();
@@ -228,7 +228,7 @@ final class Grant_Service {
 		$id    = $this->repo->insert( $row );
 		if ( ! $id ) {
 			$this->delete_orphan_user( $user_id, $data['blog_id'] );
-			return new WP_Error( 'sectl_db_failed', __( 'The access could not be saved. Please try again.', 'secure-temporary-login' ), array( 'status' => 500 ) );
+			return new WP_Error( 'tempogrant_db_failed', __( 'The access could not be saved. Please try again.', 'tempogrant-temporary-login' ), array( 'status' => 500 ) );
 		}
 		update_user_meta( $user_id, Grant_Repository::USER_META, $id );
 
@@ -251,7 +251,7 @@ final class Grant_Service {
 		 * @param Grant $grant    Grant.
 		 * @param int   $actor_id Actor.
 		 */
-		do_action( 'sectl_grant_created', $grant, $actor_id );
+		do_action( 'tempogrant_grant_created', $grant, $actor_id );
 
 		return array(
 			'grant'     => $grant,
@@ -307,7 +307,7 @@ final class Grant_Service {
 
 		$this->accounts->apply( $updated );
 		$this->logger->grant_event( $reactivated ? 'reactivated' : 'updated', $updated, $this->summary_details( $updated ), $actor_id );
-		do_action( 'sectl_grant_updated', $updated, $actor_id );
+		do_action( 'tempogrant_grant_updated', $updated, $actor_id );
 		return $updated;
 	}
 
@@ -324,7 +324,7 @@ final class Grant_Service {
 			return $this->forbidden();
 		}
 		if ( Grant::STATUS_REVOKED === $grant->status ) {
-			return new WP_Error( 'sectl_revoked', __( 'This access was revoked. Reactivate it instead.', 'secure-temporary-login' ), array( 'status' => 409 ) );
+			return new WP_Error( 'tempogrant_revoked', __( 'This access was revoked. Reactivate it instead.', 'tempogrant-temporary-login' ), array( 'status' => 409 ) );
 		}
 		$data = $this->compute_extension( $grant, $args );
 		if ( is_wp_error( $data ) ) {
@@ -337,7 +337,7 @@ final class Grant_Service {
 		$updated = $this->repo->get( $grant->id, true );
 		$this->accounts->apply( $updated );
 		$this->logger->grant_event( 'extended', $updated, array( 'expires' => $this->expiry_text( $updated ) ), $actor_id );
-		do_action( 'sectl_grant_extended', $updated, $actor_id );
+		do_action( 'tempogrant_grant_extended', $updated, $actor_id );
 		return $updated;
 	}
 
@@ -364,7 +364,7 @@ final class Grant_Service {
 		$updated = $this->repo->get( $grant->id, true );
 		$this->accounts->disable( $updated );
 		$this->logger->grant_event( 'revoked', $updated, array(), $actor_id );
-		do_action( 'sectl_grant_revoked', $updated, $actor_id );
+		do_action( 'tempogrant_grant_revoked', $updated, $actor_id );
 		return $updated;
 	}
 
@@ -391,13 +391,13 @@ final class Grant_Service {
 			}
 			$data = array_merge( $data, $ext );
 		} elseif ( $grant->is_time_expired() ) {
-			return new WP_Error( 'sectl_needs_expiry', __( 'This access has already expired. Choose a new expiry to reactivate it.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tempogrant_needs_expiry', __( 'This access has already expired. Choose a new expiry to reactivate it.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		$this->repo->update( $grant->id, $data );
 		$updated = $this->repo->get( $grant->id, true );
 		$this->accounts->apply( $updated );
 		$this->logger->grant_event( 'reactivated', $updated, array( 'expires' => $this->expiry_text( $updated ) ), $actor_id );
-		do_action( 'sectl_grant_reactivated', $updated, $actor_id );
+		do_action( 'tempogrant_grant_reactivated', $updated, $actor_id );
 		return $updated;
 	}
 
@@ -425,7 +425,7 @@ final class Grant_Service {
 		$this->accounts->end_sessions( $grant->user_id );
 		$updated = $this->repo->get( $grant->id, true );
 		$this->logger->grant_event( 'regenerated', $updated, array(), $actor_id );
-		do_action( 'sectl_grant_regenerated', $updated, $actor_id );
+		do_action( 'tempogrant_grant_regenerated', $updated, $actor_id );
 		return array(
 			'grant'     => $updated,
 			'login_url' => Token::login_url( $token, $updated->blog_id ),
@@ -445,7 +445,7 @@ final class Grant_Service {
 		}
 		$token = $this->settings->get( 'store_links' ) ? Token::decrypt( $grant->token_enc ) : '';
 		if ( '' === $token || ! Token::verify( $token, $grant->token_hash ) ) {
-			return new WP_Error( 'sectl_link_unavailable', __( 'This link is not stored. Generate a new link to share access again.', 'secure-temporary-login' ), array( 'status' => 404 ) );
+			return new WP_Error( 'tempogrant_link_unavailable', __( 'This link is not stored. Generate a new link to share access again.', 'tempogrant-temporary-login' ), array( 'status' => 404 ) );
 		}
 		$this->logger->grant_event( 'link_viewed', $grant, array(), $actor_id );
 		return Token::login_url( $token, $grant->blog_id );
@@ -464,16 +464,16 @@ final class Grant_Service {
 			return $this->forbidden();
 		}
 		if ( '' === $grant->contact_email ) {
-			return new WP_Error( 'sectl_no_email', __( 'Add an e-mail address to this access first.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tempogrant_no_email', __( 'Add an e-mail address to this access first.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		if ( '' === (string) $token && $this->settings->get( 'store_links' ) ) {
 			$token = Token::decrypt( $grant->token_enc );
 		}
 		if ( ! Token::verify( (string) $token, $grant->token_hash ) ) {
-			return new WP_Error( 'sectl_link_unavailable', __( 'This link is not stored. Generate a new link to share access again.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tempogrant_link_unavailable', __( 'This link is not stored. Generate a new link to share access again.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		if ( ! $this->notifier->send_link( $grant, Token::login_url( $token, $grant->blog_id ), $grant->contact_email ) ) {
-			return new WP_Error( 'sectl_mail_failed', __( 'The e-mail could not be sent. Check your site’s e-mail configuration.', 'secure-temporary-login' ), array( 'status' => 500 ) );
+			return new WP_Error( 'tempogrant_mail_failed', __( 'The e-mail could not be sent. Check your site’s e-mail configuration.', 'tempogrant-temporary-login' ), array( 'status' => 500 ) );
 		}
 		$this->logger->grant_event( 'link_emailed', $grant, array( 'to' => $grant->contact_email ), $actor_id );
 		return true;
@@ -496,7 +496,7 @@ final class Grant_Service {
 		$this->repo->delete( $grant->id );
 		$this->accounts->delete_user( $grant, $reassign_to );
 		$this->logger->grant_event( 'deleted', $grant, array(), $actor_id );
-		do_action( 'sectl_grant_deleted', $grant, $actor_id );
+		do_action( 'tempogrant_grant_deleted', $grant, $actor_id );
 		return true;
 	}
 
@@ -517,7 +517,7 @@ final class Grant_Service {
 			);
 			$grant = $this->repo->get( $grant->id, true );
 			$this->logger->grant_event( 'expired', $grant, array(), 0 );
-			do_action( 'sectl_grant_expired', $grant );
+			do_action( 'tempogrant_grant_expired', $grant );
 		}
 		$this->accounts->disable( $grant );
 	}
@@ -590,11 +590,11 @@ final class Grant_Service {
 	 */
 	public function expiry_text( Grant $grant ) {
 		if ( Grant::MODE_NEVER === $grant->expiry_mode ) {
-			return __( 'Never expires', 'secure-temporary-login' );
+			return __( 'Never expires', 'tempogrant-temporary-login' );
 		}
 		if ( Grant::MODE_FIRST_USE === $grant->expiry_mode && 0 === $grant->expires_at ) {
 			/* translators: %s: duration, e.g. "3 days". */
-			return sprintf( __( '%s after first sign-in', 'secure-temporary-login' ), Util::format_duration( $grant->expiry_duration ) );
+			return sprintf( __( '%s after first sign-in', 'tempogrant-temporary-login' ), Util::format_duration( $grant->expiry_duration ) );
 		}
 		return Util::format_datetime( $grant->expires_at );
 	}
@@ -607,7 +607,7 @@ final class Grant_Service {
 	 */
 	public function role_label( Grant $grant ) {
 		if ( $grant->network ) {
-			return __( 'Super Admin', 'secure-temporary-login' );
+			return __( 'Super Admin', 'tempogrant-temporary-login' );
 		}
 		$names = wp_roles()->get_names();
 		return isset( $names[ $grant->role ] ) ? translate_user_role( $names[ $grant->role ] ) : $grant->role;
@@ -640,7 +640,7 @@ final class Grant_Service {
 		 * @param string $url   URL (validated to be on this site).
 		 * @param Grant  $grant Grant.
 		 */
-		return wp_validate_redirect( (string) apply_filters( 'sectl_login_redirect', $url, $grant ), admin_url() );
+		return wp_validate_redirect( (string) apply_filters( 'tempogrant_login_redirect', $url, $grant ), admin_url() );
 	}
 
 	/**
@@ -738,7 +738,7 @@ final class Grant_Service {
 		$out['label'] = $has( 'label' ) ? mb_substr( sanitize_text_field( (string) $input['label'] ), 0, 191 ) : ( $existing ? $existing->label : '' );
 		$email        = $has( 'contact_email' ) ? trim( (string) $input['contact_email'] ) : ( $existing ? $existing->contact_email : '' );
 		if ( '' !== $email && ! is_email( $email ) ) {
-			return $this->field_error( 'contact_email', __( 'Enter a valid e-mail address, or leave it empty.', 'secure-temporary-login' ) );
+			return $this->field_error( 'contact_email', __( 'Enter a valid e-mail address, or leave it empty.', 'tempogrant-temporary-login' ) );
 		}
 		$out['contact_email'] = '' === $email ? '' : sanitize_email( $email );
 		$out['notes']         = $has( 'notes' ) ? mb_substr( sanitize_textarea_field( (string) $input['notes'] ), 0, 2000 ) : ( $existing ? $existing->notes : '' );
@@ -747,13 +747,13 @@ final class Grant_Service {
 		$network = $existing ? $existing->network : ( ! empty( $input['network'] ) && is_multisite() );
 		if ( $network && ! $existing ) {
 			if ( ! $this->is_system( $actor_id ) && ! is_super_admin( (int) $actor_id ) ) {
-				return $this->field_error( 'network', __( 'Only network administrators can grant Super Admin access.', 'secure-temporary-login' ), 403 );
+				return $this->field_error( 'network', __( 'Only network administrators can grant Super Admin access.', 'tempogrant-temporary-login' ), 403 );
 			}
 			if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/plugin.php';
 			}
-			if ( ! is_plugin_active_for_network( SECTL_BASENAME ) ) {
-				return $this->field_error( 'network', __( 'Super Admin access requires the plugin to be network activated.', 'secure-temporary-login' ) );
+			if ( ! is_plugin_active_for_network( TEMPOGRANT_BASENAME ) ) {
+				return $this->field_error( 'network', __( 'Super Admin access requires the plugin to be network activated.', 'tempogrant-temporary-login' ) );
 			}
 		}
 		$out['network'] = $network;
@@ -765,7 +765,7 @@ final class Grant_Service {
 		} else {
 			$role = $has( 'role' ) ? sanitize_key( (string) $input['role'] ) : ( $existing ? $existing->role : (string) $settings->get( 'default_role' ) );
 			if ( ( ! $existing || $role !== $existing->role ) && ! $this->can_assign_role( $actor_id, $role ) ) {
-				return $this->field_error( 'role', __( 'You are not allowed to assign this role.', 'secure-temporary-login' ), 403 );
+				return $this->field_error( 'role', __( 'You are not allowed to assign this role.', 'tempogrant-temporary-login' ), 403 );
 			}
 			$out['role'] = $role;
 		}
@@ -773,7 +773,7 @@ final class Grant_Service {
 		$mode = $has( 'access_mode' ) ? (string) $input['access_mode'] : ( $existing ? $existing->access_mode : (string) $settings->get( 'default_access_mode' ) );
 		$mode = Grant::ACCESS_FULL === $mode ? Grant::ACCESS_FULL : Grant::ACCESS_RESTRICT;
 		if ( Grant::ACCESS_FULL === $mode && ( ! $existing || Grant::ACCESS_FULL !== $existing->access_mode ) && ! $this->is_system( $actor_id ) && ! user_can( (int) $actor_id, 'manage_options' ) ) {
-			return $this->field_error( 'access_mode', __( 'Only administrators can grant full access.', 'secure-temporary-login' ), 403 );
+			return $this->field_error( 'access_mode', __( 'Only administrators can grant full access.', 'tempogrant-temporary-login' ), 403 );
 		}
 		$out['access_mode'] = $mode;
 
@@ -783,7 +783,7 @@ final class Grant_Service {
 			$raw    = trim( (string) $input['starts_at'] );
 			$starts = '' === $raw ? 0 : Util::parse_local_datetime( $raw );
 			if ( '' !== $raw && ! $starts ) {
-				return $this->field_error( 'starts_at', __( 'Enter a valid start date and time.', 'secure-temporary-login' ) );
+				return $this->field_error( 'starts_at', __( 'Enter a valid start date and time.', 'tempogrant-temporary-login' ) );
 			}
 			if ( $starts && $starts <= $now ) {
 				$starts = 0;
@@ -805,7 +805,7 @@ final class Grant_Service {
 			$ips = Util::parse_ip_list( $input['allowed_ips'] );
 			if ( $ips['invalid'] ) {
 				/* translators: %s: comma separated list of invalid entries. */
-				return $this->field_error( 'allowed_ips', sprintf( __( 'These entries are not valid IP addresses or ranges: %s', 'secure-temporary-login' ), implode( ', ', array_map( 'sanitize_text_field', $ips['invalid'] ) ) ) );
+				return $this->field_error( 'allowed_ips', sprintf( __( 'These entries are not valid IP addresses or ranges: %s', 'tempogrant-temporary-login' ), implode( ', ', array_map( 'sanitize_text_field', $ips['invalid'] ) ) ) );
 			}
 			$out['allowed_ips'] = $ips['valid'];
 		} else {
@@ -821,7 +821,7 @@ final class Grant_Service {
 
 		$locale = $has( 'locale' ) ? sanitize_text_field( (string) $input['locale'] ) : ( $existing ? $existing->locale : '' );
 		if ( '' !== $locale && 'en_US' !== $locale && ! in_array( $locale, get_available_languages(), true ) ) {
-			return $this->field_error( 'locale', __( 'That language is not installed on this site.', 'secure-temporary-login' ) );
+			return $this->field_error( 'locale', __( 'That language is not installed on this site.', 'tempogrant-temporary-login' ) );
 		}
 		$out['locale'] = $locale;
 
@@ -838,7 +838,7 @@ final class Grant_Service {
 		 * @param array      $input    Raw input.
 		 * @param Grant|null $existing Existing grant.
 		 */
-		return apply_filters( 'sectl_normalize_grant', $out, $input, $existing );
+		return apply_filters( 'tempogrant_normalize_grant', $out, $input, $existing );
 	}
 
 	/**
@@ -855,7 +855,7 @@ final class Grant_Service {
 
 		if ( 'keep' === $type && $existing ) {
 			if ( Grant::MODE_FIXED === $existing->expiry_mode && $starts && $existing->expires_at <= $starts ) {
-				return $this->field_error( 'starts_at', __( 'Access must start before it expires.', 'secure-temporary-login' ) );
+				return $this->field_error( 'starts_at', __( 'Access must start before it expires.', 'tempogrant-temporary-login' ) );
 			}
 			return array(
 				'expiry_mode'     => $existing->expiry_mode,
@@ -866,7 +866,7 @@ final class Grant_Service {
 
 		if ( 'never' === $type ) {
 			if ( ! $this->settings->get( 'allow_never' ) ) {
-				return $this->field_error( 'expiry_type', __( '"Never expires" is disabled in the settings.', 'secure-temporary-login' ) );
+				return $this->field_error( 'expiry_type', __( '"Never expires" is disabled in the settings.', 'tempogrant-temporary-login' ) );
 			}
 			return array(
 				'expiry_mode'     => Grant::MODE_NEVER,
@@ -878,10 +878,10 @@ final class Grant_Service {
 		if ( 'date' === $type ) {
 			$ts = Util::parse_local_datetime( isset( $input['expiry_date'] ) ? (string) $input['expiry_date'] : '' );
 			if ( ! $ts || $ts <= $now ) {
-				return $this->field_error( 'expiry_date', __( 'Choose an expiry date and time in the future.', 'secure-temporary-login' ) );
+				return $this->field_error( 'expiry_date', __( 'Choose an expiry date and time in the future.', 'tempogrant-temporary-login' ) );
 			}
 			if ( $starts && $ts <= $starts ) {
-				return $this->field_error( 'expiry_date', __( 'The expiry must be after the start time.', 'secure-temporary-login' ) );
+				return $this->field_error( 'expiry_date', __( 'The expiry must be after the start time.', 'tempogrant-temporary-login' ) );
 			}
 			return array(
 				'expiry_mode'     => Grant::MODE_FIXED,
@@ -895,13 +895,13 @@ final class Grant_Service {
 			$unit    = isset( $input['expiry_unit'], $units[ $input['expiry_unit'] ] ) ? $units[ $input['expiry_unit'] ] : 0;
 			$seconds = Util::multiply_seconds( isset( $input['expiry_amount'] ) ? (int) $input['expiry_amount'] : 0, $unit );
 			if ( ! $seconds ) {
-				return $this->field_error( 'expiry_amount', __( 'Enter a whole number greater than zero.', 'secure-temporary-login' ) );
+				return $this->field_error( 'expiry_amount', __( 'Enter a whole number greater than zero.', 'tempogrant-temporary-login' ) );
 			}
 		} else {
 			$presets = Util::expiry_presets();
 			$key     = isset( $input['expiry_preset'] ) ? (string) $input['expiry_preset'] : (string) $this->settings->get( 'default_expiry' );
 			if ( ! isset( $presets[ $key ] ) ) {
-				return $this->field_error( 'expiry_preset', __( 'Choose when access should expire.', 'secure-temporary-login' ) );
+				return $this->field_error( 'expiry_preset', __( 'Choose when access should expire.', 'tempogrant-temporary-login' ) );
 			}
 			$seconds = (int) $presets[ $key ]['seconds'];
 		}
@@ -945,19 +945,19 @@ final class Grant_Service {
 			case 'page':
 				$page = isset( $input['redirect_page'] ) ? absint( $input['redirect_page'] ) : 0;
 				if ( ! $page || ! get_post( $page ) ) {
-					return $this->field_error( 'redirect_page', __( 'Choose a page.', 'secure-temporary-login' ) );
+					return $this->field_error( 'redirect_page', __( 'Choose a page.', 'tempogrant-temporary-login' ) );
 				}
 				return 'page:' . $page;
 			case 'url':
 				$raw = isset( $input['redirect_url'] ) ? trim( (string) $input['redirect_url'] ) : '';
 				if ( 0 === strpos( $raw, '//' ) || 0 === strpos( $raw, '\\' ) ) {
-					return $this->field_error( 'redirect_url', __( 'Enter an address on this site.', 'secure-temporary-login' ) );
+					return $this->field_error( 'redirect_url', __( 'Enter an address on this site.', 'tempogrant-temporary-login' ) );
 				}
 				$url  = esc_url_raw( $raw );
 				$url  = 0 === strpos( $url, '/' ) ? home_url( $url ) : $url;
 				$host = wp_parse_url( home_url(), PHP_URL_HOST );
 				if ( '' === $url || wp_parse_url( $url, PHP_URL_HOST ) !== $host || '' === wp_validate_redirect( $url, '' ) ) {
-					return $this->field_error( 'redirect_url', __( 'Enter an address on this site.', 'secure-temporary-login' ) );
+					return $this->field_error( 'redirect_url', __( 'Enter an address on this site.', 'tempogrant-temporary-login' ) );
 				}
 				return 'url:' . $url;
 			default:
@@ -976,7 +976,7 @@ final class Grant_Service {
 		$now = time();
 		if ( ! empty( $args['never'] ) ) {
 			if ( ! $this->settings->get( 'allow_never' ) ) {
-				return new WP_Error( 'sectl_never_disabled', __( '"Never expires" is disabled in the settings.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+				return new WP_Error( 'tempogrant_never_disabled', __( '"Never expires" is disabled in the settings.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 			}
 			return array(
 				'expiry_mode'     => Grant::MODE_NEVER,
@@ -987,7 +987,7 @@ final class Grant_Service {
 		if ( ! empty( $args['until'] ) ) {
 			$until = (int) $args['until'];
 			if ( $until <= $now ) {
-				return new WP_Error( 'sectl_invalid_date', __( 'Choose a date and time in the future.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+				return new WP_Error( 'tempogrant_invalid_date', __( 'Choose a date and time in the future.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 			}
 			return array(
 				'expiry_mode'     => Grant::MODE_FIXED,
@@ -997,13 +997,13 @@ final class Grant_Service {
 		}
 		$by = isset( $args['by'] ) ? (int) $args['by'] : 0;
 		if ( $by < 1 ) {
-			return new WP_Error( 'sectl_invalid_duration', __( 'Choose how long to extend access.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tempogrant_invalid_duration', __( 'Choose how long to extend access.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		if ( Grant::MODE_FIRST_USE === $grant->expiry_mode && 0 === $grant->expires_at && Grant::STATUS_ACTIVE === $grant->status ) {
 			return array( 'expiry_duration' => $grant->expiry_duration + $by );
 		}
 		if ( Grant::MODE_NEVER === $grant->expiry_mode && Grant::STATUS_ACTIVE === $grant->status ) {
-			return new WP_Error( 'sectl_never_expires', __( 'This access never expires.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tempogrant_never_expires', __( 'This access never expires.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		return array(
 			'expiry_mode'     => Grant::MODE_FIXED,
@@ -1050,7 +1050,7 @@ final class Grant_Service {
 	 */
 	private function field_error( $field, $message, $status = 400 ) {
 		return new WP_Error(
-			'sectl_invalid_' . $field,
+			'tempogrant_invalid_' . $field,
 			$message,
 			array(
 				'status' => $status,
@@ -1065,6 +1065,6 @@ final class Grant_Service {
 	 * @return WP_Error
 	 */
 	private function forbidden() {
-		return new WP_Error( 'sectl_forbidden', __( 'Sorry, you are not allowed to do that.', 'secure-temporary-login' ), array( 'status' => 403 ) );
+		return new WP_Error( 'tempogrant_forbidden', __( 'Sorry, you are not allowed to do that.', 'tempogrant-temporary-login' ), array( 'status' => 403 ) );
 	}
 }

@@ -2,10 +2,10 @@
 /**
  * Plugin container: builds services and registers hooks.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -71,6 +71,38 @@ final class Plugin {
 	public $guard;
 
 	/**
+	 * Early loader (plugins_loaded, priority 1).
+	 *
+	 * Completes an upgrade from Secure Temporary Login when needed, then boots the plugin
+	 * and keeps the old plugin, if it is still active, from booting as well.
+	 *
+	 * @return void
+	 */
+	public static function load() {
+		wp_cache_add_global_groups( array( Grant_Repository::CACHE_GROUP ) );
+		add_action( 'admin_notices', array( Migration::class, 'notices' ) );
+		add_action( 'network_admin_notices', array( Migration::class, 'notices' ) );
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'tempogrant', CLI\Command::class );
+			\WP_CLI::add_command(
+				'sectl',
+				CLI\Command::class,
+				array(
+					'shortdesc'     => 'Deprecated alias of `wp tempogrant`.',
+					'before_invoke' => static function () {
+						\WP_CLI::warning( '`wp sectl` is deprecated. Use `wp tempogrant`.' );
+					},
+				)
+			);
+		}
+		if ( ! Migration::is_ready() ) {
+			return; // Secure Temporary Login keeps working until the upgrade can complete.
+		}
+		Migration::suppress_legacy();
+		add_action( 'plugins_loaded', array( self::class, 'instance' ), 5 );
+	}
+
+	/**
 	 * Singleton accessor.
 	 *
 	 * @return Plugin
@@ -90,6 +122,7 @@ final class Plugin {
 	 */
 	private function boot() {
 		wp_cache_add_global_groups( array( Grant_Repository::CACHE_GROUP ) );
+		Compat::register();
 
 		$this->settings = new Settings();
 		$this->repo     = new Grant_Repository();
@@ -122,10 +155,6 @@ final class Plugin {
 			$woocommerce->register();
 		} else {
 			add_action( 'woocommerce_loaded', array( $woocommerce, 'register' ) );
-		}
-
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'sectl', CLI\Command::class );
 		}
 	}
 

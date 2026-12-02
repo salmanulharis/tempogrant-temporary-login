@@ -14,10 +14,10 @@
  * with "full" access can install or edit code and could therefore bypass these
  * safeguards; this is why restricted access is the default.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 use WP_Error;
 use WP_User;
@@ -32,7 +32,7 @@ final class Guard {
 	/**
 	 * User meta: plugins a temporary user deactivated (and may re-activate).
 	 */
-	const DEACTIVATED_META = '_sectl_deactivated_plugins';
+	const DEACTIVATED_META = '_tempogrant_deactivated_plugins';
 
 	/**
 	 * Repository.
@@ -102,8 +102,8 @@ final class Guard {
 		add_action( 'delete_plugin', array( $this, 'protect_plugin_delete' ) );
 		add_action( 'deactivate_plugin', array( $this, 'protect_plugin_deactivate' ), 1 );
 		add_action( 'deactivated_plugin', array( $this, 'remember_deactivated_plugin' ) );
-		add_filter( 'network_admin_plugin_action_links_' . SECTL_BASENAME, array( $this, 'hide_deactivate_link' ) );
-		add_filter( 'plugin_action_links_' . SECTL_BASENAME, array( $this, 'hide_deactivate_link' ) );
+		add_filter( 'network_admin_plugin_action_links_' . TEMPOGRANT_BASENAME, array( $this, 'hide_deactivate_link' ) );
+		add_filter( 'plugin_action_links_' . TEMPOGRANT_BASENAME, array( $this, 'hide_deactivate_link' ) );
 		add_action( 'load-plugin-editor.php', array( $this, 'protect_plugin_editor' ) );
 		add_action( 'wp_ajax_edit-theme-plugin-file', array( $this, 'protect_plugin_editor' ), 1 );
 		add_action( 'admin_menu', array( $this, 'hide_profile_menu' ), 999 );
@@ -126,7 +126,7 @@ final class Guard {
 		add_action( 'wpmu_delete_user', array( $this, 'on_user_deleted' ) );
 		add_action( 'remove_user_from_blog', array( $this, 'on_user_removed_from_site' ), 10, 2 );
 
-		foreach ( array( 'sectl_grant_updated', 'sectl_grant_extended', 'sectl_grant_revoked', 'sectl_grant_reactivated', 'sectl_grant_expired', 'sectl_grant_deleted', 'sectl_grant_regenerated' ) as $hook ) {
+		foreach ( array( 'tempogrant_grant_updated', 'tempogrant_grant_extended', 'tempogrant_grant_revoked', 'tempogrant_grant_reactivated', 'tempogrant_grant_expired', 'tempogrant_grant_deleted', 'tempogrant_grant_regenerated' ) as $hook ) {
 			add_action( $hook, array( $this, 'flush' ) );
 		}
 	}
@@ -138,7 +138,7 @@ final class Guard {
 	 */
 	public static function guardrail_caps() {
 		$caps = array(
-			'sectl_manage',
+			'tempogrant_manage',
 			'create_users',
 			'add_users',
 			'edit_users',
@@ -164,7 +164,7 @@ final class Guard {
 		 *
 		 * @param string[] $caps Capabilities.
 		 */
-		return (array) apply_filters( 'sectl_guardrail_capabilities', $caps );
+		return (array) apply_filters( 'tempogrant_guardrail_capabilities', $caps );
 	}
 
 	/**
@@ -194,7 +194,7 @@ final class Guard {
 		 *
 		 * @param string[] $caps Capabilities.
 		 */
-		return (array) apply_filters( 'sectl_restricted_capabilities', $caps );
+		return (array) apply_filters( 'tempogrant_restricted_capabilities', $caps );
 	}
 
 	/**
@@ -212,7 +212,7 @@ final class Guard {
 		 *
 		 * @param string[] $options Option names.
 		 */
-		return (array) apply_filters( 'sectl_protected_options', $options );
+		return (array) apply_filters( 'tempogrant_protected_options', $options );
 	}
 
 	/**
@@ -226,7 +226,7 @@ final class Guard {
 		 *
 		 * @param string[] $options Network option names.
 		 */
-		return (array) apply_filters( 'sectl_protected_site_options', array( 'registration', 'add_new_users', 'site_admins', 'admin_email', 'new_admin_email' ) );
+		return (array) apply_filters( 'tempogrant_protected_site_options', array( 'registration', 'add_new_users', 'site_admins', 'admin_email', 'new_admin_email' ) );
 	}
 
 	/**
@@ -241,12 +241,12 @@ final class Guard {
 			return;
 		}
 		$locked = array(
-			'options-general'  => __( 'Membership (anyone can register), New User Default Role and Administration Email Address', 'secure-temporary-login' ),
-			'settings-network' => __( 'Registration settings and the Network Admin Email', 'secure-temporary-login' ),
+			'options-general'  => __( 'Membership (anyone can register), New User Default Role and Administration Email Address', 'tempogrant-temporary-login' ),
+			'settings-network' => __( 'Registration settings and the Network Admin Email', 'tempogrant-temporary-login' ),
 		);
 		if ( isset( $locked[ $screen->id ] ) ) {
 			/* translators: %s: list of settings. */
-			printf( '<div class="notice notice-info"><p>%s</p></div>', esc_html( sprintf( __( 'You are using temporary access. These settings stay unchanged even if you save them: %s.', 'secure-temporary-login' ), $locked[ $screen->id ] ) ) );
+			printf( '<div class="notice notice-info"><p>%s</p></div>', esc_html( sprintf( __( 'You are using temporary access. These settings stay unchanged even if you save them: %s.', 'tempogrant-temporary-login' ), $locked[ $screen->id ] ) ) );
 		}
 	}
 
@@ -288,9 +288,9 @@ final class Guard {
 	 * @return mixed
 	 */
 	public function keep_plugin_active( $value, $old_value ) {
-		if ( $this->current_is_temporary() && is_array( $old_value ) && in_array( SECTL_BASENAME, $old_value, true ) && ! in_array( SECTL_BASENAME, (array) $value, true ) ) {
+		if ( $this->current_is_temporary() && is_array( $old_value ) && in_array( TEMPOGRANT_BASENAME, $old_value, true ) && ! in_array( TEMPOGRANT_BASENAME, (array) $value, true ) ) {
 			$value   = is_array( $value ) ? $value : array();
-			$value[] = SECTL_BASENAME;
+			$value[] = TEMPOGRANT_BASENAME;
 			$this->log_blocked( 'option:active_plugins' );
 		}
 		return $value;
@@ -304,9 +304,9 @@ final class Guard {
 	 * @return mixed
 	 */
 	public function keep_plugin_network_active( $value, $old_value ) {
-		if ( $this->current_is_temporary() && is_array( $old_value ) && isset( $old_value[ SECTL_BASENAME ] ) && ! isset( ( (array) $value )[ SECTL_BASENAME ] ) ) {
-			$value                   = is_array( $value ) ? $value : array();
-			$value[ SECTL_BASENAME ] = $old_value[ SECTL_BASENAME ];
+		if ( $this->current_is_temporary() && is_array( $old_value ) && isset( $old_value[ TEMPOGRANT_BASENAME ] ) && ! isset( ( (array) $value )[ TEMPOGRANT_BASENAME ] ) ) {
+			$value                        = is_array( $value ) ? $value : array();
+			$value[ TEMPOGRANT_BASENAME ] = $old_value[ TEMPOGRANT_BASENAME ];
 			$this->log_blocked( 'option:active_sitewide_plugins' );
 		}
 		return $value;
@@ -334,7 +334,7 @@ final class Guard {
 	public function deny_screen() {
 		if ( $this->current_is_temporary() ) {
 			$this->log_blocked( 'screen:' . ( isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '' ) );
-			wp_die( esc_html__( 'Temporary users cannot access this screen.', 'secure-temporary-login' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Temporary users cannot access this screen.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -446,8 +446,8 @@ final class Guard {
 			return Grant::STATUS_REVOKED === $grant->status ? 'revoked' : 'expired';
 		}
 		if ( ! $grant->ip_allowed( Util::client_ip() ) ) {
-			if ( ! get_transient( 'sectl_ipblk_' . $grant->id ) ) {
-				set_transient( 'sectl_ipblk_' . $grant->id, 1, 10 * MINUTE_IN_SECONDS );
+			if ( ! get_transient( 'tempogrant_ipblk_' . $grant->id ) ) {
+				set_transient( 'tempogrant_ipblk_' . $grant->id, 1, 10 * MINUTE_IN_SECONDS );
 				$this->logger->grant_event( 'session_ended', $grant, array( 'reason' => 'ip_not_allowed' ), $grant->user_id );
 			}
 			return 'ip_not_allowed';
@@ -470,7 +470,7 @@ final class Guard {
 			&& isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' === $_SERVER['REQUEST_METHOD'];
 
 		if ( $is_page && ! headers_sent() ) {
-			wp_safe_redirect( add_query_arg( 'sectl_notice', 'ip_not_allowed' === $reason ? 'ip' : 'ended', home_url( '/' ) ) );
+			wp_safe_redirect( add_query_arg( 'tempogrant_notice', 'ip_not_allowed' === $reason ? 'ip' : 'ended', home_url( '/' ) ) );
 			exit;
 		}
 	}
@@ -487,13 +487,13 @@ final class Guard {
 	public function map_meta_cap( $caps, $cap, $user_id, $args ) {
 		$is_temp = $user_id && Grant_Repository::is_temporary_user( (int) $user_id );
 
-		if ( 'sectl_manage' === $cap ) {
+		if ( 'tempogrant_manage' === $cap ) {
 			/**
 			 * Filters the capability required to manage temporary access.
 			 *
 			 * @param string $capability Capability. Default 'manage_options'.
 			 */
-			return $is_temp ? array( 'do_not_allow' ) : array( (string) apply_filters( 'sectl_manage_capability', 'manage_options' ) );
+			return $is_temp ? array( 'do_not_allow' ) : array( (string) apply_filters( 'tempogrant_manage_capability', 'manage_options' ) );
 		}
 
 		if ( ! $is_temp ) {
@@ -510,7 +510,7 @@ final class Guard {
 			return array( 'do_not_allow' );
 		}
 
-		if ( 'deactivate_plugin' === $cap && isset( $args[0] ) && SECTL_BASENAME === $args[0] ) {
+		if ( 'deactivate_plugin' === $cap && isset( $args[0] ) && TEMPOGRANT_BASENAME === $args[0] ) {
 			return array( 'do_not_allow' );
 		}
 
@@ -568,7 +568,7 @@ final class Guard {
 		 *
 		 * @param string[] $slugs Plugin directory names.
 		 */
-		$slugs = (array) apply_filters( 'sectl_risky_plugins', array( 'code-snippets', 'insert-headers-and-footers', 'insert-php-code-snippet', 'php-code-widget', 'wp-file-manager', 'file-manager-advanced', 'filester', 'user-role-editor', 'members', 'capability-manager-enhanced', 'adminimize', 'wp-phpmyadmin-extension', 'advanced-database-cleaner', 'user-switching' ) );
+		$slugs = (array) apply_filters( 'tempogrant_risky_plugins', array( 'code-snippets', 'insert-headers-and-footers', 'insert-php-code-snippet', 'php-code-widget', 'wp-file-manager', 'file-manager-advanced', 'filester', 'user-role-editor', 'members', 'capability-manager-enhanced', 'adminimize', 'wp-phpmyadmin-extension', 'advanced-database-cleaner', 'user-switching' ) );
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
@@ -589,7 +589,7 @@ final class Guard {
 	 */
 	public function block_password_login( $user ) {
 		if ( $user instanceof WP_User && Grant_Repository::is_temporary_user( $user->ID ) ) {
-			return new WP_Error( 'sectl_link_only', __( 'This account can only sign in with its temporary access link.', 'secure-temporary-login' ) );
+			return new WP_Error( 'tempogrant_link_only', __( 'This account can only sign in with its temporary access link.', 'tempogrant-temporary-login' ) );
 		}
 		return $user;
 	}
@@ -659,7 +659,7 @@ final class Guard {
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core verified the nonce before this hook.
 		if ( ! empty( $user->user_email ) || ! empty( $_POST['pass1'] ) ) {
-			$errors->add( 'sectl_locked', __( 'Temporary accounts cannot have an e-mail address or password. Manage this person under Users → Temporary Access.', 'secure-temporary-login' ) );
+			$errors->add( 'tempogrant_locked', __( 'Temporary accounts cannot have an e-mail address or password. Manage this person under Users → Temporary Access.', 'tempogrant-temporary-login' ) );
 		}
 	}
 
@@ -670,8 +670,8 @@ final class Guard {
 	 * @return void
 	 */
 	public function protect_plugin_delete( $plugin_file ) {
-		if ( SECTL_BASENAME === $plugin_file && $this->current_is_temporary() ) {
-			wp_die( esc_html__( 'Temporary users cannot delete this plugin.', 'secure-temporary-login' ), '', array( 'response' => 403 ) );
+		if ( TEMPOGRANT_BASENAME === $plugin_file && $this->current_is_temporary() ) {
+			wp_die( esc_html__( 'Temporary users cannot delete this plugin.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -683,9 +683,9 @@ final class Guard {
 	 * @return void
 	 */
 	public function protect_plugin_deactivate( $plugin_file ) {
-		if ( SECTL_BASENAME === $plugin_file && $this->current_is_temporary() ) {
+		if ( TEMPOGRANT_BASENAME === $plugin_file && $this->current_is_temporary() ) {
 			$this->log_blocked( 'deactivate:' . $plugin_file );
-			wp_die( esc_html__( 'Temporary users cannot deactivate this plugin.', 'secure-temporary-login' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Temporary users cannot deactivate this plugin.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -711,13 +711,13 @@ final class Guard {
 		if ( ! $this->current_is_temporary() ) {
 			return;
 		}
-		$dir = dirname( SECTL_BASENAME ) . '/';
+		$dir = dirname( TEMPOGRANT_BASENAME ) . '/';
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only check that only ever denies access.
 		$plugin = isset( $_REQUEST['plugin'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : '';
 		$file   = isset( $_REQUEST['file'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['file'] ) ) : '';
 		// phpcs:enable
 		if ( 0 === strpos( $plugin, $dir ) || 0 === strpos( $file, $dir ) ) {
-			wp_die( esc_html__( 'Temporary users cannot edit this plugin.', 'secure-temporary-login' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Temporary users cannot edit this plugin.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
 		}
 	}
 

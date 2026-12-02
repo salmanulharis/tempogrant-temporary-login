@@ -2,16 +2,16 @@
 /**
  * Persistence for access grants.
  *
- * Grants live in one network-wide table ({base_prefix}sectl_grants) with a
+ * Grants live in one network-wide table ({base_prefix}tempogrant_grants) with a
  * blog_id column, so single sites and multisite share one code path.
  *
  * Reads used for authorization decisions that must be fresh (token lookup,
  * atomic consumption) bypass the object cache; every write invalidates it.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,8 +22,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Grant_Repository {
 
-	const CACHE_GROUP = 'sectl_grants';
-	const USER_META   = '_sectl_grant_id';
+	const CACHE_GROUP = 'tempogrant_grants';
+	const USER_META   = '_tempogrant_grant_id';
+
+	/**
+	 * Marker used by Secure Temporary Login 1.0.x (moved to USER_META by the upgrade).
+	 */
+	const LEGACY_USER_META = '_sectl_grant_id';
 
 	/**
 	 * Table name.
@@ -32,7 +37,7 @@ final class Grant_Repository {
 	 */
 	public static function table() {
 		global $wpdb;
-		return $wpdb->base_prefix . 'sectl_grants';
+		return $wpdb->base_prefix . 'tempogrant_grants';
 	}
 
 	/**
@@ -49,7 +54,7 @@ final class Grant_Repository {
 			return null;
 		}
 		if ( ! $fresh ) {
-			$cached = wp_cache_get( 'grant_' . $id, self::CACHE_GROUP );
+			$cached = wp_cache_get( self::cache_key( $id ), self::CACHE_GROUP );
 			if ( is_array( $cached ) ) {
 				return Grant::from_row( $cached );
 			}
@@ -58,7 +63,7 @@ final class Grant_Repository {
 		if ( ! $row ) {
 			return null;
 		}
-		wp_cache_set( 'grant_' . $id, $row, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		wp_cache_set( self::cache_key( $id ), $row, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		return Grant::from_row( $row );
 	}
 
@@ -82,7 +87,33 @@ final class Grant_Repository {
 	 * @return bool
 	 */
 	public static function is_temporary_user( $user_id ) {
-		return $user_id > 0 && '' !== (string) get_user_meta( (int) $user_id, self::USER_META, true );
+		if ( $user_id < 1 ) {
+			return false;
+		}
+		// The marker written by Secure Temporary Login counts too, so an account can never escape
+		// the restrictions because of an incomplete upgrade.
+		return '' !== (string) get_user_meta( (int) $user_id, self::USER_META, true )
+			|| '' !== (string) get_user_meta( (int) $user_id, self::LEGACY_USER_META, true );
+	}
+
+	/**
+	 * Cache key of a grant. Includes the group's generation so invalidate_cache() can retire
+	 * every cached grant at once, also in persistent object caches without group flushing.
+	 *
+	 * @param int $id Grant ID.
+	 * @return string
+	 */
+	private static function cache_key( $id ) {
+		return 'grant_' . (int) $id . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
+	}
+
+	/**
+	 * Retires every cached grant.
+	 *
+	 * @return void
+	 */
+	public static function invalidate_cache() {
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
 	}
 
 	/**
@@ -457,7 +488,7 @@ final class Grant_Repository {
 	 * @return void
 	 */
 	public function flush( $id ) {
-		wp_cache_delete( 'grant_' . (int) $id, self::CACHE_GROUP );
+		wp_cache_delete( self::cache_key( (int) $id ), self::CACHE_GROUP );
 	}
 
 	/**

@@ -1,7 +1,7 @@
 # Builds the plugin ZIP and publishes a GitHub Release — only when a version tag is pushed.
 #
-#   Stable release:  git tag 1.0.1      && git push origin 1.0.1
-#   Pre-release:     git tag 1.0.2-rc1  && git push origin 1.0.2-rc1
+#   Stable release:  git tag 1.1.0      && git push origin 1.1.0
+#   Pre-release:     git tag 1.1.1-rc1  && git push origin 1.1.1-rc1
 #
 # Pushes and commits to branches never run this workflow.
 # WordPress.org SVN deployment is intentionally not part of this workflow yet.
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PLUGIN_SLUG: secure-temporary-login
+  PLUGIN_SLUG: tempogrant-temporary-login
 
 jobs:
   release:
@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: Check out the tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Needed to verify the tag is on main.
 
@@ -67,12 +67,12 @@ jobs:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           HEADER=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' "${PLUGIN_SLUG}.php" | head -1 | tr -d '\r[:space:]')
-          CONSTANT=$(sed -n "s/.*define( 'SECTL_VERSION', '\([^']*\)' );.*/\1/p" "${PLUGIN_SLUG}.php" | head -1)
+          CONSTANT=$(sed -n "s/.*define( 'TEMPOGRANT_VERSION', '\([^']*\)' );.*/\1/p" "${PLUGIN_SLUG}.php" | head -1)
           STABLE=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | head -1 | tr -d '\r[:space:]')
-          echo "tag version=${VERSION} header=${HEADER} SECTL_VERSION=${CONSTANT} stable tag=${STABLE}"
+          echo "tag version=${VERSION} header=${HEADER} TEMPOGRANT_VERSION=${CONSTANT} stable tag=${STABLE}"
           ERR=0
           [ "${HEADER}" = "${VERSION}" ]   || { echo "::error file=${PLUGIN_SLUG}.php::Version header (${HEADER}) does not match tag (${VERSION})"; ERR=1; }
-          [ "${CONSTANT}" = "${VERSION}" ] || { echo "::error file=${PLUGIN_SLUG}.php::SECTL_VERSION (${CONSTANT}) does not match tag (${VERSION})"; ERR=1; }
+          [ "${CONSTANT}" = "${VERSION}" ] || { echo "::error file=${PLUGIN_SLUG}.php::TEMPOGRANT_VERSION (${CONSTANT}) does not match tag (${VERSION})"; ERR=1; }
           [ "${STABLE}" = "${VERSION}" ]   || { echo "::error file=readme.txt::Stable tag (${STABLE}) does not match tag (${VERSION})"; ERR=1; }
           grep -qx "= ${VERSION} =" readme.txt || { echo "::error file=readme.txt::No changelog entry '= ${VERSION} ='"; ERR=1; }
           exit "${ERR}"
@@ -116,6 +116,7 @@ jobs:
       - name: Verify ZIP contents
         env:
           ASSET: ${{ steps.build.outputs.asset }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           unzip -Z1 "${ASSET}" > "${RUNNER_TEMP}/files.txt"
           echo "$(wc -l < "${RUNNER_TEMP}/files.txt") files in ${ASSET}"
@@ -125,6 +126,12 @@ jobs:
           if grep -E '/(tests|tools|build|design|reference-plugin|node_modules|vendor|\.github|\.wordpress-org)/|/\.|README\.md|TESTING\.md|phpcs' "${RUNNER_TEMP}/files.txt"; then
             echo "::error::Development files found in the ZIP"; exit 1
           fi
+          if [ "$(cut -d/ -f1 "${RUNNER_TEMP}/files.txt" | sort -u)" != "${PLUGIN_SLUG}" ]; then echo "::error::The ZIP must contain exactly one top-level folder"; exit 1; fi
+          if grep -E '/secure-temporary-login\.php$|\.pot$' "${RUNNER_TEMP}/files.txt" | grep -v "/languages/${PLUGIN_SLUG}\.pot$"; then
+            echo "::error::Unexpected main file or translation template name"; exit 1
+          fi
+          unzip -p "${ASSET}" "${PLUGIN_SLUG}/${PLUGIN_SLUG}.php" | grep -qE "^ \* Version: +${VERSION}\$" || { echo "::error::Main file in the ZIP does not declare Version ${VERSION}"; exit 1; }
+          unzip -p "${ASSET}" "${PLUGIN_SLUG}/${PLUGIN_SLUG}.php" | grep -qE "^ \* Text Domain: +${PLUGIN_SLUG}\$" || { echo "::error::Text Domain must be ${PLUGIN_SLUG}"; exit 1; }
 
       - name: Prepare release notes from readme.txt changelog
         env:
@@ -147,7 +154,7 @@ jobs:
           cat "${RUNNER_TEMP}/notes.md"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.PLUGIN_SLUG }}-${{ steps.tag.outputs.tag }}
           path: |
@@ -171,7 +178,7 @@ jobs:
             if [ "${PRERELEASE}" = "true" ]; then FLAGS="${FLAGS} --prerelease"; else FLAGS="${FLAGS} --latest"; fi
             # shellcheck disable=SC2086
             gh release create "${TAG}" "${ASSET}" "${CHECKSUM}" \
-              --title "Secure Temporary Login ${TAG}" \
+              --title "TempoGrant – Temporary Login ${TAG}" \
               --notes-file "${RUNNER_TEMP}/notes.md" \
               ${FLAGS}
           fi

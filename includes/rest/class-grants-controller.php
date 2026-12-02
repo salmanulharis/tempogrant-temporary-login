@@ -5,15 +5,15 @@
  * Login links are only returned by the create, regenerate and link endpoints
  * (with Cache-Control: no-store); every other response is token-free.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\Rest;
+namespace TempoGrant\TemporaryLogin\Rest;
 
-use SecureTempLogin\Grant;
-use SecureTempLogin\Grant_Repository;
-use SecureTempLogin\Grant_Service;
-use SecureTempLogin\Util;
+use TempoGrant\TemporaryLogin\Grant;
+use TempoGrant\TemporaryLogin\Grant_Repository;
+use TempoGrant\TemporaryLogin\Grant_Service;
+use TempoGrant\TemporaryLogin\Util;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Grants_Controller {
 
-	const NAMESPACE_V1 = 'secure-temporary-login/v1';
+	const NAMESPACE_V1 = 'tempogrant/v1';
 
 	/**
 	 * Input keys accepted for create / update.
@@ -143,7 +143,7 @@ final class Grants_Controller {
 		if ( $this->service->can_manage( get_current_user_id() ) ) {
 			return true;
 		}
-		return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.', 'secure-temporary-login' ), array( 'status' => rest_authorization_required_code() ) );
+		return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.', 'tempogrant-temporary-login' ), array( 'status' => rest_authorization_required_code() ) );
 	}
 
 	/**
@@ -159,7 +159,7 @@ final class Grants_Controller {
 		}
 		$grant = $this->repo->get( (int) $request['id'], true );
 		if ( ! $grant || ! $this->service->can_access( get_current_user_id(), $grant ) ) {
-			return new WP_Error( 'rest_not_found', __( 'Temporary access not found.', 'secure-temporary-login' ), array( 'status' => 404 ) );
+			return new WP_Error( 'rest_not_found', __( 'Temporary access not found.', 'tempogrant-temporary-login' ), array( 'status' => 404 ) );
 		}
 		return true;
 	}
@@ -190,7 +190,7 @@ final class Grants_Controller {
 				'grant'     => $this->service->describe( $result['grant'] ),
 				'login_url' => $result['login_url'],
 				'emailed'   => $result['emailed'],
-				'message'   => __( 'Temporary access created.', 'secure-temporary-login' ),
+				'message'   => __( 'Temporary access created.', 'tempogrant-temporary-login' ),
 			),
 			201
 		);
@@ -210,7 +210,7 @@ final class Grants_Controller {
 		return rest_ensure_response(
 			array(
 				'grant'   => $this->service->describe( $result ),
-				'message' => __( 'Changes saved.', 'secure-temporary-login' ),
+				'message' => __( 'Changes saved.', 'tempogrant-temporary-login' ),
 			)
 		);
 	}
@@ -229,7 +229,7 @@ final class Grants_Controller {
 		return rest_ensure_response(
 			array(
 				'deleted' => true,
-				'message' => __( 'Temporary user deleted.', 'secure-temporary-login' ),
+				'message' => __( 'Temporary user deleted.', 'tempogrant-temporary-login' ),
 			)
 		);
 	}
@@ -247,14 +247,14 @@ final class Grants_Controller {
 		switch ( $request['action'] ) {
 			case 'extend':
 				$ext = $this->extension_args( $request );
-				return $this->grant_response( is_wp_error( $ext ) ? $ext : $this->service->extend( $grant, $ext, $actor ), __( 'Access extended.', 'secure-temporary-login' ) );
+				return $this->grant_response( is_wp_error( $ext ) ? $ext : $this->service->extend( $grant, $ext, $actor ), __( 'Access extended.', 'tempogrant-temporary-login' ) );
 
 			case 'revoke':
-				return $this->grant_response( $this->service->revoke( $grant, $actor ), __( 'Access revoked. All sessions have been signed out.', 'secure-temporary-login' ) );
+				return $this->grant_response( $this->service->revoke( $grant, $actor ), __( 'Access revoked. All sessions have been signed out.', 'tempogrant-temporary-login' ) );
 
 			case 'reactivate':
 				$ext = $this->has_extension( $request ) ? $this->extension_args( $request ) : array();
-				return $this->grant_response( is_wp_error( $ext ) ? $ext : $this->service->reactivate( $grant, $ext, $actor ), __( 'Access reactivated.', 'secure-temporary-login' ) );
+				return $this->grant_response( is_wp_error( $ext ) ? $ext : $this->service->reactivate( $grant, $ext, $actor ), __( 'Access reactivated.', 'tempogrant-temporary-login' ) );
 
 			case 'regenerate':
 				$result = $this->service->regenerate( $grant, $actor );
@@ -265,7 +265,7 @@ final class Grants_Controller {
 					array(
 						'grant'     => $this->service->describe( $result['grant'] ),
 						'login_url' => $result['login_url'],
-						'message'   => __( 'New link generated. The previous link no longer works.', 'secure-temporary-login' ),
+						'message'   => __( 'New link generated. The previous link no longer works.', 'tempogrant-temporary-login' ),
 					)
 				);
 
@@ -282,11 +282,11 @@ final class Grants_Controller {
 				return rest_ensure_response(
 					array(
 						/* translators: %s: e-mail address. */
-						'message' => sprintf( __( 'Link sent to %s.', 'secure-temporary-login' ), $grant->contact_email ),
+						'message' => sprintf( __( 'Link sent to %s.', 'tempogrant-temporary-login' ), $grant->contact_email ),
 					)
 				);
 		}
-		return new WP_Error( 'rest_invalid_action', __( 'Unknown action.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+		return new WP_Error( 'rest_invalid_action', __( 'Unknown action.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 	}
 
 	/**
@@ -333,13 +333,13 @@ final class Grants_Controller {
 		}
 		if ( $request->get_param( 'until' ) ) {
 			$ts = Util::parse_local_datetime( (string) $request->get_param( 'until' ) );
-			return $ts ? array( 'until' => $ts ) : new WP_Error( 'sectl_invalid_date', __( 'Choose a valid date and time.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return $ts ? array( 'until' => $ts ) : new WP_Error( 'tempogrant_invalid_date', __( 'Choose a valid date and time.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		if ( $request->has_param( 'amount' ) ) {
 			$units = Util::duration_units();
 			$unit  = (string) $request->get_param( 'unit' );
 			$by    = isset( $units[ $unit ] ) ? Util::multiply_seconds( (int) $request->get_param( 'amount' ), $units[ $unit ] ) : 0;
-			return $by ? array( 'by' => $by ) : new WP_Error( 'sectl_invalid_duration', __( 'Enter a whole number greater than zero.', 'secure-temporary-login' ), array( 'status' => 400 ) );
+			return $by ? array( 'by' => $by ) : new WP_Error( 'tempogrant_invalid_duration', __( 'Enter a whole number greater than zero.', 'tempogrant-temporary-login' ), array( 'status' => 400 ) );
 		}
 		return array( 'by' => (int) $request->get_param( 'by' ) );
 	}

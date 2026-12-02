@@ -2,7 +2,7 @@
 /**
  * Handles temporary login links.
  *
- * Flow: /?sectl_access=<token>
+ * Flow: /?tempogrant_access=<token>
  *   1. Shape check, then per-IP rate limit for unknown tokens.
  *   2. Fresh database lookup by keyed hash; rules checked (status, schedule,
  *      expiry, usage limit, IP allowlist, site).
@@ -11,10 +11,10 @@
  *   4. The use is recorded with one atomic conditional UPDATE, which re-checks
  *      every rule; only then is the auth cookie issued.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,8 +23,18 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Authenticator {
 
-	const PARAM = 'sectl_access';
-	const OPEN  = 'sectl_login';
+	const PARAM = 'tempogrant_access';
+	const OPEN  = 'tempogrant_login';
+
+	/**
+	 * Parameters of Secure Temporary Login 1.0.x. Links sent before the upgrade use them,
+	 * so they stay accepted (mapped to the current names; same tokens, same checks).
+	 */
+	const LEGACY_PARAMS = array(
+		'sectl_login'  => self::OPEN,
+		'sectl_access' => self::PARAM,
+		'sectl_notice' => 'tempogrant_notice',
+	);
 
 	/**
 	 * Repository.
@@ -85,8 +95,18 @@ final class Authenticator {
 	 */
 	public function maybe_handle() {
 		// phpcs:disable WordPress.Security.NonceVerification -- The token is the credential; POST is additionally nonce-checked below.
-		if ( isset( $_GET['sectl_notice'] ) && ! isset( $_REQUEST[ self::PARAM ] ) ) {
-			$notice = sanitize_key( wp_unslash( $_GET['sectl_notice'] ) );
+		foreach ( self::LEGACY_PARAMS as $legacy => $current ) {
+			if ( isset( $_GET[ $legacy ] ) && ! isset( $_GET[ $current ] ) ) {
+				$_GET[ $current ]     = $_GET[ $legacy ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Renamed only; validated where read.
+				$_REQUEST[ $current ] = $_GET[ $legacy ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Renamed only; validated where read.
+			}
+			if ( isset( $_POST[ $legacy ] ) && ! isset( $_POST[ $current ] ) ) {
+				$_POST[ $current ]    = $_POST[ $legacy ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Renamed only; validated where read.
+				$_REQUEST[ $current ] = $_POST[ $legacy ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Renamed only; validated where read.
+			}
+		}
+		if ( isset( $_GET['tempogrant_notice'] ) && ! isset( $_REQUEST[ self::PARAM ] ) ) {
+			$notice = sanitize_key( wp_unslash( $_GET['tempogrant_notice'] ) );
 			if ( in_array( $notice, array( 'ended', 'ip' ), true ) && ! is_user_logged_in() ) {
 				$this->render_message( 'ip' === $notice ? 'ip_not_allowed' : 'ended', 200 );
 			}
@@ -94,7 +114,7 @@ final class Authenticator {
 		}
 		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
 
-		// Links look like /?sectl_login=1#<token>. The fragment is never sent to the server, so the
+		// Links look like /?tempogrant_login=1#<token> (/?sectl_login=1#<token> before 1.1.0). The fragment is never sent to the server, so the
 		// token stays out of access logs, proxies and Referer headers. This token-free landing page
 		// reads it in the browser, removes it from the address bar and history, and POSTs it.
 		if ( ! $is_post && isset( $_GET[ self::OPEN ] ) && ! isset( $_GET[ self::PARAM ] ) ) {
@@ -105,8 +125,8 @@ final class Authenticator {
 			return;
 		}
 		// POST + nonce = confirmed sign-in. POST without nonce = link opened (token in the body).
-		// GET ?sectl_access=<token> is still accepted for links pasted in that older form.
-		$confirmed = $is_post && isset( $_POST['_sectl_nonce'] );
+		// GET ?tempogrant_access=<token> is still accepted for links pasted in that older form.
+		$confirmed = $is_post && isset( $_POST['_tempogrant_nonce'] );
 		$token     = $is_post && isset( $_POST[ self::PARAM ] ) ? wp_unslash( $_POST[ self::PARAM ] ) : wp_unslash( $_GET[ self::PARAM ] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by Token::is_well_formed().
 		// phpcs:enable
 
@@ -120,12 +140,12 @@ final class Authenticator {
 	 * @return void
 	 */
 	private function render_open_page() {
-		wp_register_script( 'sectl-access', SECTL_URL . 'assets/js/access.js', array(), SECTL_VERSION, true );
+		wp_register_script( 'tempogrant-access', TEMPOGRANT_URL . 'assets/js/access.js', array(), TEMPOGRANT_VERSION, true );
 		$this->render(
 			array(
 				'state'      => 'open',
 				'status'     => 200,
-				'title'      => __( 'Signing in', 'secure-temporary-login' ),
+				'title'      => __( 'Signing in', 'tempogrant-temporary-login' ),
 				'action_url' => home_url( '/' ),
 			)
 		);
@@ -173,9 +193,9 @@ final class Authenticator {
 		}
 
 		if ( $confirmed ) {
-			$nonce = isset( $_POST['_sectl_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_sectl_nonce'] ) ) : '';
-			if ( ! wp_verify_nonce( $nonce, 'sectl_confirm_' . $grant->id ) ) {
-				$this->render_confirmation( $grant, $token, __( 'Your confirmation expired. Please try again.', 'secure-temporary-login' ) );
+			$nonce = isset( $_POST['_tempogrant_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_tempogrant_nonce'] ) ) : '';
+			if ( ! wp_verify_nonce( $nonce, 'tempogrant_confirm_' . $grant->id ) ) {
+				$this->render_confirmation( $grant, $token, __( 'Your confirmation expired. Please try again.', 'tempogrant-temporary-login' ) );
 			}
 		}
 
@@ -243,7 +263,7 @@ final class Authenticator {
 		 * @param Grant $grant Grant.
 		 * @param bool  $first Whether this was the first sign-in.
 		 */
-		do_action( 'sectl_login', $grant, $first );
+		do_action( 'tempogrant_login', $grant, $first );
 
 		wp_safe_redirect( $this->service->redirect_url( $grant ) );
 		exit;
@@ -268,7 +288,7 @@ final class Authenticator {
 		 * @param Grant  $grant  Grant.
 		 * @param string $reason Reason key.
 		 */
-		do_action( 'sectl_login_blocked', $grant, $reason );
+		do_action( 'tempogrant_login_blocked', $grant, $reason );
 
 		$this->render_message( $reason, 403, $grant );
 	}
@@ -282,7 +302,7 @@ final class Authenticator {
 	 * @return void
 	 */
 	private function register_failure( $ip, $reason, $grant ) {
-		$key   = 'sectl_rl_' . md5( (string) $ip );
+		$key   = 'tempogrant_rl_' . md5( (string) $ip );
 		$state = get_transient( $key );
 		$state = is_array( $state ) ? $state : array(
 			'count' => 0,
@@ -319,7 +339,7 @@ final class Authenticator {
 	 * @return bool
 	 */
 	private function is_rate_limited( $ip ) {
-		$state = get_transient( 'sectl_rl_' . md5( (string) $ip ) );
+		$state = get_transient( 'tempogrant_rl_' . md5( (string) $ip ) );
 		return is_array( $state ) && $state['count'] >= $this->rate_limit();
 	}
 
@@ -334,7 +354,7 @@ final class Authenticator {
 		 *
 		 * @param int $limit Attempts. Default 10.
 		 */
-		return max( 1, (int) apply_filters( 'sectl_rate_limit_attempts', 10 ) );
+		return max( 1, (int) apply_filters( 'tempogrant_rate_limit_attempts', 10 ) );
 	}
 
 	/**
@@ -348,7 +368,7 @@ final class Authenticator {
 		 *
 		 * @param int $seconds Seconds. Default 15 minutes.
 		 */
-		return max( MINUTE_IN_SECONDS, (int) apply_filters( 'sectl_rate_limit_window', 15 * MINUTE_IN_SECONDS ) );
+		return max( MINUTE_IN_SECONDS, (int) apply_filters( 'tempogrant_rate_limit_window', 15 * MINUTE_IN_SECONDS ) );
 	}
 
 	/**
@@ -384,13 +404,13 @@ final class Authenticator {
 			array(
 				'state'      => 'confirm',
 				'status'     => 200,
-				'title'      => __( 'Confirm sign-in', 'secure-temporary-login' ),
+				'title'      => __( 'Confirm sign-in', 'tempogrant-temporary-login' ),
 				'grant'      => $grant,
 				'name'       => $grant->display_name(),
 				'role'       => $this->service->role_label( $grant ),
 				'expires'    => $this->expiry_phrase( $grant ),
 				'token'      => $token,
-				'nonce'      => wp_create_nonce( 'sectl_confirm_' . $grant->id ),
+				'nonce'      => wp_create_nonce( 'tempogrant_confirm_' . $grant->id ),
 				'current'    => $current->exists() ? $current->display_name : '',
 				'error'      => $error,
 				'action_url' => home_url( '/' ),
@@ -408,20 +428,20 @@ final class Authenticator {
 	 */
 	private function render_message( $reason, $status, $grant = null ) {
 		$messages = array(
-			'invalid'        => array( __( 'Link not valid', 'secure-temporary-login' ), __( 'This sign-in link is invalid or no longer exists. Ask the site administrator for a new link.', 'secure-temporary-login' ) ),
-			'revoked'        => array( __( 'Access revoked', 'secure-temporary-login' ), __( 'This temporary access has been revoked by the site administrator.', 'secure-temporary-login' ) ),
-			'expired'        => array( __( 'Access expired', 'secure-temporary-login' ), __( 'This temporary access has expired. Ask the site administrator to extend it.', 'secure-temporary-login' ) ),
-			'not_started'    => array( __( 'Not available yet', 'secure-temporary-login' ), __( 'This temporary access has not started yet.', 'secure-temporary-login' ) ),
-			'limit_reached'  => array( __( 'Link already used', 'secure-temporary-login' ), __( 'This link has reached its usage limit. Ask the site administrator for a new link.', 'secure-temporary-login' ) ),
-			'ip_not_allowed' => array( __( 'Access restricted', 'secure-temporary-login' ), __( 'This link cannot be used from your network location.', 'secure-temporary-login' ) ),
-			'rate_limited'   => array( __( 'Too many attempts', 'secure-temporary-login' ), __( 'Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again.', 'secure-temporary-login' ) ),
-			'ended'          => array( __( 'Session ended', 'secure-temporary-login' ), __( 'Your temporary access has ended. Thanks for your help!', 'secure-temporary-login' ) ),
+			'invalid'        => array( __( 'Link not valid', 'tempogrant-temporary-login' ), __( 'This sign-in link is invalid or no longer exists. Ask the site administrator for a new link.', 'tempogrant-temporary-login' ) ),
+			'revoked'        => array( __( 'Access revoked', 'tempogrant-temporary-login' ), __( 'This temporary access has been revoked by the site administrator.', 'tempogrant-temporary-login' ) ),
+			'expired'        => array( __( 'Access expired', 'tempogrant-temporary-login' ), __( 'This temporary access has expired. Ask the site administrator to extend it.', 'tempogrant-temporary-login' ) ),
+			'not_started'    => array( __( 'Not available yet', 'tempogrant-temporary-login' ), __( 'This temporary access has not started yet.', 'tempogrant-temporary-login' ) ),
+			'limit_reached'  => array( __( 'Link already used', 'tempogrant-temporary-login' ), __( 'This link has reached its usage limit. Ask the site administrator for a new link.', 'tempogrant-temporary-login' ) ),
+			'ip_not_allowed' => array( __( 'Access restricted', 'tempogrant-temporary-login' ), __( 'This link cannot be used from your network location.', 'tempogrant-temporary-login' ) ),
+			'rate_limited'   => array( __( 'Too many attempts', 'tempogrant-temporary-login' ), __( 'Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again.', 'tempogrant-temporary-login' ) ),
+			'ended'          => array( __( 'Session ended', 'tempogrant-temporary-login' ), __( 'Your temporary access has ended. Thanks for your help!', 'tempogrant-temporary-login' ) ),
 		);
 		$msg      = isset( $messages[ $reason ] ) ? $messages[ $reason ] : $messages['invalid'];
 		$detail   = '';
 		if ( $grant && 'not_started' === $reason ) {
 			/* translators: %s: date and time. */
-			$detail = sprintf( __( 'You can sign in from %s.', 'secure-temporary-login' ), Util::format_datetime( $grant->starts_at ) );
+			$detail = sprintf( __( 'You can sign in from %s.', 'tempogrant-temporary-login' ), Util::format_datetime( $grant->starts_at ) );
 		}
 		$this->render(
 			array(
@@ -443,14 +463,14 @@ final class Authenticator {
 	 */
 	private function expiry_phrase( Grant $grant ) {
 		if ( Grant::MODE_NEVER === $grant->expiry_mode ) {
-			return __( 'Access does not expire automatically.', 'secure-temporary-login' );
+			return __( 'Access does not expire automatically.', 'tempogrant-temporary-login' );
 		}
 		if ( Grant::MODE_FIRST_USE === $grant->expiry_mode && 0 === $grant->expires_at ) {
 			/* translators: %s: duration. */
-			return sprintf( __( 'Access lasts %s from this first sign-in.', 'secure-temporary-login' ), Util::format_duration( $grant->expiry_duration ) );
+			return sprintf( __( 'Access lasts %s from this first sign-in.', 'tempogrant-temporary-login' ), Util::format_duration( $grant->expiry_duration ) );
 		}
 		/* translators: 1: relative time, 2: date and time. */
-		return sprintf( __( 'Access expires %1$s (%2$s).', 'secure-temporary-login' ), Util::relative_time( $grant->expires_at ), Util::format_datetime( $grant->expires_at ) );
+		return sprintf( __( 'Access expires %1$s (%2$s).', 'tempogrant-temporary-login' ), Util::relative_time( $grant->expires_at ), Util::format_datetime( $grant->expires_at ) );
 	}
 
 	/**
@@ -461,8 +481,8 @@ final class Authenticator {
 	 */
 	private function render( array $view ) {
 		status_header( (int) $view['status'] );
-		wp_register_style( 'sectl-access', SECTL_URL . 'assets/css/access.css', array(), SECTL_VERSION );
-		include SECTL_DIR . 'templates/access-page.php';
+		wp_register_style( 'tempogrant-access', TEMPOGRANT_URL . 'assets/css/access.css', array(), TEMPOGRANT_VERSION );
+		include TEMPOGRANT_DIR . 'templates/access-page.php';
 		exit;
 	}
 }

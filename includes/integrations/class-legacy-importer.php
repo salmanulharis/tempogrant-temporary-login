@@ -6,16 +6,16 @@
  * every imported user receives a fresh token and the old token is deleted.
  * Administrators generate a new link for anyone who still needs access.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin\Integrations;
+namespace TempoGrant\TemporaryLogin\Integrations;
 
-use SecureTempLogin\Grant;
-use SecureTempLogin\Grant_Repository;
-use SecureTempLogin\Plugin;
-use SecureTempLogin\Token;
-use SecureTempLogin\Util;
+use TempoGrant\TemporaryLogin\Grant;
+use TempoGrant\TemporaryLogin\Grant_Repository;
+use TempoGrant\TemporaryLogin\Plugin;
+use TempoGrant\TemporaryLogin\Token;
+use TempoGrant\TemporaryLogin\Util;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -86,15 +86,15 @@ final class Legacy_Importer {
 	public function import( $actor_id ) {
 		$plugin = Plugin::instance();
 		if ( ! $plugin->service->can_manage( $actor_id ) ) {
-			return new WP_Error( 'sectl_forbidden', __( 'Sorry, you are not allowed to do that.', 'secure-temporary-login' ) );
+			return new WP_Error( 'tempogrant_forbidden', __( 'Sorry, you are not allowed to do that.', 'tempogrant-temporary-login' ) );
 		}
 		// Legacy accounts are network-wide users that may hold roles on several sites or be
 		// Super Admins. Taking control of them (and their links) is a network-level decision.
 		if ( ! self::actor_may_import( $actor_id ) ) {
-			return new WP_Error( 'sectl_forbidden', __( 'On a multisite network, only network administrators can import legacy temporary users.', 'secure-temporary-login' ) );
+			return new WP_Error( 'tempogrant_forbidden', __( 'On a multisite network, only network administrators can import legacy temporary users.', 'tempogrant-temporary-login' ) );
 		}
 		if ( self::legacy_active() ) {
-			return new WP_Error( 'sectl_legacy_active', __( 'Deactivate “Temporary Login Without Password” before importing, so both plugins do not manage the same users.', 'secure-temporary-login' ) );
+			return new WP_Error( 'tempogrant_legacy_active', __( 'Deactivate “Temporary Login Without Password” before importing, so both plugins do not manage the same users.', 'tempogrant-temporary-login' ) );
 		}
 
 		$backup = get_option( 'temporary_logins_data', array() );
@@ -190,7 +190,7 @@ final class Legacy_Importer {
 				'access_mode'     => Grant::ACCESS_RESTRICT,
 				'label'           => '' !== $label ? $label : $user->display_name,
 				'contact_email'   => (string) $user->user_email,
-				'notes'           => __( 'Imported from Temporary Login Without Password.', 'secure-temporary-login' ),
+				'notes'           => __( 'Imported from Temporary Login Without Password.', 'tempogrant-temporary-login' ),
 				'expires_at'      => $exp_at,
 				'expiry_mode'     => $mode,
 				'expiry_duration' => $dur,

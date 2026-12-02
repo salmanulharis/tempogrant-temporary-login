@@ -1,7 +1,7 @@
 {
-  "name": "secure-temporary-login-ui-tests",
+  "name": "tempogrant-temporary-login-ui-tests",
   "private": true,
-  "description": "Headless browser + axe accessibility tests for Secure Temporary Login.",
+  "description": "Headless browser + axe accessibility tests for TempoGrant.",
   "scripts": {
     "test": "node ui-test.js"
   },

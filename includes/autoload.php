@@ -2,12 +2,12 @@
 /**
  * Class autoloader.
  *
- * Maps `SecureTempLogin\Sub\Class_Name` to `includes/sub/class-class-name.php`.
+ * Maps `TempoGrant\TemporaryLogin\Sub\Class_Name` to `includes/sub/class-class-name.php`.
  *
- * @package SecureTempLogin
+ * @package TempoGrant
  */
 
-namespace SecureTempLogin;
+namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
