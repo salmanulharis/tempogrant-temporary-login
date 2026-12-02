@@ -3,11 +3,18 @@
 
 # Build artifacts (regenerate with: php build/build-zip.php)
 /build/*.zip
+/build/*.zip.sha256
 
 # Test dependencies and output
 /tests/ui/node_modules/
 /tests/ui/shots/
 /tests/mail/
+
+# Tools: dependencies, review output and local demo-site state (password, certificate)
+/tools/node_modules/
+/tools/out/
+/tools/screenshots/.env
+/tools/screenshots/.state/
 
 # OS / editor files
 .DS_Store

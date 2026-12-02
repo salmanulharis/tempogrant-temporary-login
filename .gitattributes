@@ -8,6 +8,9 @@
 /.gitignore export-ignore
 /.distignore export-ignore
 /.github export-ignore
+/.wordpress-org export-ignore
+/design export-ignore
+/tools export-ignore
 /build export-ignore
 /tests export-ignore
 /reference-plugin export-ignore

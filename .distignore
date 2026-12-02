@@ -5,6 +5,9 @@
 /.gitattributes
 /.distignore
 /.github
+/.wordpress-org
+/design
+/tools
 /.vscode
 /.idea
 /build
