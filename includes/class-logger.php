@@ -85,6 +85,7 @@ final class Logger {
 			'not_started'    => __( 'Access had not started yet', 'tempogrant-temporary-login' ),
 			'limit_reached'  => __( 'Usage limit reached', 'tempogrant-temporary-login' ),
 			'ip_not_allowed' => __( 'IP address not allowed', 'tempogrant-temporary-login' ),
+			'not_from_link'  => __( 'Signed in without the access link', 'tempogrant-temporary-login' ),
 			'rate_limited'   => __( 'Too many failed attempts from this IP', 'tempogrant-temporary-login' ),
 			'wrong_site'     => __( 'Link belongs to another site', 'tempogrant-temporary-login' ),
 		);
@@ -126,7 +127,7 @@ final class Logger {
 				'admin_email'        => __( 'Tried to change the administration e-mail address', 'tempogrant-temporary-login' ),
 				'new_admin_email'    => __( 'Tried to change the administration e-mail address', 'tempogrant-temporary-login' ),
 				Settings::OPTION     => __( 'Tried to change the TempoGrant settings', 'tempogrant-temporary-login' ),
-				'sectl_settings'     => __( 'Tried to change the TempoGrant settings', 'tempogrant-temporary-login' ), // Logged before 1.1.0.
+				'sectl_settings'     => __( 'Tried to change the TempoGrant settings', 'tempogrant-temporary-login' ), // Logged by Secure Temporary Login 1.0.x.
 				'registration'       => __( 'Tried to change the network registration settings', 'tempogrant-temporary-login' ),
 				'add_new_users'      => __( 'Tried to let site administrators add new users', 'tempogrant-temporary-login' ),
 				'site_admins'        => __( 'Tried to change the list of Super Admins', 'tempogrant-temporary-login' ),

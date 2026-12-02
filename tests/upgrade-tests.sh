@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Upgrade tests: Secure Temporary Login 1.0.x -> TempoGrant – Temporary Login.
 #
-# Usage: WP_PATH=/path/to/wordpress BASE_URL=https://site.test LEGACY_ZIP=secure-temporary-login-1.0.1.zip #        ZIP=build/tempogrant-temporary-login-1.1.0.zip [OC=1] bash tests/upgrade-tests.sh
+# Usage: WP_PATH=/path/to/wordpress BASE_URL=https://site.test ADMIN_USER=admin ADMIN_PASS=secret #        LEGACY_ZIP=secure-temporary-login-1.0.1.zip ZIP=build/tempogrant-temporary-login-1.0.0.zip [OC=1] #        bash tests/upgrade-tests.sh
 # Needs a FRESH single site with neither plugin installed (it installs, uninstalls and reinstalls both).
 # OC=1 additionally expects an object-cache.php drop-in to be present (persistent cache run).
 # Requires: wp-cli, curl. Local/staging sites only.
 set -u
-: "${WP_PATH:?set WP_PATH}" "${BASE_URL:?set BASE_URL}" "${LEGACY_ZIP:?set LEGACY_ZIP}" "${ZIP:?set ZIP}"
+: "${WP_PATH:?set WP_PATH}" "${BASE_URL:?set BASE_URL}" "${ADMIN_USER:?set ADMIN_USER}" "${ADMIN_PASS:?set ADMIN_PASS}" "${LEGACY_ZIP:?set LEGACY_ZIP}" "${ZIP:?set ZIP}"
 DIR="$WP_PATH"; B="${BASE_URL%/}"; LEGZIP="$LEGACY_ZIP"; NEWZIP="$ZIP"; LEG="$(basename "$LEGACY_ZIP" .zip | sed 's/.*-//')"
 T="$(mktemp -d)"
 pass=0; fail=0
@@ -17,6 +17,10 @@ EV() { local code="$1"; shift; printf '<?php %s' "$code" > "$T/ev.php"; W eval-f
 signin() { curl -sk -c "$1" -o /dev/null -w "%{http_code}" --data-urlencode "$3=${2##*#}" "$B/"; } # jar url param
 admin_ok() { curl -sk -b "$1" -o "$T/page" -w "%{http_code}" "$B/wp-admin/$2"; }
 eq() { [ "$1" = "$2" ] && echo 1 || echo 0; }
+login() { curl -sk -c "$1" -b "wordpress_test_cookie=WP%20Cookie%20check" -o /dev/null --data-urlencode "log=$2" --data-urlencode "pwd=$3" -d "testcookie=1" "$B/wp-login.php"; }
+nonce_on_plugins() { curl -sk -b "$1" "$B/wp-admin/plugins.php" | grep -o 'name="_wpnonce" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+approve() { curl -sk -b "$1" -o /dev/null -w "%{http_code} %{redirect_url}" -e "$B/wp-admin/plugins.php" --data "action=tempogrant_upgrade&_wpnonce=$2&_wp_http_referer=%2Fwp-admin%2Fplugins.php" "$B/wp-admin/admin-post.php" | tr -d ''; }
+set_record_running() { EV '$r = get_site_option("tempogrant_migration", array()); $r["status"] = "running"; update_site_option("tempogrant_migration", $r);'; }
 snap() { Q "SELECT id,blog_id,user_id,network,token_hash,token_enc,status,role,access_mode,label,starts_at,expires_at,expiry_mode,expiry_duration,max_uses,use_count,allowed_ips,require_confirm,first_used_at,ended_at FROM ${P}$1_grants ORDER BY id" | md5sum | cut -c1-32; }
 roles() { EV 'foreach (get_users(["meta_key"=>$args[0],"orderby"=>"ID"]) as $u) echo $u->ID, "=", implode("+", $u->roles), ";";' "$1"; }
 
@@ -52,6 +56,17 @@ echo "   grants=$(Q "SELECT COUNT(*) FROM ${P}sectl_grants") log=$LOGS roles=$RO
 echo "== Install and activate TempoGrant while $LEG is still active"
 W plugin install "$NEWZIP" >/dev/null
 W plugin activate tempogrant-temporary-login
+t "activation alone moves nothing (awaiting approval)" "$(eq "$(W tempogrant migration status | grep -o 'State: [a-z]*')/$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)/$(Q "SHOW TABLES LIKE '${P}tempogrant%'" | wc -l)/$(snap sectl)" "State: awaiting/2/0/$BEFORE")"
+t "old plugin keeps enforcing meanwhile (session ok, users.php denied)" "$(eq "$(admin_ok "$T/jar_a" "")/$(admin_ok "$T/jar_a" users.php)" "200/403")"
+login "$T/adm" "$ADMIN_USER" "$ADMIN_PASS"
+PL=$(curl -sk -b "$T/adm" "$B/wp-admin/plugins.php")
+t "Plugins screen shows the upgrade notice with an Upgrade now button" "$(echo "$PL" | grep -q 'Upgrade now' && echo "$PL" | grep -q 'is-dismissible' && echo 1 || echo 0)"
+t "no upgrade notice outside the Plugins screen" "$(eq "$(curl -sk -b "$T/adm" "$B/wp-admin/index.php" | grep -c 'Upgrade now')" 0)"
+NONCE=$(nonce_on_plugins "$T/adm")
+c=$(approve "$T/adm" "bad$NONCE"); t "approval refused without a valid nonce (HTTP ${c%% *})" "$(eq "$(Q "SHOW TABLES LIKE '${P}tempogrant%'" | wc -l)" 0)"
+c=$(approve "$T/jar_a" "$NONCE"); t "approval refused for a temporary user (HTTP ${c%% *})" "$( [ "${c%% *}" = 403 ] && [ "$(Q "SHOW TABLES LIKE '${P}tempogrant%'" | wc -l)" = 0 ] && echo 1 || echo 0)"
+c=$(approve "$T/adm" "$NONCE"); t "administrator approves with Upgrade now" "$(echo "$c" | grep -q '^302 .*plugins.php?tempogrant_upgrade=ready' && echo 1 || echo 0)" "$c"
+t "Plugins screen confirms the upgrade" "$(curl -sk -b "$T/adm" "$B/wp-admin/plugins.php?tempogrant_upgrade=ready" | grep -q 'Upgrade complete' && echo 1 || echo 0)"
 t "legacy tables gone" "$(eq "$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)" 0)"
 t "grant rows identical after rename" "$(eq "$(snap tempogrant)" "$BEFORE")"
 t "log rows kept" "$(eq "$(Q "SELECT COUNT(*) FROM ${P}tempogrant_log")" "$LOGS")"
@@ -78,7 +93,7 @@ done
 t "E/F still expired/revoked, users without role" "$(eq "$(Q "SELECT GROUP_CONCAT(status ORDER BY id) FROM ${P}tempogrant_grants WHERE id IN ($ID_E,$ID_F)")/$(EV 'foreach([$args[0],$args[1]] as $i){$g=TempoGrant\TemporaryLogin\Plugin::instance()->repo->get($i,true); echo count(get_userdata($g->user_id)->roles);}' "$ID_E" "$ID_F")" "expired,revoked/00")"
 t "stored (encrypted) link still decrypts" "$(eq "$(W eval '$g=TempoGrant\TemporaryLogin\Plugin::instance()->repo->query(["search"=>"Golf","per_page"=>1])["items"][0]; echo TempoGrant\TemporaryLogin\Token::decrypt($g->token_enc);')" "${URL_G##*#}")"
 t "new links use the new parameter" "$(W tempogrant create --porcelain --name=New --expires=1h | grep -c '/?tempogrant_login=1#')"
-t "admin notice offers to deactivate the old plugin" "$(W eval 'wp_set_current_user(1); set_current_screen("dashboard"); TempoGrant\TemporaryLogin\Migration::notices();' | grep -c 'Deactivate Secure Temporary Login')"
+t "admin notice offers to deactivate the old plugin" "$(W eval 'wp_set_current_user(1); set_current_screen("plugins"); TempoGrant\TemporaryLogin\Migration::notices();' | grep -q 'Deactivate Secure Temporary Login' && echo 1 || echo 0)"
 t "deprecated sectl_ filter still applied" "$(W eval 'add_filter("sectl_login_url", function($u){return $u."&x=1";}); echo TempoGrant\TemporaryLogin\Token::login_url("abc");' | grep -c '&x=1')"
 t "old admin page slug redirects" "$(curl -sk -b "$T/jar_b" -o /dev/null -w '%{redirect_url}' "$B/wp-admin/users.php?page=secure-temporary-login&tab=activity" | grep -c 'page=tempogrant-temporary-login&tab=activity')"
 t "wp sectl alias still works" "$(W sectl list --format=ids | wc -w | tr -d ' ' | grep -c '^[1-9]')"
@@ -106,19 +121,22 @@ t "session works under the old plugin again" "$(eq "$(admin_ok "$T/jar_a" "")" 2
 W sectl revoke "$ID_B" >/dev/null
 t "B revoked under the old plugin" "$(eq "$(admin_ok "$T/jar_b" "")" 302)"
 W plugin activate tempogrant-temporary-login >/dev/null
-t "activating again repeats the upgrade" "$(eq "$(W tempogrant migration status | grep -c 'State: ready')/$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)" "1/0")"
+t "activating again waits for approval" "$(eq "$(W tempogrant migration status | grep -o 'State: [a-z]*')/$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)" "State: awaiting/2")"
+W tempogrant migration run >/dev/null
+t "approving again (WP-CLI) repeats the upgrade" "$(eq "$(W tempogrant migration status | grep -o 'State: [a-z]*')/$(Q "SHOW TABLES LIKE '${P}sectl%'" | wc -l)" "State: ready/0")"
 t "B stays revoked (revoked access never restored)" "$(eq "$(Q "SELECT status FROM ${P}tempogrant_grants WHERE id=$ID_B")/$(EV '$g=TempoGrant\TemporaryLogin\Plugin::instance()->repo->get($args[0],true); echo count(get_userdata($g->user_id)->roles);' "$ID_B")" "revoked/0")"
 t "A session still works after second upgrade" "$(eq "$(admin_ok "$T/jar_a" "")" 200)"
 
-echo "== Interrupted upgrade (tables moved, rest not yet)"
+echo "== Interrupted upgrade (approved, tables moved, rest not yet)"
 W tempogrant migration rollback --yes >/dev/null
 Q "RENAME TABLE ${P}sectl_grants TO ${P}tempogrant_grants, ${P}sectl_log TO ${P}tempogrant_log" >/dev/null
+set_record_running >/dev/null
 W plugin activate tempogrant-temporary-login >/dev/null
 t "resumed upgrade completed" "$(eq "$(Q "SELECT COUNT(*) FROM ${P}usermeta WHERE meta_key='_sectl_grant_id'")/$(Q "SELECT COUNT(*) FROM ${P}options WHERE option_name IN ('sectl_settings','sectl_db_version')")/$(W eval 'echo get_site_option("tempogrant_migration")["status"];')" "0/0/complete")"
 
-echo "== Concurrent requests during the upgrade"
+echo "== Concurrent requests resuming an approved upgrade"
 W tempogrant migration rollback --yes >/dev/null
-W option delete tempogrant_migration_rolled_back >/dev/null
+set_record_running >/dev/null
 W option update active_plugins '["secure-temporary-login/secure-temporary-login.php","tempogrant-temporary-login/tempogrant-temporary-login.php"]' --format=json >/dev/null
 for i in 1 2 3 4; do ( curl -sk -b "$T/jar_a" -o /dev/null -w "%{http_code}\n" "$B/wp-admin/" > "$T/par$i" ) & done; wait
 t "parallel requests all served (no fatal)" "$(eq "$(cat "$T"/par* | tr -d '\r' | sort -u)" 200)"

@@ -331,6 +331,22 @@ t( 'blocked change: plugin deactivation described', 'Tried to deactivate TempoGr
 t( 'blocked change: raw options screen described', false !== strpos( Logger::blocked_label( 'screen:options.php' ), 'options.php' ) && 0 !== strpos( Logger::blocked_label( 'screen:options.php' ), 'screen:' ) );
 t( 'blocked change: unknown protected option still readable', 'Tried to change the protected setting “my_option”' === Logger::blocked_label( 'option:my_option' ) );
 
+// Release audit: restricted mode, privacy tools and link regeneration.
+t( 'restricted: switching to another installed theme denied', ! user_can( $ru, 'switch_themes' ) && user_can( $fu, 'switch_themes' ) );
+t( 'restricted: privacy export/erase of other people denied', ! user_can( $ru, 'export_others_personal_data' ) && ! user_can( $ru, 'erase_others_personal_data' ) );
+wp_set_current_user( $fu );
+$priv = new TempoGrant\TemporaryLogin\Privacy( $p->repo );
+$er   = $priv->erase( 'nobody@example.test' );
+$ex   = $priv->export( 'nobody@example.test' );
+t( 'privacy eraser/exporter do nothing for a temporary user (even full access)', false === $er['items_removed'] && true === $er['items_retained'] && array() === $ex['data'] );
+wp_set_current_user( $admin_id );
+$rg      = $svc->create( array( 'label' => 'QA regen', 'role' => 'editor', 'expiry_type' => 'preset', 'expiry_preset' => '1d' ), $admin_id );
+$made[]  = $rg['grant'];
+$before  = get_userdata( $rg['grant']->user_id )->user_pass;
+$svc->regenerate( $rg['grant'], $admin_id );
+clean_user_cache( $rg['grant']->user_id );
+t( 'new link also rotates the account password', get_userdata( $rg['grant']->user_id )->user_pass !== $before );
+
 // Cleanup.
 foreach ( $made as $g ) {
 	if ( $g instanceof Grant && $p->repo->get( $g->id, true ) ) {

@@ -81,7 +81,7 @@ final class Admin {
 	}
 
 	/**
-	 * Bookmarks and e-mails from before 1.1.0 point at the page's old slug.
+	 * Bookmarks and e-mails from Secure Temporary Login 1.0.x point at the page's old slug.
 	 *
 	 * @return void
 	 */

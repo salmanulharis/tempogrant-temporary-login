@@ -9,6 +9,7 @@ namespace TempoGrant\TemporaryLogin\CLI;
 
 use TempoGrant\TemporaryLogin\Grant;
 use TempoGrant\TemporaryLogin\Integrations\Legacy_Importer;
+use TempoGrant\TemporaryLogin\Installer;
 use TempoGrant\TemporaryLogin\Migration;
 use TempoGrant\TemporaryLogin\Plugin;
 use TempoGrant\TemporaryLogin\Util;
@@ -356,7 +357,7 @@ final class Command {
 	 * ## OPTIONS
 	 *
 	 * <action>
-	 * : status: show the upgrade state. run: complete a pending upgrade now (normally automatic).
+	 * : status: show the upgrade state. run: approve and perform the upgrade (same as the "Upgrade now" button).
 	 * rollback: move the data back for Secure Temporary Login 1.0.x and deactivate TempoGrant.
 	 * ---
 	 * options:
@@ -388,13 +389,14 @@ final class Command {
 			WP_CLI::success( 'Rolled back. TempoGrant is deactivated. Activate Secure Temporary Login 1.0.x now (it may already be active) so expiry stays enforced.' );
 			return;
 		}
-		if ( 'run' === $action ) {
-			delete_site_option( Migration::ROLLED_BACK_OPTION );
-			if ( is_multisite() && Migration::coverage_problem() ) {
-				WP_CLI::error( 'Network-activate TempoGrant first (or activate it on every site where Secure Temporary Login is active).' );
-			}
+		if ( 'run' === $action && is_multisite() && Migration::coverage_problem() ) {
+			WP_CLI::error( 'Network-activate TempoGrant first (or activate it on every site where Secure Temporary Login is active).' );
 		}
-		$state  = 'run' === $action ? Migration::refresh() : Migration::state();
+		$was_ready = Migration::is_ready();
+		$state     = 'run' === $action ? Migration::refresh( true ) : Migration::state();
+		if ( 'run' === $action && 'ready' === $state && ! $was_ready ) {
+			Installer::take_over();
+		}
 		$record = get_site_option( Migration::STATE_OPTION, array() );
 		WP_CLI::line( 'State: ' . $state );
 		WP_CLI::line( 'Secure Temporary Login data present: ' . ( Migration::legacy_data_present() ? 'yes' : 'no' ) );

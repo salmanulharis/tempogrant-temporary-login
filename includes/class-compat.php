@@ -2,7 +2,7 @@
 /**
  * Backward compatibility for code written against Secure Temporary Login 1.0.x.
  *
- * Every action and filter was renamed from `sectl_*` to `tempogrant_*` in 1.1.0. Callbacks that
+ * Every action and filter was renamed from `sectl_*` to `tempogrant_*` in TempoGrant 1.0.0. Callbacks that
  * are still attached to an old name keep running (after the new hook's own priority-10
  * callbacks) and trigger WordPress's standard deprecation notice when WP_DEBUG is on.
  *
@@ -48,7 +48,7 @@ final class Compat {
 					if ( ! has_filter( $legacy ) ) {
 						return $args[0];
 					}
-					return apply_filters_deprecated( $legacy, $args, '1.1.0', $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Deprecated name kept for compatibility.
+					return apply_filters_deprecated( $legacy, $args, '1.0.0', $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Deprecated name kept for compatibility.
 				},
 				10,
 				10
@@ -61,7 +61,7 @@ final class Compat {
 				$hook,
 				static function ( ...$args ) use ( $hook, $legacy ) {
 					if ( has_action( $legacy ) ) {
-						do_action_deprecated( $legacy, $args, '1.1.0', $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Deprecated name kept for compatibility.
+						do_action_deprecated( $legacy, $args, '1.0.0', $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Deprecated name kept for compatibility.
 					}
 				},
 				10,

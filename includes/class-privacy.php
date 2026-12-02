@@ -104,6 +104,12 @@ final class Privacy {
 	 */
 	public function export( $email ) {
 		global $wpdb;
+		if ( Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
+			return array(
+				'data' => array(),
+				'done' => true,
+			);
+		}
 		$items = array();
 		foreach ( $this->grants_for( $email ) as $row ) {
 			$items[] = array(
@@ -178,6 +184,14 @@ final class Privacy {
 	 */
 	public function erase( $email ) {
 		global $wpdb;
+		if ( Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
+			return array(
+				'items_removed'  => false,
+				'items_retained' => true,
+				'messages'       => array( __( 'Temporary access data cannot be erased by a temporary user.', 'tempogrant-temporary-login' ) ),
+				'done'           => true,
+			);
+		}
 		$removed = false;
 		foreach ( $this->grants_for( $email ) as $row ) {
 			$wpdb->update(

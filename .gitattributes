@@ -13,6 +13,7 @@
 /tools export-ignore
 /build export-ignore
 /tests export-ignore
+/docs export-ignore
 /reference-plugin export-ignore
 /README.md export-ignore
 /TESTING.md export-ignore

@@ -163,7 +163,7 @@ final class Grant_Service {
 		 *
 		 * @param bool    $allowed Allowed.
 		 * @param string  $role    Role slug.
-		 * @param WP_User $actor   Actor.
+		 * @param \WP_User $actor   Actor.
 		 */
 		return (bool) apply_filters( 'tempogrant_can_assign_role', $allowed, $role, $actor );
 	}
@@ -422,6 +422,7 @@ final class Grant_Service {
 				'use_count'  => 0,
 			)
 		);
+		wp_set_password( wp_generate_password( 64, true, true ), $grant->user_id ); // Invalidates any credential besides the new link.
 		$this->accounts->end_sessions( $grant->user_id );
 		$updated = $this->repo->get( $grant->id, true );
 		$this->logger->grant_event( 'regenerated', $updated, array(), $actor_id );

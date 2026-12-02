@@ -1,22 +1,22 @@
-# Copyright (C) 2026 TempoGrant Contributors
+# Copyright (C) 2026 techbysh
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: TempoGrant – Temporary Login 1.1.0\n"
+"Project-Id-Version: TempoGrant – Temporary Login 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tempogrant-temporary-login\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T12:36:43+00:00\n"
+"POT-Creation-Date: 2026-12-02T14:02:42+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: tempogrant-temporary-login\n"
 
 #. Plugin Name of the plugin
 #: tempogrant-temporary-login.php
-#: includes/class-migration.php:471
+#: includes/class-migration.php:507
 msgid "TempoGrant – Temporary Login"
 msgstr ""
 
@@ -27,7 +27,12 @@ msgstr ""
 
 #. Author of the plugin
 #: tempogrant-temporary-login.php
-msgid "TempoGrant Contributors"
+msgid "techbysh"
+msgstr ""
+
+#. Author URI of the plugin
+#: tempogrant-temporary-login.php
+msgid "https://profiles.wordpress.org/techbysh/"
 msgstr ""
 
 #. translators: %s: expiry description.
@@ -45,7 +50,7 @@ msgstr ""
 #: includes/admin/class-admin.php:300
 #: includes/class-privacy.php:68
 #: includes/class-privacy.php:82
-#: includes/class-privacy.php:111
+#: includes/class-privacy.php:117
 msgid "Temporary access"
 msgstr ""
 
@@ -146,7 +151,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/admin/class-admin.php:382
-#: includes/class-grant-service.php:1068
+#: includes/class-grant-service.php:1069
+#: includes/class-migration.php:167
 #: includes/integrations/class-legacy-importer.php:89
 #: includes/rest/class-grants-controller.php:146
 msgid "Sorry, you are not allowed to do that."
@@ -233,12 +239,12 @@ msgid "Expires"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:132
-#: includes/class-privacy.php:131
+#: includes/class-privacy.php:137
 msgid "Last sign-in"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:133
-#: includes/class-privacy.php:127
+#: includes/class-privacy.php:133
 msgid "Created"
 msgstr ""
 
@@ -411,7 +417,7 @@ msgid "Starts %s"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:391
-#: includes/class-grant-service.php:593
+#: includes/class-grant-service.php:594
 msgid "Never expires"
 msgstr ""
 
@@ -458,7 +464,7 @@ msgid "Time"
 msgstr ""
 
 #: includes/admin/class-log-list-table.php:109
-#: includes/class-privacy.php:148
+#: includes/class-privacy.php:154
 msgid "Event"
 msgstr ""
 
@@ -476,7 +482,7 @@ msgid "Performed by"
 msgstr ""
 
 #: includes/admin/class-log-list-table.php:113
-#: includes/class-privacy.php:156
+#: includes/class-privacy.php:162
 msgid "IP address"
 msgstr ""
 
@@ -827,101 +833,101 @@ msgstr ""
 msgid "Saved WooCommerce settings (%s)"
 msgstr ""
 
-#: includes/class-authenticator.php:148
+#: includes/class-authenticator.php:182
 msgid "Signing in"
 msgstr ""
 
-#: includes/class-authenticator.php:198
+#: includes/class-authenticator.php:232
 msgid "Your confirmation expired. Please try again."
 msgstr ""
 
-#: includes/class-authenticator.php:407
+#: includes/class-authenticator.php:454
 msgid "Confirm sign-in"
 msgstr ""
 
-#: includes/class-authenticator.php:431
+#: includes/class-authenticator.php:478
 msgid "Link not valid"
 msgstr ""
 
-#: includes/class-authenticator.php:431
+#: includes/class-authenticator.php:478
 msgid "This sign-in link is invalid or no longer exists. Ask the site administrator for a new link."
 msgstr ""
 
-#: includes/class-authenticator.php:432
+#: includes/class-authenticator.php:479
 #: includes/class-logger.php:57
 msgid "Access revoked"
 msgstr ""
 
-#: includes/class-authenticator.php:432
+#: includes/class-authenticator.php:479
 msgid "This temporary access has been revoked by the site administrator."
 msgstr ""
 
-#: includes/class-authenticator.php:433
+#: includes/class-authenticator.php:480
 #: includes/class-logger.php:59
 msgid "Access expired"
 msgstr ""
 
-#: includes/class-authenticator.php:433
+#: includes/class-authenticator.php:480
 msgid "This temporary access has expired. Ask the site administrator to extend it."
 msgstr ""
 
-#: includes/class-authenticator.php:434
+#: includes/class-authenticator.php:481
 msgid "Not available yet"
 msgstr ""
 
-#: includes/class-authenticator.php:434
+#: includes/class-authenticator.php:481
 msgid "This temporary access has not started yet."
 msgstr ""
 
-#: includes/class-authenticator.php:435
+#: includes/class-authenticator.php:482
 msgid "Link already used"
 msgstr ""
 
-#: includes/class-authenticator.php:435
+#: includes/class-authenticator.php:482
 msgid "This link has reached its usage limit. Ask the site administrator for a new link."
 msgstr ""
 
-#: includes/class-authenticator.php:436
+#: includes/class-authenticator.php:483
 msgid "Access restricted"
 msgstr ""
 
-#: includes/class-authenticator.php:436
+#: includes/class-authenticator.php:483
 msgid "This link cannot be used from your network location."
 msgstr ""
 
-#: includes/class-authenticator.php:437
+#: includes/class-authenticator.php:484
 msgid "Too many attempts"
 msgstr ""
 
-#: includes/class-authenticator.php:437
+#: includes/class-authenticator.php:484
 msgid "Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again."
 msgstr ""
 
-#: includes/class-authenticator.php:438
+#: includes/class-authenticator.php:485
 #: includes/class-logger.php:68
 msgid "Session ended"
 msgstr ""
 
-#: includes/class-authenticator.php:438
+#: includes/class-authenticator.php:485
 msgid "Your temporary access has ended. Thanks for your help!"
 msgstr ""
 
 #. translators: %s: date and time.
-#: includes/class-authenticator.php:444
+#: includes/class-authenticator.php:491
 msgid "You can sign in from %s."
 msgstr ""
 
-#: includes/class-authenticator.php:466
+#: includes/class-authenticator.php:513
 msgid "Access does not expire automatically."
 msgstr ""
 
 #. translators: %s: duration.
-#: includes/class-authenticator.php:470
+#: includes/class-authenticator.php:517
 msgid "Access lasts %s from this first sign-in."
 msgstr ""
 
 #. translators: 1: relative time, 2: date and time.
-#: includes/class-authenticator.php:473
+#: includes/class-authenticator.php:520
 msgid "Access expires %1$s (%2$s)."
 msgstr ""
 
@@ -937,142 +943,142 @@ msgstr ""
 msgid "This access has already expired. Choose a new expiry to reactivate it."
 msgstr ""
 
-#: includes/class-grant-service.php:448
-#: includes/class-grant-service.php:473
+#: includes/class-grant-service.php:449
+#: includes/class-grant-service.php:474
 msgid "This link is not stored. Generate a new link to share access again."
 msgstr ""
 
-#: includes/class-grant-service.php:467
+#: includes/class-grant-service.php:468
 msgid "Add an e-mail address to this access first."
 msgstr ""
 
-#: includes/class-grant-service.php:476
+#: includes/class-grant-service.php:477
 msgid "The e-mail could not be sent. Check your site’s e-mail configuration."
 msgstr ""
 
 #. translators: %s: duration, e.g. "3 days".
-#: includes/class-grant-service.php:597
+#: includes/class-grant-service.php:598
 msgid "%s after first sign-in"
 msgstr ""
 
-#: includes/class-grant-service.php:610
+#: includes/class-grant-service.php:611
 msgid "Super Admin"
 msgstr ""
 
-#: includes/class-grant-service.php:741
+#: includes/class-grant-service.php:742
 msgid "Enter a valid e-mail address, or leave it empty."
 msgstr ""
 
-#: includes/class-grant-service.php:750
+#: includes/class-grant-service.php:751
 msgid "Only network administrators can grant Super Admin access."
 msgstr ""
 
-#: includes/class-grant-service.php:756
+#: includes/class-grant-service.php:757
 msgid "Super Admin access requires the plugin to be network activated."
 msgstr ""
 
-#: includes/class-grant-service.php:768
+#: includes/class-grant-service.php:769
 msgid "You are not allowed to assign this role."
 msgstr ""
 
-#: includes/class-grant-service.php:776
+#: includes/class-grant-service.php:777
 msgid "Only administrators can grant full access."
 msgstr ""
 
-#: includes/class-grant-service.php:786
+#: includes/class-grant-service.php:787
 msgid "Enter a valid start date and time."
 msgstr ""
 
 #. translators: %s: comma separated list of invalid entries.
-#: includes/class-grant-service.php:808
+#: includes/class-grant-service.php:809
 msgid "These entries are not valid IP addresses or ranges: %s"
 msgstr ""
 
-#: includes/class-grant-service.php:824
+#: includes/class-grant-service.php:825
 msgid "That language is not installed on this site."
 msgstr ""
 
-#: includes/class-grant-service.php:858
+#: includes/class-grant-service.php:859
 msgid "Access must start before it expires."
 msgstr ""
 
-#: includes/class-grant-service.php:869
-#: includes/class-grant-service.php:979
+#: includes/class-grant-service.php:870
+#: includes/class-grant-service.php:980
 msgid "\"Never expires\" is disabled in the settings."
 msgstr ""
 
-#: includes/class-grant-service.php:881
+#: includes/class-grant-service.php:882
 msgid "Choose an expiry date and time in the future."
 msgstr ""
 
-#: includes/class-grant-service.php:884
+#: includes/class-grant-service.php:885
 msgid "The expiry must be after the start time."
 msgstr ""
 
-#: includes/class-grant-service.php:898
+#: includes/class-grant-service.php:899
 #: includes/rest/class-grants-controller.php:342
 msgid "Enter a whole number greater than zero."
 msgstr ""
 
-#: includes/class-grant-service.php:904
+#: includes/class-grant-service.php:905
 msgid "Choose when access should expire."
 msgstr ""
 
-#: includes/class-grant-service.php:948
+#: includes/class-grant-service.php:949
 msgid "Choose a page."
 msgstr ""
 
-#: includes/class-grant-service.php:954
-#: includes/class-grant-service.php:960
+#: includes/class-grant-service.php:955
+#: includes/class-grant-service.php:961
 msgid "Enter an address on this site."
 msgstr ""
 
-#: includes/class-grant-service.php:990
+#: includes/class-grant-service.php:991
 msgid "Choose a date and time in the future."
 msgstr ""
 
-#: includes/class-grant-service.php:1000
+#: includes/class-grant-service.php:1001
 msgid "Choose how long to extend access."
 msgstr ""
 
-#: includes/class-grant-service.php:1006
+#: includes/class-grant-service.php:1007
 msgid "This access never expires."
 msgstr ""
 
-#: includes/class-guard.php:244
+#: includes/class-guard.php:259
 msgid "Membership (anyone can register), New User Default Role and Administration Email Address"
 msgstr ""
 
-#: includes/class-guard.php:245
+#: includes/class-guard.php:260
 msgid "Registration settings and the Network Admin Email"
 msgstr ""
 
 #. translators: %s: list of settings.
-#: includes/class-guard.php:249
+#: includes/class-guard.php:264
 msgid "You are using temporary access. These settings stay unchanged even if you save them: %s."
 msgstr ""
 
-#: includes/class-guard.php:337
+#: includes/class-guard.php:352
 msgid "Temporary users cannot access this screen."
 msgstr ""
 
-#: includes/class-guard.php:592
+#: includes/class-guard.php:662
 msgid "This account can only sign in with its temporary access link."
 msgstr ""
 
-#: includes/class-guard.php:662
+#: includes/class-guard.php:732
 msgid "Temporary accounts cannot have an e-mail address or password. Manage this person under Users → Temporary Access."
 msgstr ""
 
-#: includes/class-guard.php:674
+#: includes/class-guard.php:744
 msgid "Temporary users cannot delete this plugin."
 msgstr ""
 
-#: includes/class-guard.php:688
+#: includes/class-guard.php:758
 msgid "Temporary users cannot deactivate this plugin."
 msgstr ""
 
-#: includes/class-guard.php:720
+#: includes/class-guard.php:790
 msgid "Temporary users cannot edit this plugin."
 msgstr ""
 
@@ -1153,95 +1159,112 @@ msgid "IP address not allowed"
 msgstr ""
 
 #: includes/class-logger.php:88
-msgid "Too many failed attempts from this IP"
+msgid "Signed in without the access link"
 msgstr ""
 
 #: includes/class-logger.php:89
+msgid "Too many failed attempts from this IP"
+msgstr ""
+
+#: includes/class-logger.php:90
 msgid "Link belongs to another site"
 msgstr ""
 
-#: includes/class-logger.php:109
+#: includes/class-logger.php:110
 msgid "Tried to deactivate TempoGrant"
 msgstr ""
 
-#: includes/class-logger.php:114
+#: includes/class-logger.php:115
 msgid "Tried to open the screen that edits every site option (options.php)"
 msgstr ""
 
-#: includes/class-logger.php:115
+#: includes/class-logger.php:116
 msgid "Tried to manage the users of a network site"
 msgstr ""
 
-#: includes/class-logger.php:116
+#: includes/class-logger.php:117
 msgid "Tried to add a new site to the network"
 msgstr ""
 
 #. translators: %s: admin screen file name.
-#: includes/class-logger.php:119
+#: includes/class-logger.php:120
 msgid "Tried to open a restricted screen (%s)"
 msgstr ""
 
-#: includes/class-logger.php:124
+#: includes/class-logger.php:125
 msgid "Tried to let anyone register"
 msgstr ""
 
-#: includes/class-logger.php:125
+#: includes/class-logger.php:126
 msgid "Tried to change the default role for new users"
 msgstr ""
 
-#: includes/class-logger.php:126
 #: includes/class-logger.php:127
+#: includes/class-logger.php:128
 msgid "Tried to change the administration e-mail address"
 msgstr ""
 
-#: includes/class-logger.php:128
 #: includes/class-logger.php:129
+#: includes/class-logger.php:130
 msgid "Tried to change the TempoGrant settings"
 msgstr ""
 
-#: includes/class-logger.php:130
+#: includes/class-logger.php:131
 msgid "Tried to change the network registration settings"
 msgstr ""
 
-#: includes/class-logger.php:131
+#: includes/class-logger.php:132
 msgid "Tried to let site administrators add new users"
 msgstr ""
 
-#: includes/class-logger.php:132
+#: includes/class-logger.php:133
 msgid "Tried to change the list of Super Admins"
 msgstr ""
 
-#: includes/class-logger.php:138
+#: includes/class-logger.php:139
 msgid "Tried to change the user role definitions"
 msgstr ""
 
 #. translators: %s: option name.
-#: includes/class-logger.php:141
+#: includes/class-logger.php:142
 msgid "Tried to change the protected setting “%s”"
 msgstr ""
 
+#. translators: %s: TempoGrant – Temporary Login.
+#: includes/class-migration.php:513
+msgid "Upgrade complete. %s now manages your temporary access. Links already sent and current sessions keep working."
+msgstr ""
+
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
-#: includes/class-migration.php:476
-msgid "%1$s is ready to take over from %2$s, its previous name. Network-activate %1$s, or activate it on every site where %2$s is active, to move your temporary access, settings and activity log. Until then, %2$s keeps working as before."
+#: includes/class-migration.php:521
+msgid "%1$s found temporary access created by %2$s, its previous name. Until you upgrade, %1$s stays inactive and %2$s keeps working. Upgrading moves the temporary users, links, settings and activity log to %1$s; links already sent and current sessions keep working, and revoked or expired access stays ended. Back up your database first."
+msgstr ""
+
+#: includes/class-migration.php:529
+msgid "Upgrade now"
+msgstr ""
+
+#: includes/class-migration.php:531
+msgid "A network administrator can approve the upgrade."
+msgstr ""
+
+#. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
+#: includes/class-migration.php:539
+msgid "%1$s can take over from %2$s, its previous name, once it is network-activated or active on every site where %2$s is active. Until then, %2$s keeps working as before."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login, 3: command.
-#: includes/class-migration.php:486
-msgid "%1$s could not move the data of %2$s because both plugins already hold temporary access. Nothing was changed. Run %3$s for details."
-msgstr ""
-
-#. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
-#: includes/class-migration.php:497
-msgid "The upgrade to %1$s was rolled back, so it is not managing temporary access. Deactivate it and keep using %2$s, or activate %1$s again to repeat the upgrade."
+#: includes/class-migration.php:549
+msgid "%1$s could not move the data of %2$s. Nothing was lost; %2$s keeps working. Run %3$s for details."
 msgstr ""
 
 #. translators: 1: Secure Temporary Login, 2: TempoGrant – Temporary Login.
-#: includes/class-migration.php:516
+#: includes/class-migration.php:569
 msgid "%1$s is now %2$s. Your temporary access, settings and activity log have moved to %2$s, which is protecting them. The old plugin is no longer doing anything: deactivate and delete it."
 msgstr ""
 
 #. translators: %s: Secure Temporary Login.
-#: includes/class-migration.php:521
+#: includes/class-migration.php:574
 msgid "Deactivate %s"
 msgstr ""
 
@@ -1292,34 +1315,38 @@ msgstr ""
 msgid "When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator."
 msgstr ""
 
-#: includes/class-privacy.php:115
+#: includes/class-privacy.php:121
 msgid "Name"
 msgstr ""
 
-#: includes/class-privacy.php:119
+#: includes/class-privacy.php:125
 #: templates/admin/dialogs.php:38
 msgid "E-mail"
 msgstr ""
 
-#: includes/class-privacy.php:123
+#: includes/class-privacy.php:129
 #: templates/admin/dialogs.php:49
 msgid "Role"
 msgstr ""
 
-#: includes/class-privacy.php:135
+#: includes/class-privacy.php:141
 msgid "Last IP address"
 msgstr ""
 
-#: includes/class-privacy.php:144
+#: includes/class-privacy.php:150
 msgid "Temporary access log"
 msgstr ""
 
-#: includes/class-privacy.php:152
+#: includes/class-privacy.php:158
 msgid "Date"
 msgstr ""
 
-#: includes/class-privacy.php:160
+#: includes/class-privacy.php:166
 msgid "User agent"
+msgstr ""
+
+#: includes/class-privacy.php:191
+msgid "Temporary access data cannot be erased by a temporary user."
 msgstr ""
 
 #: includes/class-settings.php:99

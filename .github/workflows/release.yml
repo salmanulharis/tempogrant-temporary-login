@@ -1,7 +1,10 @@
 # Builds the plugin ZIP and publishes a GitHub Release — only when a version tag is pushed.
 #
-#   Stable release:  git tag 1.1.0      && git push origin 1.1.0
-#   Pre-release:     git tag 1.1.1-rc1  && git push origin 1.1.1-rc1
+#   Stable release:  git tag v1.0.0      && git push origin v1.0.0
+#   Pre-release:     git tag v1.0.1-rc1  && git push origin v1.0.1-rc1
+#
+# TempoGrant tags carry a "v" prefix: the plain tags 1.0.0 and 1.0.1 belong to the plugin's previous
+# releases as Secure Temporary Login and are kept unchanged. Plain X.Y.Z tags are still accepted.
 #
 # Pushes and commits to branches never run this workflow.
 # WordPress.org SVN deployment is intentionally not part of this workflow yet.
@@ -11,6 +14,8 @@ name: Release
 on:
   push:
     tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
 
@@ -41,14 +46,16 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           echo "Tag = ${TAG}"
-          if ! echo "${TAG}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$'; then
-            echo "::error::Invalid tag format '${TAG}'. Use X.Y.Z or X.Y.Z-rcN."
+          if ! echo "${TAG}" | grep -qE '^v?[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$'; then
+            echo "::error::Invalid tag format '${TAG}'. Use vX.Y.Z or vX.Y.Z-rcN."
             exit 1
           fi
-          VERSION="${TAG%%-rc*}"
-          if [ "${TAG}" != "${VERSION}" ]; then PRERELEASE=true; else PRERELEASE=false; fi
+          BARE="${TAG#v}"          # e.g. 1.0.1-rc1
+          VERSION="${BARE%%-rc*}"  # e.g. 1.0.1
+          if [ "${BARE}" != "${VERSION}" ]; then PRERELEASE=true; else PRERELEASE=false; fi
           {
             echo "tag=${TAG}"
+            echo "bare=${BARE}"
             echo "version=${VERSION}"
             echo "prerelease=${PRERELEASE}"
           } >> "$GITHUB_OUTPUT"
@@ -99,14 +106,14 @@ jobs:
       - name: Build plugin ZIP
         id: build
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          BARE: ${{ steps.tag.outputs.bare }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           # Explicit allowlist (see build/build-zip.php): only shipped files, inside a
           # "${PLUGIN_SLUG}/" folder; refuses to build if version references disagree.
           php build/build-zip.php
-          ASSET="${PLUGIN_SLUG}-${TAG}.zip"
-          if [ "${TAG}" != "${VERSION}" ]; then
+          ASSET="${PLUGIN_SLUG}-${BARE}.zip"  # Stable: <slug>-1.0.0.zip; pre-release: <slug>-1.0.1-rc1.zip
+          if [ "${BARE}" != "${VERSION}" ]; then
             mv "build/${PLUGIN_SLUG}-${VERSION}.zip" "build/${ASSET}" # Pre-release: name the asset after the tag.
           fi
           (cd build && sha256sum "${ASSET}" > "${ASSET}.sha256")
@@ -123,7 +130,7 @@ jobs:
           grep -qx "${PLUGIN_SLUG}/${PLUGIN_SLUG}.php" "${RUNNER_TEMP}/files.txt" || { echo "::error::Main plugin file missing from ZIP"; exit 1; }
           grep -qx "${PLUGIN_SLUG}/readme.txt" "${RUNNER_TEMP}/files.txt" || { echo "::error::readme.txt missing from ZIP"; exit 1; }
           if grep -v "^${PLUGIN_SLUG}/" "${RUNNER_TEMP}/files.txt"; then echo "::error::Files outside the ${PLUGIN_SLUG}/ folder"; exit 1; fi
-          if grep -E '/(tests|tools|build|design|reference-plugin|node_modules|vendor|\.github|\.wordpress-org)/|/\.|README\.md|TESTING\.md|phpcs' "${RUNNER_TEMP}/files.txt"; then
+          if grep -E '/(tests|docs|tools|build|design|reference-plugin|node_modules|vendor|\.github|\.wordpress-org)/|/\.|README\.md|TESTING\.md|phpcs' "${RUNNER_TEMP}/files.txt"; then
             echo "::error::Development files found in the ZIP"; exit 1
           fi
           if [ "$(cut -d/ -f1 "${RUNNER_TEMP}/files.txt" | sort -u)" != "${PLUGIN_SLUG}" ]; then echo "::error::The ZIP must contain exactly one top-level folder"; exit 1; fi
@@ -156,7 +163,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PLUGIN_SLUG }}-${{ steps.tag.outputs.tag }}
+          name: ${{ env.PLUGIN_SLUG }}-${{ steps.tag.outputs.bare }}
           path: |
             ${{ steps.build.outputs.asset }}
             ${{ steps.build.outputs.checksum }}
@@ -178,7 +185,7 @@ jobs:
             if [ "${PRERELEASE}" = "true" ]; then FLAGS="${FLAGS} --prerelease"; else FLAGS="${FLAGS} --latest"; fi
             # shellcheck disable=SC2086
             gh release create "${TAG}" "${ASSET}" "${CHECKSUM}" \
-              --title "TempoGrant – Temporary Login ${TAG}" \
+              --title "TempoGrant – Temporary Login ${TAG#v}" \
               --notes-file "${RUNNER_TEMP}/notes.md" \
               ${FLAGS}
           fi

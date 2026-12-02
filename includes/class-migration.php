@@ -3,8 +3,10 @@
  * Upgrade from Secure Temporary Login (1.0.x), the plugin's previous name.
  *
  * TempoGrant is installed as a new plugin (new folder and main file), so WordPress sees it as a
- * different plugin. The first time it loads on a site that holds Secure Temporary Login data it
- * takes that data over, in place and without changing any of it:
+ * different plugin. On a site that holds Secure Temporary Login data, TempoGrant stays dormant
+ * (the old plugin keeps working) until an administrator approves the upgrade (Plugins screen
+ * button or `wp tempogrant migration run`). The upgrade then takes the data over, in place and
+ * without changing any of it:
  *
  * - the grants and log tables are renamed in one atomic RENAME TABLE (IDs, token hashes,
  *   encrypted links, statuses, limits and dates are untouched);
@@ -17,8 +19,10 @@
  * nothing is re-enabled by the move itself (activation re-applies roles only to valid grants).
  *
  * Because the data no longer exists under the old names, deactivating or deleting Secure
- * Temporary Login afterwards cannot disable or delete the migrated users. While both plugins are
- * active, the old one is kept from booting so only one of them ever enforces access.
+ * Temporary Login afterwards cannot disable or delete the migrated users. After the approved
+ * upgrade, and while the old plugin is still active, its boot callback is not run, so only one
+ * plugin ever enforces access; TempoGrant never changes any plugin's activation status. An
+ * upgrade that was approved but interrupted resumes on the next request.
  *
  * Every step is idempotent and the whole run is serialized with a MySQL named lock, so a repeated
  * or interrupted run simply completes the remaining steps. `wp tempogrant migration rollback`
@@ -41,9 +45,6 @@ final class Migration {
 	/** Network option: record of the migration (status, counts, timestamps). */
 	const STATE_OPTION = 'tempogrant_migration';
 
-	/** Network option: set by a rollback; blocks automatic migration until TempoGrant is activated again. */
-	const ROLLED_BACK_OPTION = 'tempogrant_migration_rolled_back';
-
 	/** Previous identity. These names must never change. */
 	const LEGACY_NAME        = 'Secure Temporary Login';
 	const LEGACY_MAIN_FILE   = 'secure-temporary-login.php';
@@ -54,7 +55,7 @@ final class Migration {
 	const LEGACY_PLUGIN      = 'SecureTempLogin\\Plugin';
 
 	/**
-	 * Request-level state: ready, pending, conflict, rolled_back or busy.
+	 * Request-level state: ready, awaiting (approval), pending (multisite coverage), conflict or busy.
 	 *
 	 * @var string|null
 	 */
@@ -109,36 +110,70 @@ final class Migration {
 	}
 
 	/**
-	 * Decides the state, migrating when everything is in place.
+	 * Decides the state; migrates only when an administrator approved it (or resumes an approved run).
 	 *
-	 * @param string $activating '' on normal loads; 'site' or 'network' while TempoGrant is being activated.
+	 * @param bool $approved Whether this request carries the administrator's approval.
 	 * @return string
 	 */
-	public static function evaluate( $activating = '' ) {
+	public static function evaluate( $approved = false ) {
 		if ( get_site_option( Installer::DB_OPTION ) ) {
 			return 'ready'; // Installed (fresh, or already migrated).
 		}
 		if ( ! self::legacy_data_present() ) {
 			return 'ready'; // Fresh install.
 		}
-		if ( get_site_option( self::ROLLED_BACK_OPTION ) ) {
-			return 'rolled_back';
+		$record = get_site_option( self::STATE_OPTION, array() );
+		$status = is_array( $record ) && isset( $record['status'] ) ? (string) $record['status'] : '';
+		if ( ! $approved && 'running' !== $status ) {
+			// Only an approved run that was interrupted resumes by itself; failures wait for the administrator.
+			return in_array( $status, array( 'conflict', 'failed' ), true ) ? $status : 'awaiting';
 		}
-		if ( self::coverage_problem( $activating ) ) {
+		if ( self::coverage_problem() ) {
 			return 'pending';
 		}
 		return self::run();
 	}
 
 	/**
-	 * Re-evaluates the state (used by activation and WP-CLI).
+	 * Re-evaluates the state.
 	 *
-	 * @param string $activating See evaluate().
+	 * @param bool $approved See evaluate().
 	 * @return string
 	 */
-	public static function refresh( $activating = '' ) {
-		self::$state = self::evaluate( $activating );
+	public static function refresh( $approved = false ) {
+		self::$state = self::evaluate( $approved );
 		return self::$state;
+	}
+
+	/**
+	 * Whether the current user may approve the upgrade (network-wide data on multisite).
+	 *
+	 * @return bool
+	 */
+	public static function can_approve() {
+		if ( Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
+			return false;
+		}
+		return is_multisite() ? current_user_can( 'manage_network_plugins' ) : ( current_user_can( 'activate_plugins' ) && current_user_can( 'manage_options' ) );
+	}
+
+	/**
+	 * Handles the "Upgrade now" button (admin-post.php?action=tempogrant_upgrade).
+	 *
+	 * @return void
+	 */
+	public static function handle_upgrade_request() {
+		if ( ! self::can_approve() ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'tempogrant_upgrade' );
+		$state = self::refresh( true );
+		if ( 'ready' === $state ) {
+			Installer::take_over();
+		}
+		$back = wp_get_referer();
+		wp_safe_redirect( add_query_arg( 'tempogrant_upgrade', $state, $back ? $back : self_admin_url( 'plugins.php' ) ) );
+		exit;
 	}
 
 	/**
@@ -158,14 +193,13 @@ final class Migration {
 	 * On multisite the data is shared by every site, so it may only move when TempoGrant will
 	 * enforce access everywhere Secure Temporary Login currently does.
 	 *
-	 * @param string $activating See evaluate().
 	 * @return bool True when the migration must wait.
 	 */
-	public static function coverage_problem( $activating = '' ) {
+	public static function coverage_problem() {
 		if ( ! is_multisite() ) {
 			return false;
 		}
-		if ( 'network' === $activating || isset( self::network_active_plugins()[ TEMPOGRANT_BASENAME ] ) ) {
+		if ( isset( self::network_active_plugins()[ TEMPOGRANT_BASENAME ] ) ) {
 			return false;
 		}
 		if ( self::legacy_files( array_keys( self::network_active_plugins() ) ) ) {
@@ -181,8 +215,7 @@ final class Migration {
 			if ( ! self::legacy_files( $active ) ) {
 				continue;
 			}
-			$covered = in_array( TEMPOGRANT_BASENAME, $active, true ) || ( 'site' === $activating && (int) get_current_blog_id() === (int) $site_id );
-			if ( ! $covered ) {
+			if ( ! in_array( TEMPOGRANT_BASENAME, $active, true ) ) {
 				return true;
 			}
 		}
@@ -433,8 +466,7 @@ final class Migration {
 		$record['status']         = 'rolled_back';
 		$record['rolled_back_at'] = time();
 		update_site_option( self::STATE_OPTION, $record );
-		update_site_option( self::ROLLED_BACK_OPTION, time() );
-		self::$state = 'rolled_back';
+		self::$state = 'awaiting';
 		return true;
 	}
 
@@ -463,42 +495,63 @@ final class Migration {
 	 * @return void
 	 */
 	public static function notices() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'plugins-network' ), true ) ) {
+			return; // Shown on the Plugins screen only.
+		}
 		$network = is_network_admin();
 		if ( ! current_user_can( $network ? 'manage_network_plugins' : 'activate_plugins' ) || Grant_Repository::is_temporary_user( get_current_user_id() ) ) {
 			return;
 		}
 		$state = self::state();
 		$name  = __( 'TempoGrant – Temporary Login', 'tempogrant-temporary-login' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only: result of the redirect after the upgrade.
+		$result = isset( $_GET['tempogrant_upgrade'] ) ? sanitize_key( wp_unslash( $_GET['tempogrant_upgrade'] ) ) : '';
 
+		if ( 'ready' === $state && 'ready' === $result ) {
+			/* translators: %s: TempoGrant – Temporary Login. */
+			self::print_notice( 'success', sprintf( __( 'Upgrade complete. %s now manages your temporary access. Links already sent and current sessions keep working.', 'tempogrant-temporary-login' ), $name ) );
+		}
+		if ( 'awaiting' === $state && self::coverage_problem() ) {
+			$state = 'pending';
+		}
+		if ( 'awaiting' === $state ) {
+			$message = sprintf(
+				/* translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login. */
+				__( '%1$s found temporary access created by %2$s, its previous name. Until you upgrade, %1$s stays inactive and %2$s keeps working. Upgrading moves the temporary users, links, settings and activity log to %1$s; links already sent and current sessions keep working, and revoked or expired access stays ended. Back up your database first.', 'tempogrant-temporary-login' ),
+				$name,
+				self::LEGACY_NAME
+			);
+			if ( self::can_approve() ) {
+				$message .= '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>'
+					. '<input type="hidden" name="action" value="tempogrant_upgrade">'
+					. wp_nonce_field( 'tempogrant_upgrade', '_wpnonce', true, false )
+					. '<button type="submit" class="button button-primary">' . esc_html__( 'Upgrade now', 'tempogrant-temporary-login' ) . '</button></p></form><p>';
+			} else {
+				$message .= ' ' . esc_html__( 'A network administrator can approve the upgrade.', 'tempogrant-temporary-login' );
+			}
+			self::print_notice( 'warning', $message );
+			return;
+		}
 		if ( 'pending' === $state ) {
 			$message = sprintf(
 				/* translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login. */
-				__( '%1$s is ready to take over from %2$s, its previous name. Network-activate %1$s, or activate it on every site where %2$s is active, to move your temporary access, settings and activity log. Until then, %2$s keeps working as before.', 'tempogrant-temporary-login' ),
+				__( '%1$s can take over from %2$s, its previous name, once it is network-activated or active on every site where %2$s is active. Until then, %2$s keeps working as before.', 'tempogrant-temporary-login' ),
 				$name,
 				self::LEGACY_NAME
 			);
 			self::print_notice( 'warning', $message );
 			return;
 		}
-		if ( 'conflict' === $state ) {
+		if ( in_array( $state, array( 'conflict', 'failed', 'busy' ), true ) ) {
 			$message = sprintf(
 				/* translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login, 3: command. */
-				__( '%1$s could not move the data of %2$s because both plugins already hold temporary access. Nothing was changed. Run %3$s for details.', 'tempogrant-temporary-login' ),
+				__( '%1$s could not move the data of %2$s. Nothing was lost; %2$s keeps working. Run %3$s for details.', 'tempogrant-temporary-login' ),
 				$name,
 				self::LEGACY_NAME,
 				'<code>wp tempogrant migration status</code>'
 			);
 			self::print_notice( 'error', $message );
-			return;
-		}
-		if ( 'rolled_back' === $state ) {
-			$message = sprintf(
-				/* translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login. */
-				__( 'The upgrade to %1$s was rolled back, so it is not managing temporary access. Deactivate it and keep using %2$s, or activate %1$s again to repeat the upgrade.', 'tempogrant-temporary-login' ),
-				$name,
-				self::LEGACY_NAME
-			);
-			self::print_notice( 'warning', $message );
 			return;
 		}
 		if ( 'ready' !== $state ) {
@@ -533,13 +586,28 @@ final class Migration {
 	 */
 	private static function print_notice( $type, $message ) {
 		printf(
-			'<div class="notice notice-%1$s"><p>%2$s</p></div>',
+			'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
 			esc_attr( $type ),
 			wp_kses(
 				$message,
 				array(
-					'a'    => array( 'href' => true ),
-					'code' => array(),
+					'a'      => array( 'href' => true ),
+					'code'   => array(),
+					'p'      => array(),
+					'form'   => array(
+						'method' => true,
+						'action' => true,
+					),
+					'input'  => array(
+						'type'  => true,
+						'name'  => true,
+						'value' => true,
+						'id'    => true,
+					),
+					'button' => array(
+						'type'  => true,
+						'class' => true,
+					),
 				)
 			)
 		);
@@ -577,7 +645,7 @@ final class Migration {
 	 * @param string $table Table name.
 	 * @return bool
 	 */
-	private static function table_exists( $table ) {
+	public static function table_exists( $table ) {
 		global $wpdb;
 		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
 	}

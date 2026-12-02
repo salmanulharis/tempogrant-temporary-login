@@ -26,11 +26,48 @@ final class Installer {
 	 * @return void
 	 */
 	public static function activate( $network_wide = false ) {
-		// Activating again is how an administrator repeats an upgrade that was rolled back.
-		delete_site_option( Migration::ROLLED_BACK_OPTION );
-		if ( 'ready' !== Migration::refresh( ( is_multisite() && $network_wide ) ? 'network' : 'site' ) ) {
-			return; // An admin notice explains what the upgrade from Secure Temporary Login is waiting for.
+		if ( ! Migration::is_ready() ) {
+			return; // Secure Temporary Login data awaits the administrator's approval (Plugins screen notice).
 		}
+		self::enable( $network_wide );
+	}
+
+	/**
+	 * After an approved upgrade from Secure Temporary Login: does what activation does, for every
+	 * scope TempoGrant is active in (the network, or each site it is activated on).
+	 *
+	 * @return void
+	 */
+	public static function take_over() {
+		if ( ! is_multisite() ) {
+			self::enable( false );
+			return;
+		}
+		if ( isset( ( (array) get_site_option( 'active_sitewide_plugins', array() ) )[ TEMPOGRANT_BASENAME ] ) ) {
+			self::enable( true );
+			return;
+		}
+		foreach ( get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		) as $site_id ) {
+			if ( in_array( TEMPOGRANT_BASENAME, (array) get_blog_option( $site_id, 'active_plugins', array() ), true ) ) {
+				switch_to_blog( $site_id );
+				self::enable( false );
+				restore_current_blog();
+			}
+		}
+	}
+
+	/**
+	 * Creates tables, re-applies roles to grants that are still valid and schedules maintenance.
+	 *
+	 * @param bool $network_wide For the whole network.
+	 * @return void
+	 */
+	private static function enable( $network_wide ) {
 		self::install();
 		$plugin = Plugin::instance();
 
@@ -61,14 +98,16 @@ final class Installer {
 	 * @return void
 	 */
 	public static function deactivate( $network_wide = false ) {
-		if ( ! Migration::is_ready() ) {
-			return; // Not managing anything yet (upgrade pending or rolled back).
+		if ( ! Migration::is_ready() && ! Migration::table_exists( Grant_Repository::table() ) ) {
+			return; // Not managing anything yet (upgrade awaiting approval): Secure Temporary Login still does.
 		}
-		$plugin  = Plugin::instance();
-		$blog_id = ( is_multisite() && $network_wide ) ? null : get_current_blog_id();
+		// No boot needed (and none wanted while an approved upgrade is still incomplete).
+		$repo     = new Grant_Repository();
+		$accounts = new Account_Manager();
+		$blog_id  = ( is_multisite() && $network_wide ) ? null : get_current_blog_id();
 
-		foreach ( $plugin->repo->ids( $blog_id ) as $id ) {
-			$grant = $plugin->repo->get( $id, true );
+		foreach ( $repo->ids( $blog_id ) as $id ) {
+			$grant = $repo->get( $id, true );
 			if ( ! $grant ) {
 				continue;
 			}
@@ -76,7 +115,7 @@ final class Installer {
 			if ( $grant->network && is_multisite() && ! $network_wide ) {
 				continue;
 			}
-			$plugin->accounts->disable( $grant );
+			$accounts->disable( $grant );
 		}
 
 		Cron::unschedule( is_multisite() && $network_wide );

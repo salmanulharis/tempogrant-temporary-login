@@ -24,7 +24,12 @@ defined( 'ABSPATH' ) || exit;
 final class Authenticator {
 
 	const PARAM = 'tempogrant_access';
-	const OPEN  = 'tempogrant_login';
+
+	/**
+	 * Failed attempts (all addresses together) recorded per rate-limit window.
+	 */
+	const FLOOD_CEILING = 500;
+	const OPEN          = 'tempogrant_login';
 
 	/**
 	 * Parameters of Secure Temporary Login 1.0.x. Links sent before the upgrade use them,
@@ -113,8 +118,13 @@ final class Authenticator {
 			return;
 		}
 		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+		if ( $is_post && isset( $_REQUEST[ self::PARAM ] ) && self::is_cross_site_request() ) {
+			// A form on another site must not be able to sign a visitor into someone else's temporary account.
+			$this->send_headers();
+			$this->render_message( 'invalid', 403 );
+		}
 
-		// Links look like /?tempogrant_login=1#<token> (/?sectl_login=1#<token> before 1.1.0). The fragment is never sent to the server, so the
+		// Links look like /?tempogrant_login=1#<token> (/?sectl_login=1#<token> in Secure Temporary Login 1.0.x). The fragment is never sent to the server, so the
 		// token stays out of access logs, proxies and Referer headers. This token-free landing page
 		// reads it in the browser, removes it from the address bar and history, and POSTs it.
 		if ( ! $is_post && isset( $_GET[ self::OPEN ] ) && ! isset( $_GET[ self::PARAM ] ) ) {
@@ -132,6 +142,30 @@ final class Authenticator {
 
 		$this->send_headers();
 		$this->handle( is_string( $token ) ? $token : '', $confirmed );
+	}
+
+	/**
+	 * Whether the request was sent by a page on another site: Fetch Metadata when the browser sends it,
+	 * otherwise the Origin header. `Origin: null` is not decisive (browsers send it for same-origin forms
+	 * on pages with `Referrer-Policy: no-referrer`, such as the sign-in page). Requests without either
+	 * header (old browsers, scripts) are not treated as cross-site.
+	 *
+	 * @return bool
+	 */
+	private static function is_cross_site_request() {
+		if ( isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) {
+			return 'cross-site' === sanitize_key( wp_unslash( $_SERVER['HTTP_SEC_FETCH_SITE'] ) );
+		}
+		if ( ! isset( $_SERVER['HTTP_ORIGIN'] ) ) {
+			return false;
+		}
+		$origin = strtolower( trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_ORIGIN'] ) ) ) );
+		if ( 'null' === $origin ) {
+			return false;
+		}
+		$home = wp_parse_url( home_url( '/' ) );
+		$from = wp_parse_url( $origin );
+		return ! is_array( $from ) || ! isset( $from['host'], $home['host'] ) || strtolower( $from['host'] ) !== strtolower( $home['host'] );
 	}
 
 	/**
@@ -242,7 +276,14 @@ final class Authenticator {
 		}
 
 		wp_set_current_user( $user->ID );
+		// Tag the session: Guard accepts sessions of temporary users only when they came from a link.
+		$tag = static function ( $info ) use ( $grant ) {
+			$info[ Guard::SESSION_KEY ] = (int) $grant->id;
+			return $info;
+		};
+		add_filter( 'attach_session_information', $tag );
 		wp_set_auth_cookie( $user->ID, false, is_ssl() );
+		remove_filter( 'attach_session_information', $tag );
 
 		$this->logger->grant_event(
 			'login',
@@ -304,6 +345,11 @@ final class Authenticator {
 	private function register_failure( $ip, $reason, $grant ) {
 		$key   = 'tempogrant_rl_' . md5( (string) $ip );
 		$state = get_transient( $key );
+		$all   = (int) get_transient( 'tempogrant_rl_all' );
+		if ( false === $state && $all >= self::FLOOD_CEILING ) {
+			return; // Flood from many addresses: stop writing log rows and per-address state for this window.
+		}
+		set_transient( 'tempogrant_rl_all', $all + 1, $this->rate_window() );
 		$state = is_array( $state ) ? $state : array(
 			'count' => 0,
 			'start' => time(),
@@ -382,6 +428,7 @@ final class Authenticator {
 		}
 		nocache_headers();
 		if ( ! headers_sent() ) {
+			header( 'Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private' ); // no-store: WordPress < 6.3 omits it.
 			header( 'Referrer-Policy: no-referrer' );
 			header( 'X-Robots-Tag: noindex, nofollow' );
 			header( 'X-Frame-Options: DENY' );

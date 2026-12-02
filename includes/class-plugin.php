@@ -82,6 +82,7 @@ final class Plugin {
 		wp_cache_add_global_groups( array( Grant_Repository::CACHE_GROUP ) );
 		add_action( 'admin_notices', array( Migration::class, 'notices' ) );
 		add_action( 'network_admin_notices', array( Migration::class, 'notices' ) );
+		add_action( 'admin_post_tempogrant_upgrade', array( Migration::class, 'handle_upgrade_request' ) );
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'tempogrant', CLI\Command::class );
 			\WP_CLI::add_command(
@@ -99,7 +100,16 @@ final class Plugin {
 			return; // Secure Temporary Login keeps working until the upgrade can complete.
 		}
 		Migration::suppress_legacy();
-		add_action( 'plugins_loaded', array( self::class, 'instance' ), 5 );
+		add_action( 'plugins_loaded', array( self::class, 'boot_on_load' ), 5 );
+	}
+
+	/**
+	 * Boots the plugin on plugins_loaded (priority 5).
+	 *
+	 * @return void
+	 */
+	public static function boot_on_load() {
+		self::instance();
 	}
 
 	/**

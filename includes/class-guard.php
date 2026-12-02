@@ -35,6 +35,18 @@ final class Guard {
 	const DEACTIVATED_META = '_tempogrant_deactivated_plugins';
 
 	/**
+	 * Session information key set when a session starts from an access link.
+	 */
+	const SESSION_KEY = 'tempogrant_grant';
+
+	/**
+	 * Users refused during this request.
+	 *
+	 * @var array<int,bool>
+	 */
+	private $rejected = array();
+
+	/**
 	 * Repository.
 	 *
 	 * @var Grant_Repository
@@ -187,6 +199,9 @@ final class Guard {
 			'unfiltered_html',
 			'unfiltered_upload',
 			'import', // Importers can create users and side-load files.
+			'switch_themes', // Activating an installed but inactive theme runs its code.
+			'export_others_personal_data',
+			'erase_others_personal_data', // Could wipe the activity log entries of temporary access.
 		);
 
 		/**
@@ -402,13 +417,18 @@ final class Guard {
 		if ( ! $user_id || $this->checking || ! Grant_Repository::is_temporary_user( (int) $user_id ) ) {
 			return $user_id;
 		}
+		if ( isset( $this->rejected[ (int) $user_id ] ) ) {
+			return 0; // Already refused in this request (clearing cookies can resolve the user again).
+		}
 		$this->checking = true;
 		$reason         = $this->session_problem( (int) $user_id );
 		$this->checking = false;
 
 		if ( '' === $reason ) {
+			self::clear_email( (int) $user_id );
 			return $user_id;
 		}
+		$this->rejected[ (int) $user_id ] = true;
 		$this->end_request_session( (int) $user_id, $reason );
 		return 0;
 	}
@@ -452,7 +472,57 @@ final class Guard {
 			}
 			return 'ip_not_allowed';
 		}
+		if ( ! self::session_from_link( $user_id ) ) {
+			if ( ! get_transient( 'tempogrant_nolink_' . $grant->id ) ) {
+				set_transient( 'tempogrant_nolink_' . $grant->id, 1, 10 * MINUTE_IN_SECONDS );
+				$this->logger->grant_event( 'session_ended', $grant, array( 'reason' => 'not_from_link' ), $grant->user_id );
+			}
+			\WP_Session_Tokens::get_instance( $user_id )->destroy( wp_get_session_token() );
+			return 'not_from_link';
+		}
 		return '';
+	}
+
+	/**
+	 * Whether the current session of a temporary user was started by an access link.
+	 *
+	 * Password sign-in is blocked wherever TempoGrant runs, but on multisite a password could be set
+	 * through a site where it is not active; such sessions are rejected here. Sessions that existed
+	 * before an upgrade from Secure Temporary Login (which did not tag sessions) remain valid.
+	 *
+	 * @param int $user_id User ID.
+	 * @return bool
+	 */
+	private static function session_from_link( $user_id ) {
+		$token = wp_get_session_token();
+		if ( '' === $token ) {
+			return true; // No cookie session (e.g. WP-CLI); other paths are blocked separately.
+		}
+		$session = \WP_Session_Tokens::get_instance( (int) $user_id )->get( $token );
+		if ( ! is_array( $session ) ) {
+			return false;
+		}
+		if ( ! empty( $session[ self::SESSION_KEY ] ) ) {
+			return true;
+		}
+		$record = get_site_option( Migration::STATE_OPTION, array() );
+		$since  = is_array( $record ) && isset( $record['finished'] ) ? (int) $record['finished'] : 0;
+		return $since > 0 && isset( $session['login'] ) && (int) $session['login'] <= $since;
+	}
+
+	/**
+	 * Temporary accounts never keep an e-mail address (it would enable password resets).
+	 *
+	 * @param int $user_id User ID.
+	 * @return void
+	 */
+	private static function clear_email( $user_id ) {
+		$user = get_userdata( $user_id );
+		if ( $user && '' !== (string) $user->user_email ) {
+			global $wpdb;
+			$wpdb->update( $wpdb->users, array( 'user_email' => '' ), array( 'ID' => $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Avoids user-update hooks; cache cleared below.
+			clean_user_cache( $user_id );
+		}
 	}
 
 	/**

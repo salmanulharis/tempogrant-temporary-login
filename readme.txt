@@ -1,10 +1,10 @@
 === TempoGrant – Temporary Login ===
-Contributors: yourwporgusername
+Contributors: techbysh
 Tags: temporary login, passwordless login, temporary access, support access, security
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Everything is free. There are no limits, upsells, premium tiers or tracking.
 = Highlights =
 
 * **Unlimited temporary users and links.**
-* **Restricted access by default.** Temporary administrators can do their job, including switching plugins off and on again for conflict testing, but cannot install, edit or delete plugins and themes, activate dormant plugins, run importers, edit files or post unfiltered HTML. Choose *Full* access per link when you really need it. New access defaults to the Editor role (least privilege).
+* **Restricted access by default.** Temporary administrators can do their job, including switching plugins off and on again for conflict testing, but cannot install, edit or delete plugins and themes, activate dormant plugins or switch themes, run importers or privacy erasure tools, edit files or post unfiltered HTML. Choose *Full* access per link when you really need it. New access defaults to the Editor role (least privilege).
 * **Built-in guardrails at every level.** Temporary users can never manage users, open registration or change the default role, edit role definitions, create application passwords or WooCommerce API keys, change their own account, or disable TempoGrant or its settings. Blocked attempts are logged.
 * **Flexible expiry.** Presets, any custom duration, a specific date, or a countdown that starts at the first sign-in. Optional scheduled start. "Never expires" is available only if you explicitly enable it.
 * **Usage limits.** Single-use links or any number of sign-ins, enforced atomically even under concurrent requests.
@@ -58,7 +58,7 @@ Everything is free. There are no limits, upsells, premium tiers or tracking.
 
 = Formerly Secure Temporary Login =
 
-TempoGrant was released as "Secure Temporary Login" (versions 1.0.0 and 1.0.1). If you use it, install TempoGrant and activate it: your temporary users, links, settings and activity log move over automatically, and links you have already sent keep working. See the FAQ for details.
+Before its WordPress.org release, TempoGrant was distributed on GitHub as "Secure Temporary Login" (versions 1.0.0 and 1.0.1). If you use it, TempoGrant can take over its temporary users, links, settings and activity log after you approve the upgrade, and links you have already sent keep working. See the FAQ for details.
 
 == Installation ==
 
@@ -91,15 +91,15 @@ No. Temporary users can never create, edit, promote or delete users, open regist
 = I use Secure Temporary Login. How do I upgrade? =
 
 1. Back up your database.
-2. Install TempoGrant and activate it. Leave Secure Temporary Login active for now.
-3. TempoGrant moves your temporary users, links, settings and activity log in one step. Nothing is re-enabled: revoked or expired access stays revoked or expired. Links you have sent and people who are signed in keep working.
+2. Install TempoGrant and activate it. Leave Secure Temporary Login active for now. Until you approve the upgrade, TempoGrant does nothing and Secure Temporary Login keeps working.
+3. On the Plugins screen, click **Upgrade now** (or run `wp tempogrant migration run`). TempoGrant moves your temporary users, links, settings and activity log in one step. Nothing is re-enabled: revoked or expired access stays revoked or expired. Links you have sent and people who are signed in keep working.
 4. Deactivate and delete Secure Temporary Login when the notice asks you to. Deleting it no longer affects your data.
 
-On multisite, network-activate TempoGrant (or activate it on every site where Secure Temporary Login is active); the move waits until then. Deactivating Secure Temporary Login *before* installing TempoGrant also works, but it signs temporary users out (they can sign in again with their links).
+On multisite, a network administrator approves the upgrade after network-activating TempoGrant (or activating it on every site where Secure Temporary Login is active). Deactivating Secure Temporary Login *before* installing TempoGrant also works, but it signs temporary users out (they can sign in again with their links).
 
 = Can I go back to Secure Temporary Login? =
 
-Yes. Run `wp tempogrant migration rollback` (after a database backup). It moves the data back, including changes made in TempoGrant, and deactivates TempoGrant. Then activate Secure Temporary Login 1.0.x again.
+Yes. Run `wp tempogrant migration rollback` (after a database backup). It moves the data back, including changes made in TempoGrant, and deactivates TempoGrant. Then activate Secure Temporary Login 1.0.x again (if it is not active any more).
 
 = Is it GDPR friendly? =
 
@@ -135,32 +135,16 @@ Filters: `tempogrant_manage_capability`, `tempogrant_can_assign_role`, `tempogra
 
 Actions: `tempogrant_grant_created`, `tempogrant_grant_updated`, `tempogrant_grant_extended`, `tempogrant_grant_revoked`, `tempogrant_grant_reactivated`, `tempogrant_grant_regenerated`, `tempogrant_grant_expired`, `tempogrant_grant_deleted`, `tempogrant_login`, `tempogrant_login_blocked`, `tempogrant_logged`, `tempogrant_track_activity`.
 
-The `sectl_*` names used before 1.1.0 still work and trigger a deprecation notice when `WP_DEBUG` is on.
+The `sectl_*` names used by Secure Temporary Login still work and trigger a deprecation notice when `WP_DEBUG` is on.
 
 == Changelog ==
 
-= 1.1.0 =
-* New name: Secure Temporary Login is now **TempoGrant – Temporary Login** (plugin folder and slug `tempogrant-temporary-login`).
-* Upgrade: activating TempoGrant takes over the data of Secure Temporary Login 1.0.x in one step: temporary users, links, statuses, limits, schedules, settings, notifications and the activity log, on single sites and multisite. Existing links and sign-in sessions keep working; revoked or expired access is never re-enabled. While both plugins are active, only TempoGrant runs.
-* New: `wp tempogrant migration status|run|rollback` to check, complete or reverse the upgrade.
-* Developer: hooks renamed from `sectl_*` to `tempogrant_*` (old names still work, with a deprecation notice), WP-CLI command `wp tempogrant` (`wp sectl` remains as a deprecated alias), REST namespace `tempogrant/v1`, PHP namespace `TempoGrant\TemporaryLogin`, sign-in links use `?tempogrant_login=1` (old links keep working).
-* Improvement: bookmarks to the old admin page address are redirected.
-
-= 1.0.1 =
-* Improvement: blocked changes in the activity log are described in plain language (for example "Tried to change the default role for new users") instead of internal option names. Entries recorded by 1.0.0 are shown the same way.
-* Fix: fields in the Advanced options of the create and edit dialog are now aligned.
-* Readme: added screenshots and their captions.
-
 = 1.0.0 =
-* Initial release as Secure Temporary Login: temporary access links with restricted or full access, flexible expiry, usage limits, IP allowlists, instant revocation, activity log, optional notifications, multisite, WooCommerce and WP-CLI support, and a legacy importer.
+* Initial WordPress.org release of TempoGrant – Temporary Login: temporary access links with restricted or full access, flexible expiry, usage limits, IP allowlists, instant revocation, an activity log, optional notifications, multisite, WooCommerce and WP-CLI support, and an importer for "Temporary Login Without Password".
+* Upgrade path for Secure Temporary Login 1.0.0 and 1.0.1 (the plugin's previous name, distributed on GitHub): after an administrator approves it, TempoGrant takes over temporary users, links, statuses, limits, schedules, settings and the activity log, on single sites and multisite. Existing links and sign-in sessions keep working; revoked or expired access is never re-enabled. `wp tempogrant migration status|run|rollback`.
+* Compatibility with Secure Temporary Login: old link parameters still work, `sectl_*` hooks are still called (deprecated), `wp sectl` remains as a deprecated alias of `wp tempogrant`, and old admin page bookmarks are redirected.
 
 == Upgrade Notice ==
 
-= 1.1.0 =
-Secure Temporary Login is now TempoGrant. Back up your database, install and activate TempoGrant, then delete Secure Temporary Login: your access, links, settings and log move over automatically.
-
-= 1.0.1 =
-Clearer activity log entries for blocked changes and a layout fix in the create access dialog.
-
 = 1.0.0 =
-Initial release.
+Initial release. Upgrading from Secure Temporary Login? Back up your database, activate TempoGrant, then click Upgrade now on the Plugins screen.

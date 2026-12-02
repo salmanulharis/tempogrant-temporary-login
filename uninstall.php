@@ -88,9 +88,26 @@ if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tempogrant_grants )
 	delete_site_option( 'tempogrant_db_version' );
 }
 
+// Short-lived caches (rate limits, notices) on every site.
+$tempogrant_option_tables = array( $wpdb->options );
+if ( is_multisite() ) {
+	$tempogrant_option_tables = array();
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $tempogrant_site_id ) {
+		$tempogrant_option_tables[] = $wpdb->get_blog_prefix( $tempogrant_site_id ) . 'options';
+	}
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s OR meta_key LIKE %s', $wpdb->sitemeta, $wpdb->esc_like( '_site_transient_tempogrant_' ) . '%', $wpdb->esc_like( '_site_transient_timeout_tempogrant_' ) . '%' ) );
+}
+foreach ( $tempogrant_option_tables as $tempogrant_table ) {
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $tempogrant_table, $wpdb->esc_like( '_transient_tempogrant_' ) . '%', $wpdb->esc_like( '_transient_timeout_tempogrant_' ) . '%' ) );
+}
+
 // The record of an upgrade from Secure Temporary Login goes with the data. Data still stored
 // under the old plugin's names (upgrade pending or rolled back) is never touched here.
 if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tempogrant_grants ) ) !== $tempogrant_grants ) {
 	delete_site_option( 'tempogrant_migration' );
-	delete_site_option( 'tempogrant_migration_rolled_back' );
 }

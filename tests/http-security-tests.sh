@@ -106,6 +106,41 @@ C=$(open "$URL" -b "$T/adm" -c "$T/adm2" -o /dev/null -w "%{http_code}")
 t "signed-in admin gets confirmation, not a silent switch" "$( [ "$C" = 200 ] && echo 1 || echo 0)" "($C)"
 t "admin still signed in afterwards" "$( [ "$(status -b "$T/adm" "$B/wp-admin/users.php")" = 200 ] && echo 1 || echo 0)"
 
+echo "== Cross-site sign-in attempts (login CSRF for signed-out visitors)"
+URL=$(link --role=subscriber --name="SecXsite" --expires=1h --skip-confirmation)
+C=$(open "$URL" -H "Origin: https://attacker.example" -o /dev/null -w "%{http_code}")
+t "POST from another origin refused" "$( [ "$C" = 403 ] && echo 1 || echo 0)" "($C)"
+C=$(open "$URL" -H "Sec-Fetch-Site: cross-site" -o /dev/null -w "%{http_code}")
+t "POST marked cross-site refused" "$( [ "$C" = 403 ] && echo 1 || echo 0)" "($C)"
+C=$(open "$URL" -H "Origin: ${B%%/*}//${B#*//}" -H "Sec-Fetch-Site: same-origin" -o /dev/null -w "%{http_code}")
+t "same-origin POST still signs in" "$( [ "$C" = 302 ] && echo 1 || echo 0)" "($C)"
+URL=$(link --role=subscriber --name="SecXsite2" --expires=1h --skip-confirmation)
+C=$(open "$URL" -H "Origin: null" -H "Sec-Fetch-Site: same-origin" -o /dev/null -w "%{http_code}")
+t "same-origin POST with Origin: null (no-referrer page) signs in" "$( [ "$C" = 302 ] && echo 1 || echo 0)" "($C)"
+
+echo "== Sessions must come from a link; no e-mail address on temporary accounts"
+URL=$(link --role=editor --name="SecTag" --expires=1h --skip-confirmation)
+login_cookie "$T/tag" "$URL"
+TID=$(gid SecTag)
+TU=$(W eval "echo TempoGrant\\TemporaryLogin\\Plugin::instance()->repo->get($TID,true)->user_id;")
+t "link session accepted" "$( [ "$(status -b "$T/tag" "$B/wp-admin/")" = 200 ] && echo 1 || echo 0)"
+W eval "global \$wpdb; \$wpdb->update(\$wpdb->users, array('user_email'=>'planted@example.test'), array('ID'=>$TU)); clean_user_cache($TU);" >/dev/null
+status -b "$T/tag" "$B/wp-admin/" >/dev/null
+t "planted e-mail address removed on the next request" "$(W eval "clean_user_cache($TU); echo '' === get_userdata($TU)->user_email ? 1 : 0;")"
+# A session created any other way (e.g. a password set through a site where TempoGrant is not active).
+CK=$(W eval "\$e=time()+3600; \$t=WP_Session_Tokens::get_instance($TU)->create(\$e); echo SECURE_AUTH_COOKIE, '=', rawurlencode(wp_generate_auth_cookie($TU,\$e,'secure_auth',\$t)), '; ', LOGGED_IN_COOKIE, '=', rawurlencode(wp_generate_auth_cookie($TU,\$e,'logged_in',\$t));")
+C=$(curl -sk -H "Cookie: $CK" -o /dev/null -w "%{http_code}" "$B/wp-admin/")
+t "session not started by a link is refused" "$( [ "$C" = 302 ] && echo 1 || echo 0)" "($C)"
+t "refusal logged" "$(W eval "global \$wpdb; echo (int) \$wpdb->get_var(\"SELECT COUNT(*) FROM \".TempoGrant\\TemporaryLogin\\Logger::table().\" WHERE grant_id=$TID AND details LIKE '%not_from_link%'\") > 0 ? 1 : 0;")"
+
+echo "== Flood ceiling for unknown links"
+W eval "set_transient('tempogrant_rl_all', 500, 900);" >/dev/null
+N0=$(W eval "global \$wpdb; echo \$wpdb->get_var(\"SELECT COUNT(*) FROM \".TempoGrant\\TemporaryLogin\\Logger::table());")
+curl -sk -o /dev/null --data-urlencode "tempogrant_access=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" "$B/"
+N1=$(W eval "global \$wpdb; echo \$wpdb->get_var(\"SELECT COUNT(*) FROM \".TempoGrant\\TemporaryLogin\\Logger::table());")
+t "no log rows written once the ceiling is reached" "$( [ "$N0" = "$N1" ] && echo 1 || echo 0)" "($N0 -> $N1)"
+W eval "delete_transient('tempogrant_rl_all'); global \$wpdb; \$wpdb->query(\"DELETE FROM {\$wpdb->options} WHERE option_name LIKE '%tempogrant_rl_%'\");" >/dev/null
+
 echo "== Expiry during a session"
 URL=$(link --role=editor --name="SecExpire" --expires=1h --skip-confirmation)
 login_cookie "$T/e" "$URL"

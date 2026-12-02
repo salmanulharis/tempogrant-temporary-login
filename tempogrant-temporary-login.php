@@ -2,10 +2,11 @@
 /**
  * Plugin Name:       TempoGrant – Temporary Login
  * Description:       Share access, not passwords. Create secure, self-expiring login links for temporary users, with restricted access by default, instant revocation, usage limits, IP allowlists and a complete activity log.
- * Version:           1.1.0
+ * Version:           1.0.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Author:            TempoGrant Contributors
+ * Author:            techbysh
+ * Author URI:        https://profiles.wordpress.org/techbysh/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       tempogrant-temporary-login
@@ -21,7 +22,7 @@ namespace TempoGrant\TemporaryLogin;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TEMPOGRANT_VERSION', '1.1.0' );
+define( 'TEMPOGRANT_VERSION', '1.0.0' );
 define( 'TEMPOGRANT_DB_VERSION', 1 );
 define( 'TEMPOGRANT_FILE', __FILE__ );
 define( 'TEMPOGRANT_DIR', plugin_dir_path( __FILE__ ) );
