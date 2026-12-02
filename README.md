@@ -43,7 +43,7 @@ single site and subdirectory multisite, with WooCommerce 11.3 (HPOS).
 ├── languages/secure-temporary-login.pot
 └── readme.txt                       WordPress.org readme (Stable tag, changelog)
 
-Development only, never shipped: build/, tests/, phpcs.xml.dist, README.md, TESTING.md, .gitignore, .gitattributes, .distignore
+Development only, never shipped: .github/, build/, tests/, phpcs.xml.dist, README.md, TESTING.md, .gitignore, .gitattributes, .distignore
 ```
 
 ### Data
@@ -129,8 +129,22 @@ add_action( 'phpmailer_init', function ( $m ) { $m->isSMTP(); $m->Host = '127.0.
    `uninstall.php`, `readme.txt`, `assets/`, `includes/`, `languages/` and `templates/`.
 4. Install the ZIP on a clean site and run `wp plugin check secure-temporary-login` there. (Running Plugin
    Check on this repository folder flags the development files, which are never shipped.)
-5. WordPress.org: copy the ZIP contents to SVN `trunk/` and tag `tags/<version>/`. Screenshots, banner and
-   icon belong in the SVN `assets/` folder, not in the plugin.
+5. Merge to `main`, then push a version tag — this is the only thing that triggers a release:
+
+   ```bash
+   git tag 1.0.0 && git push origin 1.0.0          # stable release (commit must be on main)
+   git tag 1.0.1-rc1 && git push origin 1.0.1-rc1  # pre-release (any branch)
+   ```
+
+   [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
+   (`X.Y.Z` or `X.Y.Z-rcN`); checks that the tag matches the `Version:` header, `SECTL_VERSION`, the readme
+   `Stable tag` and a changelog entry; lints every shipped PHP file on PHP 7.4; builds the ZIP with
+   `build/build-zip.php`; verifies the ZIP has no development files; and publishes a GitHub Release
+   (marked *pre-release* for `-rcN`) with the ZIP, a `.sha256` checksum and notes from the readme
+   changelog. The ZIP is also kept as a workflow artifact. Pushes to branches never run it. Re-running
+   the workflow for an existing release replaces its assets.
+6. WordPress.org (not automated yet): copy the ZIP contents to SVN `trunk/` and tag `tags/<version>/`.
+   Screenshots, banner and icon belong in the SVN `assets/` folder, not in the plugin.
 
 ## Local development setup
 
