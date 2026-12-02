@@ -91,6 +91,59 @@ final class Logger {
 	}
 
 	/**
+	 * Human-readable description of a blocked change.
+	 *
+	 * Blocked changes are stored with a machine target ("option:default_role",
+	 * "screen:options.php", "deactivate:<plugin file>"), so the text can be translated
+	 * at display time and entries written by earlier versions read the same way.
+	 *
+	 * @param string $target Stored target.
+	 * @return string
+	 */
+	public static function blocked_label( $target ) {
+		$parts = explode( ':', (string) $target, 2 );
+		$type  = $parts[0];
+		$name  = isset( $parts[1] ) ? $parts[1] : '';
+
+		if ( 'deactivate' === $type || ( 'option' === $type && in_array( $name, array( 'active_plugins', 'active_sitewide_plugins' ), true ) ) ) {
+			return __( 'Tried to deactivate Secure Temporary Login', 'secure-temporary-login' );
+		}
+
+		if ( 'screen' === $type ) {
+			$screens = array(
+				'options.php'    => __( 'Tried to open the screen that edits every site option (options.php)', 'secure-temporary-login' ),
+				'site-users.php' => __( 'Tried to manage the users of a network site', 'secure-temporary-login' ),
+				'site-new.php'   => __( 'Tried to add a new site to the network', 'secure-temporary-login' ),
+			);
+			/* translators: %s: admin screen file name. */
+			return isset( $screens[ $name ] ) ? $screens[ $name ] : sprintf( __( 'Tried to open a restricted screen (%s)', 'secure-temporary-login' ), $name );
+		}
+
+		if ( 'option' === $type ) {
+			$options = array(
+				'users_can_register' => __( 'Tried to let anyone register', 'secure-temporary-login' ),
+				'default_role'       => __( 'Tried to change the default role for new users', 'secure-temporary-login' ),
+				'admin_email'        => __( 'Tried to change the administration e-mail address', 'secure-temporary-login' ),
+				'new_admin_email'    => __( 'Tried to change the administration e-mail address', 'secure-temporary-login' ),
+				Settings::OPTION     => __( 'Tried to change the Secure Temporary Login settings', 'secure-temporary-login' ),
+				'registration'       => __( 'Tried to change the network registration settings', 'secure-temporary-login' ),
+				'add_new_users'      => __( 'Tried to let site administrators add new users', 'secure-temporary-login' ),
+				'site_admins'        => __( 'Tried to change the list of Super Admins', 'secure-temporary-login' ),
+			);
+			if ( isset( $options[ $name ] ) ) {
+				return $options[ $name ];
+			}
+			if ( '_user_roles' === substr( $name, -11 ) ) {
+				return __( 'Tried to change the user role definitions', 'secure-temporary-login' );
+			}
+			/* translators: %s: option name. */
+			return sprintf( __( 'Tried to change the protected setting “%s”', 'secure-temporary-login' ), $name );
+		}
+
+		return (string) $target;
+	}
+
+	/**
 	 * Writes a log entry.
 	 *
 	 * @param string $event Event key.

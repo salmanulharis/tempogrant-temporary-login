@@ -324,6 +324,13 @@ $net->label   = 'QA network';
 $p->logger->grant_event( 'updated', $net, array(), $admin_id );
 t( 'network activity stored under the network marker', 0 === (int) $GLOBALS['wpdb']->get_var( 'SELECT blog_id FROM ' . Logger::table() . ' ORDER BY id DESC LIMIT 1' ) );
 
+// 1.0.1: blocked changes are described in plain language, including entries stored by 1.0.0.
+t( 'blocked change: default role described', 'Tried to change the default role for new users' === Logger::blocked_label( 'option:default_role' ) );
+t( 'blocked change: role definitions described', 'Tried to change the user role definitions' === Logger::blocked_label( 'option:wp_3_user_roles' ) );
+t( 'blocked change: plugin deactivation described', 'Tried to deactivate Secure Temporary Login' === Logger::blocked_label( 'deactivate:' . SECTL_BASENAME ) && 'Tried to deactivate Secure Temporary Login' === Logger::blocked_label( 'option:active_plugins' ) );
+t( 'blocked change: raw options screen described', false !== strpos( Logger::blocked_label( 'screen:options.php' ), 'options.php' ) && 0 !== strpos( Logger::blocked_label( 'screen:options.php' ), 'screen:' ) );
+t( 'blocked change: unknown protected option still readable', 'Tried to change the protected setting “my_option”' === Logger::blocked_label( 'option:my_option' ) );
+
 // Cleanup.
 foreach ( $made as $g ) {
 	if ( $g instanceof Grant && $p->repo->get( $g->id, true ) ) {

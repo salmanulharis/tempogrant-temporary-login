@@ -213,7 +213,7 @@ final class Log_List_Table extends \WP_List_Table {
 		$reasons = Logger::reason_labels();
 		$parts   = array();
 		if ( isset( $d['summary'] ) ) {
-			$parts[] = (string) $d['summary'];
+			$parts[] = 'blocked_change' === $item['event'] ? Logger::blocked_label( $d['summary'] ) : (string) $d['summary'];
 		}
 		if ( isset( $d['reason'] ) ) {
 			$parts[] = isset( $reasons[ $d['reason'] ] ) ? $reasons[ $d['reason'] ] : (string) $d['reason'];

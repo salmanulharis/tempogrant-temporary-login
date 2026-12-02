@@ -348,7 +348,7 @@
 .sectl-advanced summary:focus { box-shadow: 0 0 0 2px var(--sectl-accent); outline: 2px solid transparent; border-radius: var(--sectl-radius); }
 .sectl-advanced__hint { margin-left: 6px; font-weight: 400; color: var(--sectl-muted); font-size: 12px; }
 .sectl-advanced__body { padding: 4px 14px 0; border-top: 1px solid var(--sectl-border); }
-.sectl-advanced__body .sectl-field:first-child { margin-top: 12px; }
+.sectl-advanced__body > :first-child { margin-top: 12px; }
 
 .sectl-form-error {
 	margin: 0 0 14px;
