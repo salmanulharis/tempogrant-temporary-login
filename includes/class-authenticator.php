@@ -1,0 +1,468 @@
+<?php
+/**
+ * Handles temporary login links.
+ *
+ * Flow: /?sectl_access=<token>
+ *   1. Shape check, then per-IP rate limit for unknown tokens.
+ *   2. Fresh database lookup by keyed hash; rules checked (status, schedule,
+ *      expiry, usage limit, IP allowlist, site).
+ *   3. By default a confirmation page is shown and the sign-in happens on POST,
+ *      so link scanners and previews cannot consume a link.
+ *   4. The use is recorded with one atomic conditional UPDATE, which re-checks
+ *      every rule; only then is the auth cookie issued.
+ *
+ * @package SecureTempLogin
+ */
+
+namespace SecureTempLogin;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Authenticator.
+ */
+final class Authenticator {
+
+	const PARAM = 'sectl_access';
+	const OPEN  = 'sectl_login';
+
+	/**
+	 * Repository.
+	 *
+	 * @var Grant_Repository
+	 */
+	private $repo;
+
+	/**
+	 * Service.
+	 *
+	 * @var Grant_Service
+	 */
+	private $service;
+
+	/**
+	 * Accounts.
+	 *
+	 * @var Account_Manager
+	 */
+	private $accounts;
+
+	/**
+	 * Logger.
+	 *
+	 * @var Logger
+	 */
+	private $logger;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Grant_Repository $repo     Repository.
+	 * @param Grant_Service    $service  Service.
+	 * @param Account_Manager  $accounts Accounts.
+	 * @param Logger           $logger   Logger.
+	 */
+	public function __construct( Grant_Repository $repo, Grant_Service $service, Account_Manager $accounts, Logger $logger ) {
+		$this->repo     = $repo;
+		$this->service  = $service;
+		$this->accounts = $accounts;
+		$this->logger   = $logger;
+	}
+
+	/**
+	 * Hooks.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		add_action( 'init', array( $this, 'maybe_handle' ), 1 );
+	}
+
+	/**
+	 * Entry point.
+	 *
+	 * @return void
+	 */
+	public function maybe_handle() {
+		// phpcs:disable WordPress.Security.NonceVerification -- The token is the credential; POST is additionally nonce-checked below.
+		if ( isset( $_GET['sectl_notice'] ) && ! isset( $_REQUEST[ self::PARAM ] ) ) {
+			$notice = sanitize_key( wp_unslash( $_GET['sectl_notice'] ) );
+			if ( in_array( $notice, array( 'ended', 'ip' ), true ) && ! is_user_logged_in() ) {
+				$this->render_message( 'ip' === $notice ? 'ip_not_allowed' : 'ended', 200 );
+			}
+			return;
+		}
+		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+
+		// Links look like /?sectl_login=1#<token>. The fragment is never sent to the server, so the
+		// token stays out of access logs, proxies and Referer headers. This token-free landing page
+		// reads it in the browser, removes it from the address bar and history, and POSTs it.
+		if ( ! $is_post && isset( $_GET[ self::OPEN ] ) && ! isset( $_GET[ self::PARAM ] ) ) {
+			$this->send_headers();
+			$this->render_open_page();
+		}
+		if ( ! isset( $_REQUEST[ self::PARAM ] ) ) {
+			return;
+		}
+		// POST + nonce = confirmed sign-in. POST without nonce = link opened (token in the body).
+		// GET ?sectl_access=<token> is still accepted for links pasted in that older form.
+		$confirmed = $is_post && isset( $_POST['_sectl_nonce'] );
+		$token     = $is_post && isset( $_POST[ self::PARAM ] ) ? wp_unslash( $_POST[ self::PARAM ] ) : wp_unslash( $_GET[ self::PARAM ] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by Token::is_well_formed().
+		// phpcs:enable
+
+		$this->send_headers();
+		$this->handle( is_string( $token ) ? $token : '', $confirmed );
+	}
+
+	/**
+	 * Token-free landing page that forwards the token from the URL fragment.
+	 *
+	 * @return void
+	 */
+	private function render_open_page() {
+		wp_register_script( 'sectl-access', SECTL_URL . 'assets/js/access.js', array(), SECTL_VERSION, true );
+		$this->render(
+			array(
+				'state'      => 'open',
+				'status'     => 200,
+				'title'      => __( 'Signing in', 'secure-temporary-login' ),
+				'action_url' => home_url( '/' ),
+			)
+		);
+	}
+
+	/**
+	 * Main handler.
+	 *
+	 * @param string $token   Token.
+	 * @param bool   $confirmed Confirmation submitted (POST with nonce).
+	 * @return void
+	 */
+	private function handle( $token, $confirmed ) {
+		$ip = Util::client_ip();
+
+		// A valid link is never refused because of other people's failed attempts from the
+		// same address (shared offices, proxies); the lockout only stops guessing.
+		$grant = Token::is_well_formed( $token ) ? $this->repo->find_by_token_hash( Token::hash( $token ) ) : null;
+		$wrong = $grant && is_multisite() && ! $grant->network && get_current_blog_id() !== (int) $grant->blog_id;
+
+		if ( ! $grant || $wrong ) {
+			if ( $this->is_rate_limited( $ip ) ) {
+				$this->render_message( 'rate_limited', 429 );
+			}
+			$this->register_failure( $ip, $wrong ? 'wrong_site' : 'invalid_token', $grant );
+			$this->render_message( 'invalid', 403 );
+		}
+
+		$reason = $grant->login_block_reason( $ip );
+		if ( '' !== $reason ) {
+			$this->blocked( $grant, $reason );
+		}
+
+		$current = wp_get_current_user();
+		if ( $current->exists() && (int) $current->ID === (int) $grant->user_id ) {
+			// Already signed in as this temporary user: just continue.
+			wp_safe_redirect( $this->service->redirect_url( $grant ) );
+			exit;
+		}
+
+		// Always confirm when someone else is signed in: a link embedded in another page must
+		// never silently sign an administrator out and into a temporary account.
+		if ( ( $grant->require_confirm || $current->exists() ) && ! $confirmed ) {
+			$this->render_confirmation( $grant, $token, '' );
+		}
+
+		if ( $confirmed ) {
+			$nonce = isset( $_POST['_sectl_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_sectl_nonce'] ) ) : '';
+			if ( ! wp_verify_nonce( $nonce, 'sectl_confirm_' . $grant->id ) ) {
+				$this->render_confirmation( $grant, $token, __( 'Your confirmation expired. Please try again.', 'secure-temporary-login' ) );
+			}
+		}
+
+		$this->login( $grant, $token, $ip );
+	}
+
+	/**
+	 * Records the use atomically and signs the user in.
+	 *
+	 * @param Grant  $grant Grant.
+	 * @param string $token Token.
+	 * @param string $ip    Client IP.
+	 * @return void
+	 */
+	private function login( Grant $grant, $token, $ip ) {
+		if ( ! $this->repo->consume( $grant->id, Token::hash( $token ), $ip, time() ) ) {
+			// Lost a race (limit reached, revoked or regenerated in the meantime).
+			$fresh  = $this->repo->get( $grant->id, true );
+			$reason = $fresh ? $fresh->login_block_reason( $ip ) : 'revoked';
+			$this->blocked( $fresh ? $fresh : $grant, '' !== $reason ? $reason : 'limit_reached' );
+		}
+
+		$grant = $this->repo->get( $grant->id, true );
+		$first = 1 === $grant->use_count && $grant->first_used_at === $grant->last_used_at;
+
+		if ( is_user_logged_in() ) {
+			wp_logout();
+		}
+
+		$this->accounts->enable( $grant );
+
+		// Revoked or changed between consume() and enable()? Undo and refuse.
+		$check = $this->repo->get( $grant->id, true );
+		if ( ! $check || ! $check->is_session_valid() ) {
+			if ( $check ) {
+				$this->accounts->disable( $check );
+			}
+			$this->render_message( $check && Grant::STATUS_REVOKED === $check->status ? 'revoked' : 'expired', 403 );
+		}
+
+		$user = get_userdata( $grant->user_id );
+		if ( ! $user ) {
+			$this->render_message( 'invalid', 403 );
+		}
+
+		wp_set_current_user( $user->ID );
+		wp_set_auth_cookie( $user->ID, false, is_ssl() );
+
+		$this->logger->grant_event(
+			'login',
+			$grant,
+			array(
+				'first' => $first,
+				'uses'  => $grant->use_count,
+			),
+			$user->ID
+		);
+
+		/** This action is documented in wp-includes/user.php */
+		do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core action, fired so other plugins see the sign-in.
+
+		/**
+		 * Fires after a temporary user signs in with a link.
+		 *
+		 * @param Grant $grant Grant.
+		 * @param bool  $first Whether this was the first sign-in.
+		 */
+		do_action( 'sectl_login', $grant, $first );
+
+		wp_safe_redirect( $this->service->redirect_url( $grant ) );
+		exit;
+	}
+
+	/**
+	 * Handles a known link that cannot be used right now.
+	 *
+	 * @param Grant  $grant  Grant.
+	 * @param string $reason Reason key.
+	 * @return void
+	 */
+	private function blocked( Grant $grant, $reason ) {
+		if ( 'expired' === $reason && Grant::STATUS_ACTIVE === $grant->status ) {
+			$this->service->expire( $grant );
+		}
+		$this->logger->grant_event( 'login_failed', $grant, array( 'reason' => $reason ), 0 );
+
+		/**
+		 * Fires when a valid link is used but sign-in is refused.
+		 *
+		 * @param Grant  $grant  Grant.
+		 * @param string $reason Reason key.
+		 */
+		do_action( 'sectl_login_blocked', $grant, $reason );
+
+		$this->render_message( $reason, 403, $grant );
+	}
+
+	/**
+	 * Counts a failed attempt for an IP and logs it (log entries are capped per window).
+	 *
+	 * @param string     $ip     IP.
+	 * @param string     $reason Reason.
+	 * @param Grant|null $grant  Grant (wrong-site case).
+	 * @return void
+	 */
+	private function register_failure( $ip, $reason, $grant ) {
+		$key   = 'sectl_rl_' . md5( (string) $ip );
+		$state = get_transient( $key );
+		$state = is_array( $state ) ? $state : array(
+			'count' => 0,
+			'start' => time(),
+		);
+		++$state['count'];
+		set_transient( $key, $state, $this->rate_window() );
+
+		if ( $state['count'] <= $this->rate_limit() ) {
+			$this->logger->log(
+				'login_failed',
+				array(
+					'grant_id' => 0,
+					'actor_id' => 0,
+					'details'  => array( 'reason' => $reason ),
+				)
+			);
+		} elseif ( $state['count'] === $this->rate_limit() + 1 ) {
+			$this->logger->log(
+				'login_failed',
+				array(
+					'actor_id' => 0,
+					'details'  => array( 'reason' => 'rate_limited' ),
+				)
+			);
+		}
+		unset( $grant );
+	}
+
+	/**
+	 * Is the IP locked out after too many unknown-token attempts?
+	 *
+	 * @param string $ip IP.
+	 * @return bool
+	 */
+	private function is_rate_limited( $ip ) {
+		$state = get_transient( 'sectl_rl_' . md5( (string) $ip ) );
+		return is_array( $state ) && $state['count'] >= $this->rate_limit();
+	}
+
+	/**
+	 * Failed attempts allowed per window.
+	 *
+	 * @return int
+	 */
+	private function rate_limit() {
+		/**
+		 * Filters how many unknown-link attempts an IP may make per window.
+		 *
+		 * @param int $limit Attempts. Default 10.
+		 */
+		return max( 1, (int) apply_filters( 'sectl_rate_limit_attempts', 10 ) );
+	}
+
+	/**
+	 * Rate limit window.
+	 *
+	 * @return int
+	 */
+	private function rate_window() {
+		/**
+		 * Filters the rate limit window in seconds.
+		 *
+		 * @param int $seconds Seconds. Default 15 minutes.
+		 */
+		return max( MINUTE_IN_SECONDS, (int) apply_filters( 'sectl_rate_limit_window', 15 * MINUTE_IN_SECONDS ) );
+	}
+
+	/**
+	 * Security headers for every response of the endpoint.
+	 *
+	 * @return void
+	 */
+	private function send_headers() {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard cache-plugin constant.
+		}
+		nocache_headers();
+		if ( ! headers_sent() ) {
+			header( 'Referrer-Policy: no-referrer' );
+			header( 'X-Robots-Tag: noindex, nofollow' );
+			header( 'X-Frame-Options: DENY' );
+			header( "Content-Security-Policy: frame-ancestors 'none'" );
+			header( 'X-Content-Type-Options: nosniff' );
+		}
+	}
+
+	/**
+	 * Renders the confirmation page.
+	 *
+	 * @param Grant  $grant Grant.
+	 * @param string $token Token.
+	 * @param string $error Error message.
+	 * @return void
+	 */
+	private function render_confirmation( Grant $grant, $token, $error ) {
+		$current = wp_get_current_user();
+		$this->render(
+			array(
+				'state'      => 'confirm',
+				'status'     => 200,
+				'title'      => __( 'Confirm sign-in', 'secure-temporary-login' ),
+				'grant'      => $grant,
+				'name'       => $grant->display_name(),
+				'role'       => $this->service->role_label( $grant ),
+				'expires'    => $this->expiry_phrase( $grant ),
+				'token'      => $token,
+				'nonce'      => wp_create_nonce( 'sectl_confirm_' . $grant->id ),
+				'current'    => $current->exists() ? $current->display_name : '',
+				'error'      => $error,
+				'action_url' => home_url( '/' ),
+			)
+		);
+	}
+
+	/**
+	 * Renders an informational / error page.
+	 *
+	 * @param string     $reason Reason key.
+	 * @param int        $status HTTP status.
+	 * @param Grant|null $grant  Grant (for reason-specific details).
+	 * @return void
+	 */
+	private function render_message( $reason, $status, $grant = null ) {
+		$messages = array(
+			'invalid'        => array( __( 'Link not valid', 'secure-temporary-login' ), __( 'This sign-in link is invalid or no longer exists. Ask the site administrator for a new link.', 'secure-temporary-login' ) ),
+			'revoked'        => array( __( 'Access revoked', 'secure-temporary-login' ), __( 'This temporary access has been revoked by the site administrator.', 'secure-temporary-login' ) ),
+			'expired'        => array( __( 'Access expired', 'secure-temporary-login' ), __( 'This temporary access has expired. Ask the site administrator to extend it.', 'secure-temporary-login' ) ),
+			'not_started'    => array( __( 'Not available yet', 'secure-temporary-login' ), __( 'This temporary access has not started yet.', 'secure-temporary-login' ) ),
+			'limit_reached'  => array( __( 'Link already used', 'secure-temporary-login' ), __( 'This link has reached its usage limit. Ask the site administrator for a new link.', 'secure-temporary-login' ) ),
+			'ip_not_allowed' => array( __( 'Access restricted', 'secure-temporary-login' ), __( 'This link cannot be used from your network location.', 'secure-temporary-login' ) ),
+			'rate_limited'   => array( __( 'Too many attempts', 'secure-temporary-login' ), __( 'Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again.', 'secure-temporary-login' ) ),
+			'ended'          => array( __( 'Session ended', 'secure-temporary-login' ), __( 'Your temporary access has ended. Thanks for your help!', 'secure-temporary-login' ) ),
+		);
+		$msg      = isset( $messages[ $reason ] ) ? $messages[ $reason ] : $messages['invalid'];
+		$detail   = '';
+		if ( $grant && 'not_started' === $reason ) {
+			/* translators: %s: date and time. */
+			$detail = sprintf( __( 'You can sign in from %s.', 'secure-temporary-login' ), Util::format_datetime( $grant->starts_at ) );
+		}
+		$this->render(
+			array(
+				'state'   => 'message',
+				'status'  => $status,
+				'reason'  => $reason,
+				'title'   => $msg[0],
+				'message' => $msg[1],
+				'detail'  => $detail,
+			)
+		);
+	}
+
+	/**
+	 * "Access expires in 3 days (on …)".
+	 *
+	 * @param Grant $grant Grant.
+	 * @return string
+	 */
+	private function expiry_phrase( Grant $grant ) {
+		if ( Grant::MODE_NEVER === $grant->expiry_mode ) {
+			return __( 'Access does not expire automatically.', 'secure-temporary-login' );
+		}
+		if ( Grant::MODE_FIRST_USE === $grant->expiry_mode && 0 === $grant->expires_at ) {
+			/* translators: %s: duration. */
+			return sprintf( __( 'Access lasts %s from this first sign-in.', 'secure-temporary-login' ), Util::format_duration( $grant->expiry_duration ) );
+		}
+		/* translators: 1: relative time, 2: date and time. */
+		return sprintf( __( 'Access expires %1$s (%2$s).', 'secure-temporary-login' ), Util::relative_time( $grant->expires_at ), Util::format_datetime( $grant->expires_at ) );
+	}
+
+	/**
+	 * Outputs the standalone access page template and exits.
+	 *
+	 * @param array $view View data.
+	 * @return void
+	 */
+	private function render( array $view ) {
+		status_header( (int) $view['status'] );
+		wp_register_style( 'sectl-access', SECTL_URL . 'assets/css/access.css', array(), SECTL_VERSION );
+		include SECTL_DIR . 'templates/access-page.php';
+		exit;
+	}
+}

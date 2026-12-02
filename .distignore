@@ -1,0 +1,22 @@
+# Files excluded from release archives (used by `wp dist-archive` and as documentation;
+# build/build-zip.php uses an explicit allowlist and never packs these).
+/.git
+/.gitignore
+/.gitattributes
+/.distignore
+/.github
+/.vscode
+/.idea
+/build
+/tests
+/reference-plugin
+/node_modules
+/vendor
+/README.md
+/TESTING.md
+/phpcs.xml.dist
+/composer.json
+/composer.lock
+/package.json
+/package-lock.json
+*.log

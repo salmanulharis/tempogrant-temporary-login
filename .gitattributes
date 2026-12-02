@@ -1,0 +1,15 @@
+# Normalize line endings in the repository.
+* text=auto eol=lf
+*.png binary
+*.zip binary
+
+# Keep development files out of `git archive` / GitHub release downloads.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.distignore export-ignore
+/build export-ignore
+/tests export-ignore
+/reference-plugin export-ignore
+/README.md export-ignore
+/TESTING.md export-ignore
+/phpcs.xml.dist export-ignore

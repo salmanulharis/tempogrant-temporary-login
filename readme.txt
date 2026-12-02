@@ -1,0 +1,115 @@
+=== Secure Temporary Login ===
+Contributors: yourwporgusername
+Tags: temporary login, passwordless login, temporary access, support access, security
+Requires at least: 6.2
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Give developers and support staff temporary access with a private, self-expiring link. Restricted by default, revocable instantly, fully logged.
+
+== Description ==
+
+Secure Temporary Login lets you give someone access to your site without sharing a password. Create a private sign-in link, choose what they can do and for how long, and send it. Access ends on its own, and you can extend or revoke it with one click.
+
+Everything is free. There are no limits, upsells, premium tiers or tracking.
+
+= Highlights =
+
+* **Unlimited temporary users and links.**
+* **Restricted access by default.** Temporary administrators can do their job, including switching plugins off and on again for conflict testing, but cannot install, edit or delete plugins and themes, activate dormant plugins, run importers, edit files or post unfiltered HTML. Choose *Full* access per link when you really need it. New access defaults to the Editor role (least privilege).
+* **Built-in guardrails at every level.** Temporary users can never manage users, open registration or change the default role, edit role definitions, create application passwords or WooCommerce API keys, change their own account, or disable this plugin or its settings. Blocked attempts are logged.
+* **Flexible expiry.** Presets, any custom duration, a specific date, or a countdown that starts at the first sign-in. Optional scheduled start. "Never expires" is available only if you explicitly enable it.
+* **Usage limits.** Single-use links or any number of sign-ins, enforced atomically even under concurrent requests.
+* **IP allowlists.** Individual addresses and CIDR ranges (IPv4 and IPv6), enforced at sign-in and on every request.
+* **Instant revocation.** Revoking signs the person out everywhere immediately.
+* **One-click extension and reactivation.**
+* **Activity log.** Sign-ins, blocked attempts, changes to access and key actions of temporary users (content, media, plugins, themes, important settings, WooCommerce orders).
+* **Optional notifications.** E-mail alerts on first sign-in, every sign-in or blocked attempts (all off by default; enable them in Settings). Send links to guests with an editable template.
+* **Bulk actions, search and filters.**
+* **Multisite.** Site administrators manage their own site; network administrators can grant network-wide Super Admin access.
+* **WooCommerce compatible**, including HPOS. Temporary users are kept out of WooCommerce customer analytics.
+* **WP-CLI commands** for automation.
+* **Import** users from "Temporary Login Without Password" (old plain-text links are discarded; on multisite, network administrators only).
+
+= Security design =
+
+* Links carry a 256-bit random token. Only a keyed HMAC of the token is stored, so a copy of the database alone cannot be used to sign in.
+* The token sits in the link's #fragment, which browsers never send to the server, so it does not appear in web server or proxy logs or in Referer headers. The sign-in page removes it from the address bar and browser history and submits it in a POST body.
+* Links are shown once by default. Optionally, they can be stored with authenticated encryption (keys derived from your `wp-config.php` salts) so you can copy them again.
+* A confirmation page (on by default) prevents e-mail scanners and chat link previews from using up a link.
+* Unknown-link attempts are rate-limited per IP address.
+* A temporary account holds its role only while its access is valid. When access expires or is revoked, the account loses its role, every session and its random password.
+* Temporary accounts have no e-mail address and cannot use password login, password reset, application passwords or XML-RPC.
+* Deactivating the plugin disables every temporary account. Reactivating restores only access that is still valid; expired or revoked access is never restored.
+* Restrictions are applied through `map_meta_cap`, so they cover wp-admin, the REST API, AJAX and other plugins alike, and also bind multisite Super Admins.
+
+= Honest limitations =
+
+* **Full access cannot be sandboxed.** Anyone who can install or edit code (Full access, or a Super Admin) can run arbitrary code and therefore bypass any restriction, including expiry. Only grant it to people you would trust with your server.
+* **Restricted is not read-only.** A restricted administrator keeps the role's other powers, such as changing ordinary settings, switching plugins off and back on, and editing content. If an *active* plugin offers its own code, file or user-management features (code snippets, file managers, role editors), those remain available; the create form warns you when it detects such plugins.
+* **Super Admins** bypass most capability checks in WordPress. This plugin blocks what core allows it to block (plus the network screens that create users), but some core screens check Super Admin status directly. Grant network-wide access only when truly necessary.
+* A link is still a secret wherever it is stored: in the e-mail or chat where you shared it, and in that browser's history until the page has loaded (the sign-in page then removes the token). Treat links as passwords; regenerate a link if it may have been exposed.
+* Behind a reverse proxy, the IP allowlist needs the real client address. Use the `sectl_client_ip` filter if your proxy sets a trusted header.
+
+== Installation ==
+
+1. Install and activate the plugin through **Plugins → Add New**.
+2. Go to **Users → Temporary Access**.
+3. Click **Create access link**, choose a role and expiry, and share the link.
+
+== Frequently Asked Questions ==
+
+= I lost a link. Can I see it again? =
+
+By default, no. Only a one-way hash is stored. Use **New link** to generate a replacement; the old link stops working. If you prefer to copy links again later, enable encrypted link storage under **Settings → Link security**.
+
+= What happens when access expires? =
+
+The person is signed out on their next request, the link stops working, and the account is disabled (no role, no sessions). You can reactivate it with a new expiry at any time. Expired accounts are kept unless you turn on automatic deletion.
+
+= What happens to content created by a temporary user? =
+
+It is never deleted. When a temporary user is deleted, their content is reassigned to the user you choose in the settings, the creator of the access, or the first administrator.
+
+= Does it work with security plugins that hide wp-login.php? =
+
+Yes. Links point to your home page (`/?sectl_login=1#…`), not to wp-login.php.
+
+= Can a temporary administrator create another administrator to keep access? =
+
+No. Temporary users can never create, edit, promote or delete users, open registration or change the default role, create application passwords or WooCommerce API keys, change their own e-mail or password, or deactivate this plugin. With *Full* access they can still install code, which is why restricted access is the default.
+
+= Is it GDPR friendly? =
+
+The plugin registers a suggested privacy policy text and personal data exporter and eraser. You can anonymize IP addresses in the log and choose how long log entries are kept.
+
+== WP-CLI ==
+
+* `wp sectl create --role=editor --name="Jane" --expires=3d [--after-first-login] [--max-uses=1] [--ip=203.0.113.0/24] [--access=full] [--porcelain]`
+* `wp sectl list [--status=active]`
+* `wp sectl extend <id> --by=1d | --until="2026-12-31 18:00"`
+* `wp sectl revoke <id> | --all`
+* `wp sectl reactivate <id> [--by=1w]`
+* `wp sectl regenerate <id>`
+* `wp sectl delete <id> [--reassign=<user-id>] --yes`
+* `wp sectl cleanup`
+* `wp sectl import-legacy`
+
+== Developer hooks ==
+
+Filters: `sectl_manage_capability`, `sectl_can_assign_role`, `sectl_guardrail_capabilities`, `sectl_restricted_capabilities`, `sectl_protected_options`, `sectl_protected_site_options`, `sectl_risky_plugins`, `sectl_expiry_presets`, `sectl_normalize_grant`, `sectl_login_url`, `sectl_login_redirect`, `sectl_client_ip`, `sectl_rate_limit_attempts`, `sectl_rate_limit_window`, `sectl_link_email`, `sectl_notification_recipients`.
+
+Actions: `sectl_grant_created`, `sectl_grant_updated`, `sectl_grant_extended`, `sectl_grant_revoked`, `sectl_grant_reactivated`, `sectl_grant_regenerated`, `sectl_grant_expired`, `sectl_grant_deleted`, `sectl_login`, `sectl_login_blocked`, `sectl_logged`, `sectl_track_activity`.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release: temporary access links with restricted or full access, flexible expiry, usage limits, IP allowlists, instant revocation, activity log, optional notifications, multisite, WooCommerce and WP-CLI support, and a legacy importer.
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+Initial release.

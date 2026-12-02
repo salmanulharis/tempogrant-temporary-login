@@ -1,0 +1,18 @@
+# Reference plugin (third-party, used only for analysis)
+/reference-plugin/
+
+# Build artifacts (regenerate with: php build/build-zip.php)
+/build/*.zip
+
+# Test dependencies and output
+/tests/ui/node_modules/
+/tests/ui/shots/
+/tests/mail/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

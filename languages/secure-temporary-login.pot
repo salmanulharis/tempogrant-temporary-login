@@ -1,0 +1,1902 @@
+# Copyright (C) 2026 Secure Temporary Login Contributors
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Secure Temporary Login 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/temp-login-plugin\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-02T07:41:10+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.11.0\n"
+"X-Domain: secure-temporary-login\n"
+
+#. Plugin Name of the plugin
+#: secure-temporary-login.php
+#: includes/class-privacy.php:54
+msgid "Secure Temporary Login"
+msgstr ""
+
+#. Description of the plugin
+#: secure-temporary-login.php
+msgid "Create secure, self-expiring login links for temporary users. Restricted access by default, instant revocation, usage limits, IP allowlists and a complete activity log."
+msgstr ""
+
+#. Author of the plugin
+#: secure-temporary-login.php
+msgid "Secure Temporary Login Contributors"
+msgstr ""
+
+#. translators: %s: expiry description.
+#: includes/admin/class-admin-bar.php:93
+#: includes/admin/class-log-list-table.php:230
+#: includes/class-notifier.php:110
+msgid "Expires: %s"
+msgstr ""
+
+#: includes/admin/class-admin-bar.php:100
+msgid "End my session now"
+msgstr ""
+
+#: includes/admin/class-admin-bar.php:114
+#: includes/admin/class-admin.php:278
+#: includes/class-privacy.php:68
+#: includes/class-privacy.php:82
+#: includes/class-privacy.php:111
+msgid "Temporary access"
+msgstr ""
+
+#. translators: %s: remaining time, e.g. "2 hours".
+#: includes/admin/class-admin-bar.php:117
+#: assets/js/admin-bar.js:44
+msgid "Temporary access · %s left"
+msgstr ""
+
+#: includes/admin/class-admin.php:84
+#: includes/admin/class-admin.php:85
+#: includes/admin/class-admin.php:101
+#: includes/admin/class-admin.php:102
+#: includes/admin/class-admin.php:440
+msgid "Temporary Access"
+msgstr ""
+
+#: includes/admin/class-admin.php:190
+#: templates/admin/summary.php:45
+msgid "Overview"
+msgstr ""
+
+#: includes/admin/class-admin.php:191
+msgid "Create a private sign-in link for someone who needs temporary access, such as a developer or support agent. They do not need a password, and access ends automatically when it expires. You can extend, revoke or delete access at any time; revoking signs the person out immediately."
+msgstr ""
+
+#: includes/admin/class-admin.php:197
+msgid "Access levels"
+msgstr ""
+
+#: includes/admin/class-admin.php:198
+msgid "Restricted (recommended):"
+msgstr ""
+
+#: includes/admin/class-admin.php:198
+msgid "the role’s normal capabilities, except installing, uploading, editing or deleting plugins and themes, activating plugins that are currently inactive (plugins they switched off themselves can be switched back on), running importers, editing files, and posting unfiltered HTML. These are the abilities that allow running arbitrary code or creating accounts."
+msgstr ""
+
+#: includes/admin/class-admin.php:199
+msgid "Full:"
+msgstr ""
+
+#: includes/admin/class-admin.php:199
+msgid "every capability of the role. Someone who can install or edit code can bypass any restriction, including this plugin’s safeguards and expiry, for example by planting a backdoor. Only grant full access to people you would trust with your server."
+msgstr ""
+
+#: includes/admin/class-admin.php:200
+msgid "In both levels, temporary users can never manage users, open registration or change the default role, create application passwords or API keys, change their own account, or manage, deactivate or delete this plugin."
+msgstr ""
+
+#: includes/admin/class-admin.php:206
+#: includes/admin/class-settings-page.php:124
+msgid "Link security"
+msgstr ""
+
+#: includes/admin/class-admin.php:207
+msgid "Links contain a 256-bit random token. Only a keyed hash is stored, so a copy of the database alone cannot be used to sign in. By default links are shown only once; you can enable encrypted storage in the settings to copy them again later. The confirmation page stops e-mail scanners and link previews from using up a link."
+msgstr ""
+
+#: includes/admin/class-admin.php:214
+msgid "Multisite"
+msgstr ""
+
+#: includes/admin/class-admin.php:215
+msgid "Site administrators see and manage only their own site’s temporary access. Network administrators can grant network-wide Super Admin access from the Network Admin screen. Super Admins bypass most capability checks in WordPress; restrictions are applied with the strongest mechanism core supports, but some core screens check Super Admin status directly. Grant Super Admin access only when it is truly necessary."
+msgstr ""
+
+#: includes/admin/class-admin.php:260
+msgid "Manage"
+msgstr ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:335
+msgid "Revoked %d access link. Active sessions were signed out."
+msgid_plural "Revoked %d access links. Active sessions were signed out."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:337
+msgid "Permanently deleted %d temporary user."
+msgid_plural "Permanently deleted %d temporary users."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:340
+msgid "Extended %d access link."
+msgid_plural "Extended %d access links."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:344
+msgid "%d item could not be changed."
+msgid_plural "%d items could not be changed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-admin.php:360
+#: includes/class-grant-service.php:1068
+#: includes/integrations/class-legacy-importer.php:89
+#: includes/rest/class-grants-controller.php:146
+msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+#. translators: %d: number revoked.
+#: includes/admin/class-admin.php:371
+msgid "Emergency revoke complete: %d access link revoked and signed out."
+msgid_plural "Emergency revoke complete: %d access links revoked and signed out."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number imported.
+#: includes/admin/class-admin.php:379
+msgid "Imported %d temporary user. Generate a new link for anyone who still needs access — old links no longer work."
+msgid_plural "Imported %d temporary users. Generate a new link for anyone who still needs access — old links no longer work."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-admin.php:431
+msgid "Access links"
+msgstr ""
+
+#: includes/admin/class-admin.php:432
+#: includes/admin/class-settings-page.php:204
+msgid "Activity log"
+msgstr ""
+
+#: includes/admin/class-admin.php:435
+msgid "Settings"
+msgstr ""
+
+#: includes/admin/class-admin.php:444
+#: templates/admin/dialogs.php:25
+#: templates/admin/dialogs.php:238
+msgid "Create access link"
+msgstr ""
+
+#: includes/admin/class-admin.php:459
+msgid "Temporary Access sections"
+msgstr ""
+
+#: includes/admin/class-admin.php:504
+msgid "Search"
+msgstr ""
+
+#. translators: %d: number of users.
+#: includes/admin/class-admin.php:525
+msgid "Found %d temporary user created by “Temporary Login Without Password”."
+msgid_plural "Found %d temporary users created by “Temporary Login Without Password”."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-admin.php:528
+msgid "A network administrator can import them."
+msgstr ""
+
+#: includes/admin/class-admin.php:530
+msgid "Deactivate that plugin, then import them here."
+msgstr ""
+
+#: includes/admin/class-admin.php:539
+msgid "Import them now"
+msgstr ""
+
+#: includes/admin/class-admin.php:540
+msgid "Their old links stop working; you can generate new ones afterwards."
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:128
+msgid "Person"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:129
+msgid "Role & access"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:130
+msgid "Status"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:131
+msgid "Expires"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:132
+#: includes/class-privacy.php:131
+msgid "Last sign-in"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:133
+#: includes/class-privacy.php:127
+msgid "Created"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:136
+msgid "Site"
+msgstr ""
+
+#. translators: %s: count.
+#: includes/admin/class-grants-list-table.php:163
+msgctxt "access view"
+msgid "All <span class=\"count\">(%s)</span>"
+msgid_plural "All <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: count.
+#: includes/admin/class-grants-list-table.php:165
+msgctxt "access view"
+msgid "Active <span class=\"count\">(%s)</span>"
+msgid_plural "Active <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: count.
+#: includes/admin/class-grants-list-table.php:167
+msgctxt "access view"
+msgid "Scheduled <span class=\"count\">(%s)</span>"
+msgid_plural "Scheduled <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: count.
+#: includes/admin/class-grants-list-table.php:169
+msgctxt "access view"
+msgid "Expired <span class=\"count\">(%s)</span>"
+msgid_plural "Expired <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: count.
+#: includes/admin/class-grants-list-table.php:171
+msgctxt "access view"
+msgid "Revoked <span class=\"count\">(%s)</span>"
+msgid_plural "Revoked <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-grants-list-table.php:193
+#: assets/js/admin.js:639
+#: assets/js/admin.js:704
+msgid "Revoke access"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:194
+msgid "Extend by 1 day"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:195
+msgid "Extend by 7 days"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:196
+msgid "Extend by 30 days"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:197
+#: assets/js/admin.js:655
+#: assets/js/admin.js:704
+msgid "Delete permanently"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:214
+msgid "Filter by role"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:216
+msgid "All roles"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:224
+#: includes/admin/class-log-list-table.php:140
+msgid "Filter"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:235
+msgid "No temporary access matches your filters."
+msgstr ""
+
+#. translators: %s: person name.
+#: includes/admin/class-grants-list-table.php:249
+msgid "Select %s"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:301
+msgid "Edit"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:304
+msgid "Copy link"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:306
+msgid "New link"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:308
+#: templates/admin/dialogs.php:308
+msgid "Extend"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:310
+msgid "Revoke"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:317
+#: templates/admin/dialogs.php:308
+msgid "Reactivate"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:327
+#: includes/class-logger.php:70
+msgid "Activity"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:328
+msgid "Delete"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:340
+msgid "Entire network"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:354
+#: includes/admin/class-log-list-table.php:226
+#: assets/js/admin.js:466
+msgid "Full access"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:355
+#: templates/admin/dialogs.php:63
+msgid "Restricted"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:367
+#: templates/admin/summary.php:18
+msgid "Active"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:368
+#: templates/admin/summary.php:25
+msgid "Scheduled"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:369
+msgid "Expired"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:370
+msgid "Revoked"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:375
+#: includes/class-logger.php:86
+msgid "Usage limit reached"
+msgstr ""
+
+#. translators: %s: relative time.
+#: includes/admin/class-grants-list-table.php:378
+msgid "Starts %s"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:391
+#: includes/class-grant-service.php:593
+msgid "Never expires"
+msgstr ""
+
+#: includes/admin/class-grants-list-table.php:412
+msgid "Never signed in"
+msgstr ""
+
+#. translators: 1: uses, 2: limit.
+#: includes/admin/class-grants-list-table.php:415
+msgid "%1$s of %2$s uses"
+msgstr ""
+
+#. translators: %s: number of sign-ins.
+#: includes/admin/class-grants-list-table.php:418
+msgid "%s sign-in"
+msgid_plural "%s sign-ins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: user name.
+#: includes/admin/class-grants-list-table.php:433
+msgid "by %s"
+msgstr ""
+
+#. translators: %s: user name.
+#: includes/admin/class-grants-list-table.php:433
+msgid "by WP-CLI"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:67
+msgid "All events"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:68
+msgid "Sign-ins & security"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:69
+msgid "Actions by temporary users"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:108
+msgid "Time"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:109
+#: includes/class-privacy.php:148
+msgid "Event"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:110
+#: includes/class-grant.php:384
+msgid "Temporary user"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:111
+msgid "Details"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:112
+msgid "Performed by"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:113
+#: includes/class-privacy.php:156
+msgid "IP address"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:131
+msgid "Filter by event"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:142
+msgid "Show all people"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:154
+msgid "Nothing has been logged yet. Sign-ins, changes to access and key actions of temporary users will appear here."
+msgstr ""
+
+#. translators: %s: role.
+#: includes/admin/class-log-list-table.php:223
+#: includes/class-notifier.php:108
+msgid "Role: %s"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:226
+#: assets/js/admin.js:466
+msgid "Restricted access"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:233
+msgid "First sign-in"
+msgstr ""
+
+#. translators: %s: e-mail.
+#: includes/admin/class-log-list-table.php:237
+msgid "To: %s"
+msgstr ""
+
+#. translators: %d: count.
+#: includes/admin/class-log-list-table.php:241
+msgid "%d affected"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:244
+msgid "Automatic cleanup"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:247
+msgid "Changed from the Users screen"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:261
+msgid "System / visitor"
+msgstr ""
+
+#: includes/admin/class-log-list-table.php:271
+msgid "Deleted user"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:83
+msgid "Defaults for new access"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:86
+msgid "Default role"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:94
+msgid "Default expiry"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:104
+msgid "Default access level"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:105
+msgid "Restricted (recommended)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:106
+#: templates/admin/dialogs.php:70
+msgid "Full"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:107
+msgid "Restricted access blocks installing, editing and deleting plugins and themes, activating inactive plugins, importers, file editing and unfiltered HTML. You can still choose per link."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:111
+msgid "Roles offered when creating access"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:112
+msgid "Leave all unchecked to offer every role you are allowed to assign."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:120
+msgid "Show a confirmation page before signing in (recommended)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:120
+msgid "E-mail security scanners and chat link previews open links automatically. The confirmation step makes sure only a real click signs someone in or uses up a single-use link."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:126
+msgid "Link storage"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:127
+msgid "Show each link only once (recommended)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:128
+msgid "Only a one-way hash is stored. If a link is lost, generate a new one."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:129
+msgid "Store links encrypted so they can be copied again"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:130
+msgid "Links are encrypted with a key derived from the secret keys in wp-config.php. Anyone with both the database and wp-config.php could recover them. Switching back to “only once” deletes all stored links."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:133
+msgid "Allow “Never expires”"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:135
+msgid "Access without an expiry stays valid until you revoke it, which defeats the main safety net of temporary access. Use it only for ongoing arrangements you review regularly."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:140
+msgid "Expired and revoked accounts"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:141
+msgid "When access ends, the account immediately loses its role, sessions and password, so it cannot be used. Keeping it preserves the history and lets you reactivate access later."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:143
+msgid "Cleanup"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:144
+msgid "Keep disabled accounts (recommended)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:147
+msgid "Permanently delete them after"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:148
+msgid "Number of days before deletion"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:149
+#: templates/admin/dialogs.php:117
+#: templates/admin/dialogs.php:296
+msgid "days"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:153
+msgid "When a temporary user is deleted, give their content to"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:155
+msgid "The person who created the access"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:160
+msgid "Content is never deleted. If the chosen person is unavailable, the first administrator receives it."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:165
+msgid "Notifications"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:167
+msgid "Send an e-mail when"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:169
+msgid "someone signs in for the first time"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:170
+msgid "someone signs in (every time)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:171
+msgid "a valid link is blocked (expired, revoked, wrong IP, limit reached)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:175
+msgid "Recipients"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:177
+msgid "The administrator who created the access"
+msgstr ""
+
+#. translators: %s: site admin e-mail address.
+#: includes/admin/class-settings-page.php:179
+msgid "Site administration e-mail (%s)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:181
+msgid "Additional addresses"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:185
+msgid "Customize the e-mail sent to guests"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:185
+msgid "subject and message of the link e-mail"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:188
+msgid "Link e-mail subject"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:192
+msgid "Link e-mail message"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:195
+msgid "Placeholders:"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:205
+msgid "Record key actions of temporary users"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:205
+msgid "Content published, updated or deleted, media uploads, plugin and theme changes, important settings and WooCommerce order status changes."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:206
+msgid "Anonymize IP addresses in the log"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:208
+msgid "Keep log entries for"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:210
+msgid "days (0 keeps them forever)"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:215
+msgid "Uninstall"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:216
+msgid "When the plugin is deleted, remove all temporary users, logs and settings"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:216
+msgid "Content created by temporary users is reassigned, not deleted. Deactivating the plugin always disables every temporary account, whatever this setting."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:223
+msgid "Emergency"
+msgstr ""
+
+#: includes/admin/class-settings-page.php:224
+msgid "Immediately revoke every active temporary access on this site and sign everyone out. You can reactivate individual access afterwards."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:225
+msgid "Revoke all active temporary access now? Everyone using a temporary link will be signed out."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:230
+msgid "Revoke all access now"
+msgstr ""
+
+#: includes/class-activity-tracker.php:163
+msgid "(no title)"
+msgstr ""
+
+#. translators: 1: post type, 2: title.
+#: includes/class-activity-tracker.php:168
+msgid "Trashed %1$s “%2$s”"
+msgstr ""
+
+#. translators: 1: post type, 2: title.
+#: includes/class-activity-tracker.php:172
+msgid "Published %1$s “%2$s”"
+msgstr ""
+
+#. translators: 1: post type, 2: title.
+#: includes/class-activity-tracker.php:176
+msgid "Created %1$s “%2$s”"
+msgstr ""
+
+#. translators: 1: post type, 2: title.
+#: includes/class-activity-tracker.php:180
+msgid "Updated %1$s “%2$s”"
+msgstr ""
+
+#. translators: %s: title.
+#: includes/class-activity-tracker.php:197
+msgid "Permanently deleted “%s”"
+msgstr ""
+
+#. translators: %s: file name.
+#: includes/class-activity-tracker.php:208
+msgid "Uploaded media “%s”"
+msgstr ""
+
+#. translators: %s: plugin name.
+#: includes/class-activity-tracker.php:219
+msgid "Activated plugin %s"
+msgstr ""
+
+#. translators: %s: plugin name.
+#: includes/class-activity-tracker.php:230
+msgid "Deactivated plugin %s"
+msgstr ""
+
+#. translators: %s: plugin file.
+#: includes/class-activity-tracker.php:243
+msgid "Deleted plugin %s"
+msgstr ""
+
+#. translators: 1: action (install/update), 2: type, 3: names.
+#: includes/class-activity-tracker.php:270
+msgid "%1$s %2$s: %3$s"
+msgstr ""
+
+#. translators: %s: theme name.
+#: includes/class-activity-tracker.php:281
+msgid "Switched theme to %s"
+msgstr ""
+
+#. translators: %s: option name.
+#: includes/class-activity-tracker.php:293
+msgid "Changed setting “%s”"
+msgstr ""
+
+#. translators: 1: order number, 2: old status, 3: new status.
+#: includes/class-activity-tracker.php:307
+msgid "Changed order #%1$d from %2$s to %3$s"
+msgstr ""
+
+#. translators: %s: settings tab.
+#: includes/class-activity-tracker.php:319
+msgid "Saved WooCommerce settings (%s)"
+msgstr ""
+
+#: includes/class-authenticator.php:128
+msgid "Signing in"
+msgstr ""
+
+#: includes/class-authenticator.php:178
+msgid "Your confirmation expired. Please try again."
+msgstr ""
+
+#: includes/class-authenticator.php:387
+msgid "Confirm sign-in"
+msgstr ""
+
+#: includes/class-authenticator.php:411
+msgid "Link not valid"
+msgstr ""
+
+#: includes/class-authenticator.php:411
+msgid "This sign-in link is invalid or no longer exists. Ask the site administrator for a new link."
+msgstr ""
+
+#: includes/class-authenticator.php:412
+#: includes/class-logger.php:57
+msgid "Access revoked"
+msgstr ""
+
+#: includes/class-authenticator.php:412
+msgid "This temporary access has been revoked by the site administrator."
+msgstr ""
+
+#: includes/class-authenticator.php:413
+#: includes/class-logger.php:59
+msgid "Access expired"
+msgstr ""
+
+#: includes/class-authenticator.php:413
+msgid "This temporary access has expired. Ask the site administrator to extend it."
+msgstr ""
+
+#: includes/class-authenticator.php:414
+msgid "Not available yet"
+msgstr ""
+
+#: includes/class-authenticator.php:414
+msgid "This temporary access has not started yet."
+msgstr ""
+
+#: includes/class-authenticator.php:415
+msgid "Link already used"
+msgstr ""
+
+#: includes/class-authenticator.php:415
+msgid "This link has reached its usage limit. Ask the site administrator for a new link."
+msgstr ""
+
+#: includes/class-authenticator.php:416
+msgid "Access restricted"
+msgstr ""
+
+#: includes/class-authenticator.php:416
+msgid "This link cannot be used from your network location."
+msgstr ""
+
+#: includes/class-authenticator.php:417
+msgid "Too many attempts"
+msgstr ""
+
+#: includes/class-authenticator.php:417
+msgid "Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again."
+msgstr ""
+
+#: includes/class-authenticator.php:418
+#: includes/class-logger.php:68
+msgid "Session ended"
+msgstr ""
+
+#: includes/class-authenticator.php:418
+msgid "Your temporary access has ended. Thanks for your help!"
+msgstr ""
+
+#. translators: %s: date and time.
+#: includes/class-authenticator.php:424
+msgid "You can sign in from %s."
+msgstr ""
+
+#: includes/class-authenticator.php:446
+msgid "Access does not expire automatically."
+msgstr ""
+
+#. translators: %s: duration.
+#: includes/class-authenticator.php:450
+msgid "Access lasts %s from this first sign-in."
+msgstr ""
+
+#. translators: 1: relative time, 2: date and time.
+#: includes/class-authenticator.php:453
+msgid "Access expires %1$s (%2$s)."
+msgstr ""
+
+#: includes/class-grant-service.php:231
+msgid "The access could not be saved. Please try again."
+msgstr ""
+
+#: includes/class-grant-service.php:327
+msgid "This access was revoked. Reactivate it instead."
+msgstr ""
+
+#: includes/class-grant-service.php:394
+msgid "This access has already expired. Choose a new expiry to reactivate it."
+msgstr ""
+
+#: includes/class-grant-service.php:448
+#: includes/class-grant-service.php:473
+msgid "This link is not stored. Generate a new link to share access again."
+msgstr ""
+
+#: includes/class-grant-service.php:467
+msgid "Add an e-mail address to this access first."
+msgstr ""
+
+#: includes/class-grant-service.php:476
+msgid "The e-mail could not be sent. Check your site’s e-mail configuration."
+msgstr ""
+
+#. translators: %s: duration, e.g. "3 days".
+#: includes/class-grant-service.php:597
+msgid "%s after first sign-in"
+msgstr ""
+
+#: includes/class-grant-service.php:610
+msgid "Super Admin"
+msgstr ""
+
+#: includes/class-grant-service.php:741
+msgid "Enter a valid e-mail address, or leave it empty."
+msgstr ""
+
+#: includes/class-grant-service.php:750
+msgid "Only network administrators can grant Super Admin access."
+msgstr ""
+
+#: includes/class-grant-service.php:756
+msgid "Super Admin access requires the plugin to be network activated."
+msgstr ""
+
+#: includes/class-grant-service.php:768
+msgid "You are not allowed to assign this role."
+msgstr ""
+
+#: includes/class-grant-service.php:776
+msgid "Only administrators can grant full access."
+msgstr ""
+
+#: includes/class-grant-service.php:786
+msgid "Enter a valid start date and time."
+msgstr ""
+
+#. translators: %s: comma separated list of invalid entries.
+#: includes/class-grant-service.php:808
+msgid "These entries are not valid IP addresses or ranges: %s"
+msgstr ""
+
+#: includes/class-grant-service.php:824
+msgid "That language is not installed on this site."
+msgstr ""
+
+#: includes/class-grant-service.php:858
+msgid "Access must start before it expires."
+msgstr ""
+
+#: includes/class-grant-service.php:869
+#: includes/class-grant-service.php:979
+msgid "\"Never expires\" is disabled in the settings."
+msgstr ""
+
+#: includes/class-grant-service.php:881
+msgid "Choose an expiry date and time in the future."
+msgstr ""
+
+#: includes/class-grant-service.php:884
+msgid "The expiry must be after the start time."
+msgstr ""
+
+#: includes/class-grant-service.php:898
+#: includes/rest/class-grants-controller.php:342
+msgid "Enter a whole number greater than zero."
+msgstr ""
+
+#: includes/class-grant-service.php:904
+msgid "Choose when access should expire."
+msgstr ""
+
+#: includes/class-grant-service.php:948
+msgid "Choose a page."
+msgstr ""
+
+#: includes/class-grant-service.php:954
+#: includes/class-grant-service.php:960
+msgid "Enter an address on this site."
+msgstr ""
+
+#: includes/class-grant-service.php:990
+msgid "Choose a date and time in the future."
+msgstr ""
+
+#: includes/class-grant-service.php:1000
+msgid "Choose how long to extend access."
+msgstr ""
+
+#: includes/class-grant-service.php:1006
+msgid "This access never expires."
+msgstr ""
+
+#: includes/class-guard.php:244
+msgid "Membership (anyone can register), New User Default Role and Administration Email Address"
+msgstr ""
+
+#: includes/class-guard.php:245
+msgid "Registration settings and the Network Admin Email"
+msgstr ""
+
+#. translators: %s: list of settings.
+#: includes/class-guard.php:249
+msgid "You are using temporary access. These settings stay unchanged even if you save them: %s."
+msgstr ""
+
+#: includes/class-guard.php:337
+msgid "Temporary users cannot access this screen."
+msgstr ""
+
+#: includes/class-guard.php:592
+msgid "This account can only sign in with its temporary access link."
+msgstr ""
+
+#: includes/class-guard.php:662
+msgid "Temporary accounts cannot have an e-mail address or password. Manage this person under Users → Temporary Access."
+msgstr ""
+
+#: includes/class-guard.php:674
+msgid "Temporary users cannot delete this plugin."
+msgstr ""
+
+#: includes/class-guard.php:688
+msgid "Temporary users cannot deactivate this plugin."
+msgstr ""
+
+#: includes/class-guard.php:720
+msgid "Temporary users cannot edit this plugin."
+msgstr ""
+
+#: includes/class-logger.php:54
+msgid "Access created"
+msgstr ""
+
+#: includes/class-logger.php:55
+msgid "Access updated"
+msgstr ""
+
+#: includes/class-logger.php:56
+msgid "Access extended"
+msgstr ""
+
+#: includes/class-logger.php:58
+msgid "Access reactivated"
+msgstr ""
+
+#: includes/class-logger.php:60
+msgid "New link generated"
+msgstr ""
+
+#: includes/class-logger.php:61
+msgid "Link copied by admin"
+msgstr ""
+
+#: includes/class-logger.php:62
+msgid "Link e-mailed"
+msgstr ""
+
+#: includes/class-logger.php:63
+msgid "Temporary user deleted"
+msgstr ""
+
+#: includes/class-logger.php:64
+msgid "Imported from legacy plugin"
+msgstr ""
+
+#: includes/class-logger.php:65
+msgid "Signed in"
+msgstr ""
+
+#: includes/class-logger.php:66
+msgid "Sign-in blocked"
+msgstr ""
+
+#: includes/class-logger.php:67
+msgid "Signed out"
+msgstr ""
+
+#: includes/class-logger.php:69
+msgid "Change blocked"
+msgstr ""
+
+#: includes/class-logger.php:71
+msgid "Emergency: all access revoked"
+msgstr ""
+
+#: includes/class-logger.php:82
+msgid "Unknown or malformed link"
+msgstr ""
+
+#: includes/class-logger.php:83
+msgid "Access was revoked"
+msgstr ""
+
+#: includes/class-logger.php:84
+msgid "Access had expired"
+msgstr ""
+
+#: includes/class-logger.php:85
+msgid "Access had not started yet"
+msgstr ""
+
+#: includes/class-logger.php:87
+msgid "IP address not allowed"
+msgstr ""
+
+#: includes/class-logger.php:88
+msgid "Too many failed attempts from this IP"
+msgstr ""
+
+#: includes/class-logger.php:89
+msgid "Link belongs to another site"
+msgstr ""
+
+#: includes/class-notifier.php:54
+msgid "there"
+msgstr ""
+
+#. translators: 1: site name, 2: person name.
+#: includes/class-notifier.php:102
+msgid "[%1$s] %2$s signed in with temporary access"
+msgstr ""
+
+#. translators: %s: person name.
+#: includes/class-notifier.php:105
+msgid "%s just signed in using a temporary access link."
+msgstr ""
+
+#. translators: %s: IP address.
+#: includes/class-notifier.php:112
+#: includes/class-notifier.php:149
+msgid "IP address: %s"
+msgstr ""
+
+#: includes/class-notifier.php:114
+msgid "Manage or revoke access:"
+msgstr ""
+
+#. translators: 1: site name, 2: person name.
+#: includes/class-notifier.php:141
+msgid "[%1$s] Blocked sign-in attempt for %2$s"
+msgstr ""
+
+#. translators: %s: person name.
+#: includes/class-notifier.php:144
+msgid "Someone tried to use the temporary access link for %s, but the attempt was blocked."
+msgstr ""
+
+#. translators: %s: reason.
+#: includes/class-notifier.php:147
+msgid "Reason: %s"
+msgstr ""
+
+#: includes/class-privacy.php:55
+msgid "When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator."
+msgstr ""
+
+#: includes/class-privacy.php:115
+msgid "Name"
+msgstr ""
+
+#: includes/class-privacy.php:119
+#: templates/admin/dialogs.php:38
+msgid "E-mail"
+msgstr ""
+
+#: includes/class-privacy.php:123
+#: templates/admin/dialogs.php:49
+msgid "Role"
+msgstr ""
+
+#: includes/class-privacy.php:135
+msgid "Last IP address"
+msgstr ""
+
+#: includes/class-privacy.php:144
+msgid "Temporary access log"
+msgstr ""
+
+#: includes/class-privacy.php:152
+msgid "Date"
+msgstr ""
+
+#: includes/class-privacy.php:160
+msgid "User agent"
+msgstr ""
+
+#: includes/class-settings.php:95
+msgid "Your temporary access to {site_name}"
+msgstr ""
+
+#: includes/class-settings.php:104
+msgid ""
+"Hello {name},\n"
+"\n"
+"You have been given temporary {role} access to {site_name}.\n"
+"\n"
+"Sign in using this private link:\n"
+"{login_link}\n"
+"\n"
+"Access expires: {expires}\n"
+"\n"
+"Please do not share this link. It signs you in without a password."
+msgstr ""
+
+#: includes/class-util.php:41
+#: templates/admin/dialogs.php:279
+msgid "1 hour"
+msgstr ""
+
+#: includes/class-util.php:45
+msgid "3 hours"
+msgstr ""
+
+#: includes/class-util.php:49
+#: templates/admin/dialogs.php:280
+msgid "1 day"
+msgstr ""
+
+#: includes/class-util.php:53
+msgid "3 days"
+msgstr ""
+
+#: includes/class-util.php:57
+msgid "1 week"
+msgstr ""
+
+#: includes/class-util.php:61
+msgid "2 weeks"
+msgstr ""
+
+#: includes/class-util.php:65
+msgid "1 month"
+msgstr ""
+
+#. translators: 1: date, 2: time.
+#: includes/class-util.php:169
+msgctxt "date and time"
+msgid "%1$s at %2$s"
+msgstr ""
+
+#. translators: %s: human readable duration, e.g. "3 hours".
+#: includes/class-util.php:193
+msgid "in %s"
+msgstr ""
+
+#. translators: %s: human readable duration, e.g. "3 hours".
+#: includes/class-util.php:196
+msgid "%s ago"
+msgstr ""
+
+#: includes/integrations/class-legacy-importer.php:94
+msgid "On a multisite network, only network administrators can import legacy temporary users."
+msgstr ""
+
+#: includes/integrations/class-legacy-importer.php:97
+msgid "Deactivate “Temporary Login Without Password” before importing, so both plugins do not manage the same users."
+msgstr ""
+
+#: includes/integrations/class-legacy-importer.php:193
+msgid "Imported from Temporary Login Without Password."
+msgstr ""
+
+#: includes/integrations/class-woocommerce.php:78
+#: includes/integrations/class-woocommerce.php:130
+msgid "Temporary users cannot create API keys."
+msgstr ""
+
+#: includes/integrations/class-woocommerce.php:119
+msgid "Temporary accounts cannot change their account details."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:162
+msgid "Temporary access not found."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:193
+msgid "Temporary access created."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:213
+msgid "Changes saved."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:232
+msgid "Temporary user deleted."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:250
+msgid "Access extended."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:253
+msgid "Access revoked. All sessions have been signed out."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:257
+msgid "Access reactivated."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:268
+msgid "New link generated. The previous link no longer works."
+msgstr ""
+
+#. translators: %s: e-mail address.
+#: includes/rest/class-grants-controller.php:285
+#: assets/js/admin.js:479
+msgid "Link sent to %s."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:289
+msgid "Unknown action."
+msgstr ""
+
+#: includes/rest/class-grants-controller.php:336
+msgid "Choose a valid date and time."
+msgstr ""
+
+#: templates/access-page.php:33
+msgid "Link incomplete"
+msgstr ""
+
+#: templates/access-page.php:33
+msgid "Opening your sign-in link…"
+msgstr ""
+
+#: templates/access-page.php:34
+msgid "One moment, please."
+msgstr ""
+
+#: templates/access-page.php:35
+msgid "This sign-in link is incomplete. Open the full link from your message, or ask the site administrator for a new one."
+msgstr ""
+
+#: templates/access-page.php:36
+msgid "Please enable JavaScript to use this sign-in link. It keeps the private part of the link out of server logs."
+msgstr ""
+
+#: templates/access-page.php:44
+msgid "Sign in with temporary access"
+msgstr ""
+
+#. translators: 1: person name, 2: role name.
+#: templates/access-page.php:49
+msgid "You are about to sign in as %1$s with the %2$s role."
+msgstr ""
+
+#. translators: %s: name of the currently signed-in user.
+#: templates/access-page.php:61
+msgid "You are currently signed in as %s. Continuing will sign you out first."
+msgstr ""
+
+#: templates/access-page.php:73
+msgid "Continue to sign in"
+msgstr ""
+
+#: templates/access-page.php:75
+msgid "This private link signs you in without a password. Do not share it."
+msgstr ""
+
+#. translators: %s: site name.
+#: templates/access-page.php:87
+msgid "Go to %s"
+msgstr ""
+
+#: templates/admin/dialogs.php:25
+msgid "Edit access"
+msgstr ""
+
+#: templates/admin/dialogs.php:26
+#: templates/admin/dialogs.php:271
+msgid "Close"
+msgstr ""
+
+#: templates/admin/dialogs.php:34
+msgid "Who is this for?"
+msgstr ""
+
+#: templates/admin/dialogs.php:34
+#: templates/admin/dialogs.php:38
+msgid "(optional)"
+msgstr ""
+
+#: templates/admin/dialogs.php:35
+msgid "e.g. Jane – Acme Support"
+msgstr ""
+
+#: templates/admin/dialogs.php:40
+msgid "Only used to send the link and notifications. It is not added to the account."
+msgstr ""
+
+#: templates/admin/dialogs.php:46
+msgid "This creates network-wide Super Admin access. Super Admins can manage every site, network plugins and themes. Only grant it when truly necessary."
+msgstr ""
+
+#: templates/admin/dialogs.php:59
+msgid "Access level"
+msgstr ""
+
+#: templates/admin/dialogs.php:63
+msgid "Recommended"
+msgstr ""
+
+#: templates/admin/dialogs.php:64
+msgid "Everything the role allows, except installing, editing or deleting plugins and themes, activating inactive plugins, importing, editing files and posting unfiltered HTML."
+msgstr ""
+
+#: templates/admin/dialogs.php:71
+msgid "Every capability of the role, including installing and editing code."
+msgstr ""
+
+#: templates/admin/dialogs.php:75
+msgid "Anyone who can install or edit code can run anything on your site and could bypass every restriction, including expiry, for example by planting a backdoor. Only give full access to people you would trust with your server."
+msgstr ""
+
+#: templates/admin/dialogs.php:77
+msgid "At every level, temporary users cannot manage users, open registration or change the default role, create application passwords or API keys, change their own account, or disable this plugin. Restricted users can switch other plugins off and back on, but cannot activate plugins that are currently inactive."
+msgstr ""
+
+#. translators: %s: comma separated plugin names.
+#: templates/admin/dialogs.php:83
+msgid "Active plugins that let administrators run code, edit files or change user roles: %s. A temporary administrator could use them to get around restricted access. Prefer a lower role, or grant administrator access only to people you trust."
+msgstr ""
+
+#: templates/admin/dialogs.php:91
+msgid "Access expires"
+msgstr ""
+
+#: templates/admin/dialogs.php:93
+msgid "Expiry"
+msgstr ""
+
+#: templates/admin/dialogs.php:95
+msgid "Keep current expiry"
+msgstr ""
+
+#: templates/admin/dialogs.php:96
+msgid "After"
+msgstr ""
+
+#: templates/admin/dialogs.php:100
+msgid "Custom duration…"
+msgstr ""
+
+#: templates/admin/dialogs.php:102
+msgid "Other"
+msgstr ""
+
+#: templates/admin/dialogs.php:103
+msgid "On a specific date…"
+msgstr ""
+
+#: templates/admin/dialogs.php:105
+msgid "Never (not recommended)"
+msgstr ""
+
+#: templates/admin/dialogs.php:111
+#: templates/admin/dialogs.php:291
+msgid "Amount"
+msgstr ""
+
+#: templates/admin/dialogs.php:113
+#: templates/admin/dialogs.php:293
+msgid "Unit"
+msgstr ""
+
+#: templates/admin/dialogs.php:115
+msgid "minutes"
+msgstr ""
+
+#: templates/admin/dialogs.php:116
+#: templates/admin/dialogs.php:295
+msgid "hours"
+msgstr ""
+
+#: templates/admin/dialogs.php:118
+#: templates/admin/dialogs.php:297
+msgid "weeks"
+msgstr ""
+
+#: templates/admin/dialogs.php:119
+#: templates/admin/dialogs.php:298
+msgid "months"
+msgstr ""
+
+#: templates/admin/dialogs.php:120
+msgid "years"
+msgstr ""
+
+#: templates/admin/dialogs.php:125
+msgid "Expiry date and time"
+msgstr ""
+
+#: templates/admin/dialogs.php:131
+msgid "Start the countdown"
+msgstr ""
+
+#: templates/admin/dialogs.php:132
+msgid "now"
+msgstr ""
+
+#: templates/admin/dialogs.php:133
+msgid "at first sign-in"
+msgstr ""
+
+#: templates/admin/dialogs.php:137
+msgid "This access will stay valid until you revoke it. Review it regularly."
+msgstr ""
+
+#. translators: %s: timezone name.
+#: templates/admin/dialogs.php:139
+msgid "Times use the site timezone (%s)."
+msgstr ""
+
+#: templates/admin/dialogs.php:143
+msgid "E-mail the link to this address now"
+msgstr ""
+
+#: templates/admin/dialogs.php:147
+msgid "Advanced options"
+msgstr ""
+
+#: templates/admin/dialogs.php:147
+msgid "start time, usage limit, IP allowlist, landing page, language"
+msgstr ""
+
+#: templates/admin/dialogs.php:151
+msgid "Access starts"
+msgstr ""
+
+#: templates/admin/dialogs.php:153
+msgid "Leave empty to start immediately."
+msgstr ""
+
+#: templates/admin/dialogs.php:156
+msgid "Usage limit"
+msgstr ""
+
+#: templates/admin/dialogs.php:157
+msgid "Unlimited"
+msgstr ""
+
+#: templates/admin/dialogs.php:158
+msgid "How many times the link can be used to sign in. 1 = single use."
+msgstr ""
+
+#: templates/admin/dialogs.php:163
+msgid "Allowed IP addresses"
+msgstr ""
+
+#. translators: %s: current IP address.
+#: templates/admin/dialogs.php:168
+msgid "One IP address or CIDR range per line. Leave empty to allow any location. Enforced at sign-in and on every request. Your IP: %s"
+msgstr ""
+
+#: templates/admin/dialogs.php:175
+msgid "After sign-in, go to"
+msgstr ""
+
+#: templates/admin/dialogs.php:177
+msgid "Dashboard"
+msgstr ""
+
+#: templates/admin/dialogs.php:178
+msgid "Home page"
+msgstr ""
+
+#: templates/admin/dialogs.php:180
+msgid "WooCommerce: My account"
+msgstr ""
+
+#: templates/admin/dialogs.php:182
+msgid "A page…"
+msgstr ""
+
+#: templates/admin/dialogs.php:183
+msgid "A specific address on this site…"
+msgstr ""
+
+#: templates/admin/dialogs.php:187
+msgid "Page"
+msgstr ""
+
+#: templates/admin/dialogs.php:193
+msgid "— Select —"
+msgstr ""
+
+#: templates/admin/dialogs.php:201
+msgid "Address"
+msgstr ""
+
+#: templates/admin/dialogs.php:208
+msgid "Language"
+msgstr ""
+
+#: templates/admin/dialogs.php:223
+msgid "Show a confirmation page before signing in"
+msgstr ""
+
+#: templates/admin/dialogs.php:224
+msgid "Prevents link scanners and previews from using the link."
+msgstr ""
+
+#: templates/admin/dialogs.php:229
+msgid "Internal notes"
+msgstr ""
+
+#: templates/admin/dialogs.php:230
+msgid "e.g. Ticket #482 – checkout bug"
+msgstr ""
+
+#: templates/admin/dialogs.php:237
+#: templates/admin/dialogs.php:307
+#: templates/admin/dialogs.php:321
+msgid "Cancel"
+msgstr ""
+
+#: templates/admin/dialogs.php:238
+msgid "Save changes"
+msgstr ""
+
+#: templates/admin/dialogs.php:245
+#: assets/js/admin.js:442
+msgid "Access link ready"
+msgstr ""
+
+#: templates/admin/dialogs.php:249
+msgid "Sign-in link"
+msgstr ""
+
+#: templates/admin/dialogs.php:252
+msgid "Copy"
+msgstr ""
+
+#: templates/admin/dialogs.php:254
+msgid "Copy this link now. For your security it will not be shown again — you can always generate a new one."
+msgstr ""
+
+#: templates/admin/dialogs.php:255
+msgid "You can copy this link again later from the list."
+msgstr ""
+
+#: templates/admin/dialogs.php:256
+msgid "Anyone with this link can sign in. Share it only through a channel you trust."
+msgstr ""
+
+#: templates/admin/dialogs.php:263
+msgid "Done"
+msgstr ""
+
+#: templates/admin/dialogs.php:270
+msgid "Extend access"
+msgstr ""
+
+#: templates/admin/dialogs.php:270
+msgid "Reactivate access"
+msgstr ""
+
+#: templates/admin/dialogs.php:277
+#: assets/js/admin.js:536
+msgid "Add"
+msgstr ""
+
+#: templates/admin/dialogs.php:281
+msgid "7 days"
+msgstr ""
+
+#: templates/admin/dialogs.php:282
+msgid "30 days"
+msgstr ""
+
+#: templates/admin/dialogs.php:283
+msgid "Custom"
+msgstr ""
+
+#: templates/admin/dialogs.php:284
+msgid "Until date"
+msgstr ""
+
+#: templates/admin/dialogs.php:286
+msgid "Never expire"
+msgstr ""
+
+#: templates/admin/dialogs.php:302
+msgid "New expiry"
+msgstr ""
+
+#: templates/admin/empty-state.php:12
+msgid "Give someone temporary access — without sharing a password"
+msgstr ""
+
+#: templates/admin/empty-state.php:13
+msgid "Create a private sign-in link for a developer, support agent or guest editor. Access is restricted by default, ends automatically, and you can revoke it at any time."
+msgstr ""
+
+#: templates/admin/empty-state.php:15
+msgid "No password to share or reset afterwards"
+msgstr ""
+
+#: templates/admin/empty-state.php:16
+msgid "Expires on its own — extend with one click"
+msgstr ""
+
+#: templates/admin/empty-state.php:17
+msgid "Every sign-in and key action is logged"
+msgstr ""
+
+#: templates/admin/empty-state.php:19
+msgid "Create your first access link"
+msgstr ""
+
+#: templates/admin/summary.php:32
+msgid "Expiring within 24 hours"
+msgstr ""
+
+#: templates/admin/summary.php:39
+msgid "Expired or revoked"
+msgstr ""
+
+#. translators: %s: number of days.
+#: assets/js/admin-bar.js:23
+msgid "%s days"
+msgstr ""
+
+#. translators: %s: number of hours.
+#: assets/js/admin-bar.js:26
+msgid "%s hours"
+msgstr ""
+
+#. translators: %s: number of minutes.
+#: assets/js/admin-bar.js:29
+#: assets/js/admin-bar.js:31
+msgid "%s min"
+msgstr ""
+
+#: assets/js/admin-bar.js:37
+msgid "Temporary access ended"
+msgstr ""
+
+#: assets/js/admin.js:46
+msgid "Dismiss this notice."
+msgstr ""
+
+#: assets/js/admin.js:78
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: assets/js/admin.js:166
+msgid "Link copied to clipboard."
+msgstr ""
+
+#: assets/js/admin.js:169
+msgid "Copied!"
+msgstr ""
+
+#. translators: %s: current expiry.
+#: assets/js/admin.js:351
+msgid "Currently: %s"
+msgstr ""
+
+#. translators: 1: person, 2: role, 3: access level, 4: expiry.
+#: assets/js/admin.js:469
+msgid "%1$s · %2$s · %3$s · Expires: %4$s"
+msgstr ""
+
+#. translators: %s: e-mail address.
+#: assets/js/admin.js:481
+msgid "E-mail it to %s"
+msgstr ""
+
+#: assets/js/admin.js:536
+msgid "New expiry from now"
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:538
+msgid "Choose how long access for %s should last from now."
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:539
+msgid "Extend access for %s."
+msgstr ""
+
+#. translators: %s: current expiry.
+#: assets/js/admin.js:540
+msgid "Currently expires: %s."
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:598
+msgid "Sign-in link for %s copied to the clipboard."
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:607
+msgid "Generate a new link for %s?"
+msgstr ""
+
+#: assets/js/admin.js:608
+msgid "The current link stops working immediately, the usage count restarts and anyone signed in with it is signed out."
+msgstr ""
+
+#: assets/js/admin.js:609
+msgid "Generate new link"
+msgstr ""
+
+#: assets/js/admin.js:615
+msgid "New link ready"
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:637
+msgid "Revoke access for %s?"
+msgstr ""
+
+#: assets/js/admin.js:638
+msgid "The link stops working and they are signed out everywhere immediately. You can reactivate access later."
+msgstr ""
+
+#. translators: %s: person name.
+#: assets/js/admin.js:653
+msgid "Delete %s permanently?"
+msgstr ""
+
+#: assets/js/admin.js:654
+msgid "The temporary user account is deleted and cannot be restored. Any content they created is reassigned, not deleted. The activity log is kept."
+msgstr ""
+
+#. translators: %d: number of users.
+#: assets/js/admin.js:699
+msgid "Delete %d temporary users permanently?"
+msgstr ""
+
+#. translators: %d: number of access links.
+#: assets/js/admin.js:700
+msgid "Revoke %d access links?"
+msgstr ""
+
+#: assets/js/admin.js:702
+msgid "The accounts are deleted and cannot be restored. Their content is reassigned."
+msgstr ""
+
+#: assets/js/admin.js:703
+msgid "Everyone affected is signed out immediately."
+msgstr ""
+
+#: assets/js/admin.js:731
+msgid "Are you sure?"
+msgstr ""
+
+#: assets/js/admin.js:733
+msgid "Yes, revoke everything"
+msgstr ""
