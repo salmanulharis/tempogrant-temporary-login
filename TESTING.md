@@ -1,4 +1,4 @@
-# Manual testing checklist — TempoGrant – Temporary Login 1.1.0
+# Manual testing checklist — TempoGrant – Temporary Login 1.0.0
 
 Use a local or staging site. Keep one browser signed in as an administrator ("Admin") and use a
 private/incognito window (or a second browser) for the temporary user ("Guest").
@@ -74,7 +74,7 @@ Plugin screen: **Users → Temporary Access**.
 |---|---|---|
 | 6.1 | Deactivate the plugin (as Admin). | Every temporary account loses its role; Guest sessions end. |
 | 6.2 | Reactivate. | Only still-valid access is restored; expired/revoked stays disabled. |
-| 6.3 | Install `build/tempogrant-temporary-login-1.1.0.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
+| 6.3 | Install `build/tempogrant-temporary-login-1.0.0.zip` on a clean site; enable "remove all data" and delete the plugin. | Temporary users removed (content reassigned), tables and settings gone. |
 | 6.4 | Multisite: site admin creates access; another site's admin and links cannot see/use it; Network Admin → Users → Temporary Access lists all. | Isolation holds; Super Admin access only from Network Admin. |
 | 6.5 | WP-CLI: `wp tempogrant create --role=editor --expires=2h`, `wp tempogrant list`, `wp tempogrant revoke <id>`. | Link printed once; list/revoke work. |
 | 6.6 | Mobile width (≈390 px): list, dialogs, sign-in pages. | Usable without horizontal scrolling. |
@@ -83,15 +83,16 @@ Plugin screen: **Users → Temporary Access**.
 
 Use a separate site that runs Secure Temporary Login 1.0.0 or 1.0.1 with a few links in different states (active,
 scheduled, single-use and used, expired, revoked), a temporary user signed in in the Guest window, and changed
-settings. Back up the database first. (Automated version: `tests/upgrade-tests.sh`.)
+settings. Back up the database first. (Automated: `tests/upgrade-tests.sh`, `tests/upgrade-scenario-tests.sh`, `tests/upgrade-multisite-tests.sh`.)
 
 | # | Steps | Expected result |
 |---|---|---|
-| 7.1 | Install the TempoGrant ZIP and activate it, leaving Secure Temporary Login active. | Notice: the old plugin "is now TempoGrant – Temporary Login" with a **Deactivate Secure Temporary Login** link. Users → Temporary Access lists every access with unchanged status, expiry, uses and settings. |
+| 7.1 | Install the TempoGrant ZIP and activate it, leaving Secure Temporary Login active. | Plugins screen: dismissible notice explaining the upgrade with **Upgrade now**. Nothing has changed yet: Secure Temporary Login still works, TempoGrant shows no menu. No notice on other screens. |
+| 7.1b | Click **Upgrade now**. | "Upgrade complete" plus a notice that the old plugin "is now TempoGrant – Temporary Login" with a **Deactivate Secure Temporary Login** link. Users → Temporary Access lists every access with unchanged status, expiry, uses and settings. |
 | 7.2 | Guest reloads wp-admin. | Still signed in; toolbar countdown unchanged. |
 | 7.3 | Open an unused link sent before the upgrade (`…/?sectl_login=1#…`). | Signs in. Used single-use, scheduled, expired and revoked links are refused as before. |
 | 7.4 | `wp tempogrant migration status`. | `State: ready`, `status: complete`, grant and user counts. |
 | 7.5 | Click **Deactivate Secure Temporary Login**, then delete it (even with its "remove all data" setting on). | Temporary users, links, log and the Guest session are unaffected. |
 | 7.6 | Open an old bookmark `users.php?page=secure-temporary-login`. | Redirected to the TempoGrant screen. |
-| 7.7 | Rollback: reinstall Secure Temporary Login (inactive), run `wp tempogrant migration rollback`, activate Secure Temporary Login. | TempoGrant deactivated; Secure Temporary Login shows the same access, including changes made in TempoGrant. Activating TempoGrant again repeats the upgrade. |
-| 7.8 | Multisite with the old plugin network-active: activate TempoGrant on one site only. | Warning notice "ready to take over…"; nothing moves and the old plugin keeps working. Network-activate TempoGrant: the upgrade completes for all sites. |
+| 7.7 | Rollback: reinstall Secure Temporary Login (inactive), run `wp tempogrant migration rollback`, activate Secure Temporary Login. | TempoGrant deactivated; Secure Temporary Login shows the same access, including changes made in TempoGrant. Activating TempoGrant again and approving repeats the upgrade. |
+| 7.8 | Multisite with the old plugin network-active: activate TempoGrant on one site only. | Notice: TempoGrant can take over "once it is network-activated…"; nothing moves and the old plugin keeps working. Network-activate TempoGrant and approve in Network Admin → Plugins: the upgrade completes for all sites. |

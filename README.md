@@ -10,9 +10,13 @@ built from an explicit allowlist (see *Releasing*).
 User-facing documentation lives in [`readme.txt`](readme.txt) (the WordPress.org readme). The manual test plan is in
 [`TESTING.md`](TESTING.md).
 
-TempoGrant was released as **Secure Temporary Login** 1.0.0 and 1.0.1 (repository `secure-temporary-login`, renamed;
-GitHub redirects the old URLs). Version 1.1.0 introduced the new name and an in-place upgrade from the old plugin —
-see [*Upgrading from Secure Temporary Login*](#upgrading-from-secure-temporary-login).
+Before its WordPress.org release, the plugin was distributed on GitHub as **Secure Temporary Login** 1.0.0 and 1.0.1
+(repository `secure-temporary-login`, renamed; GitHub redirects the old URLs; tags `1.0.0` and `1.0.1`). TempoGrant
+restarts at **1.0.0** (Git tags `vX.Y.Z`, see *Releasing*) and includes an administrator-approved in-place upgrade from
+the old plugin — see [*Upgrading from Secure Temporary Login*](#upgrading-from-secure-temporary-login).
+
+Compliance, security and release documentation: [`docs/`](docs/) (WordPress.org checklist, security notes,
+SVN deployment).
 
 ## Identity
 
@@ -78,7 +82,7 @@ export and screenshot capture), build/, tests/, phpcs.xml.dist, README.md, TESTI
   users incur **zero** extra queries). `_tempogrant_deactivated_plugins` lists plugins a temporary user may
   switch back on; `tempogrant_per_page` is the list screen option.
 * Option `tempogrant_settings` (per site); network options `tempogrant_db_version`, `tempogrant_migration`
-  (upgrade record) and, after a rollback only, `tempogrant_migration_rolled_back`.
+  (upgrade record).
 * Cron event `tempogrant_maintenance` (hourly, per site). Object cache group `tempogrant_grants` (global).
 
 ### Security model (summary)
@@ -114,10 +118,13 @@ therefore performed by TempoGrant itself ([`includes/class-migration.php`](inclu
 
 ### What happens
 
-The first time TempoGrant loads (`plugins_loaded`, priority 1 — before either plugin boots at priority 5) on a site
-whose database holds Secure Temporary Login data (`sectl_db_version` or the `sectl_grants` table) and no TempoGrant
-data yet, it runs these idempotent steps under a MySQL named lock (`GET_LOCK`, so concurrent requests wait instead
-of racing):
+On a site whose database holds Secure Temporary Login data (`sectl_db_version` or the `sectl_grants` table) and no
+TempoGrant data yet, TempoGrant stays **dormant** after activation: it creates nothing, changes nothing, and the old
+plugin keeps working. The Plugins screen shows a dismissible notice with an **Upgrade now** button (nonce-protected
+`admin-post.php?action=tempogrant_upgrade`; `activate_plugins` + `manage_options`, or `manage_network_plugins` on
+multisite; never a temporary user). `wp tempogrant migration run` is the WP-CLI equivalent. Once approved, it runs
+these idempotent steps under a MySQL named lock (`GET_LOCK`, so concurrent requests wait instead of racing), and then
+does what activation does (tables confirmed, roles re-applied to still-valid grants only, maintenance scheduled):
 
 1. **Tables:** `{base_prefix}sectl_grants` → `tempogrant_grants` and `sectl_log` → `tempogrant_log` in **one atomic
    `RENAME TABLE`**. Rows are not rewritten: IDs, token hashes, encrypted links, statuses, roles, access levels,
@@ -136,7 +143,7 @@ are still valid, as it always has; revoked and expired grants stay disabled.)
 
 ### Backward compatibility
 
-| Old identity | Handling in 1.1.0 |
+| Old identity | Handling in TempoGrant |
 |---|---|
 | Links `/?sectl_login=1#token`, form field `sectl_access`, `?sectl_notice=` | Accepted (mapped to the new names). Token hashing and encryption keep their key-derivation labels (`sectl-token-lookup`, `sectl-token-encryption`), so every existing link, stored link and session keeps working. These labels must never change. |
 | `sectl_*` filters/actions | Still called after the `tempogrant_*` hook, via `apply_filters_deprecated` / `do_action_deprecated`. |
@@ -148,15 +155,21 @@ are still valid, as it always has; revoked and expired grants stay disabled.)
 
 ### Coexistence and the old plugin
 
-* While both plugins are active, TempoGrant removes the old plugin's `plugins_loaded` boot callback, so only one of
-  them ever enforces access and there are no duplicate hooks. TempoGrant never changes another plugin's activation
-  status (WordPress.org guideline); an admin notice asks the administrator to deactivate and delete the old plugin.
+* Before approval, TempoGrant does not interfere with the old plugin at all. After the administrator approved the
+  upgrade, and only while the old plugin is still active, TempoGrant skips the old plugin's `plugins_loaded` boot
+  callback (`remove_action`), because the old plugin would otherwise intercept old links against its now-empty
+  tables; only one plugin ever enforces access and there are no duplicate hooks. TempoGrant never changes any
+  plugin's activation status (WordPress.org guideline *Changing Active Plugins*); a notice on the Plugins screen asks
+  the administrator to deactivate and delete the old plugin (core's own deactivate link).
+* An approved upgrade that was interrupted (state `running`) resumes on the next request. A failed or conflicting
+  run is recorded and waits for the administrator; it is not retried on every request.
 * Deactivating the old plugin afterwards is harmless: its deactivation routine finds no grants under its names.
   Uninstalling it is harmless too — its `uninstall.php` only sees its own (now missing or empty) tables and
   options, so it cannot disable or delete migrated users even with "remove all data on uninstall" enabled.
 * **Multisite:** the tables are shared by all sites, so the data only moves when TempoGrant will enforce access
   everywhere the old plugin does — TempoGrant network-activated, or active on every site where the old plugin is
-  active. Until then TempoGrant stays dormant (state `pending`, admin notice) and the old plugin keeps working.
+  active — and approved by a network administrator. Until then TempoGrant stays dormant (states `awaiting`/`pending`)
+  and the old plugin keeps working.
 
 ### Upgrade procedure (recommended)
 
@@ -164,8 +177,9 @@ are still valid, as it always has; revoked and expired grants stay disabled.)
 2. Install TempoGrant from the ZIP and activate it — **leave Secure Temporary Login active** (deactivating it first
    signs temporary users out, because its deactivation disables their accounts; TempoGrant re-enables valid ones).
    On multisite, network-activate TempoGrant if the old plugin is network-active.
-3. Check `wp tempogrant migration status` (state `ready`, status `complete`) or the Temporary Access screen.
-4. Deactivate and delete Secure Temporary Login.
+3. Plugins screen → **Upgrade now** (or `wp tempogrant migration run`).
+4. Check `wp tempogrant migration status` (state `ready`, status `complete`) or the Temporary Access screen.
+5. Deactivate and delete Secure Temporary Login.
 
 ### Rollback
 
@@ -178,7 +192,7 @@ wp plugin activate secure-temporary-login # (or --network) if it is not active a
 Rollback renames the tables and keys back (including changes made in TempoGrant since the upgrade, so revoked access
 stays revoked), restores `sectl_settings` and `sectl_db_version`, retires cached grants of both plugins, and
 deactivates TempoGrant *without* running its deactivation routine (accounts stay as they are; activate the old
-plugin right away so expiry stays enforced). Activating TempoGrant again repeats the upgrade. Restoring the backup
+plugin right away so expiry stays enforced). Activating TempoGrant again and approving repeats the upgrade. Restoring the backup
 from step 1 is the fallback for anything else.
 
 ## Quality checks
@@ -202,14 +216,16 @@ Run against **local/staging** sites only — the suites create and delete users.
 
 | Suite | What it covers | Command |
 |---|---|---|
-| Upgrade (50 checks) | upgrade from Secure Temporary Login 1.0.0/1.0.1 with every grant state, links, sessions, settings, cron, coexistence, old deactivation/uninstall, idempotency, rollback and repeat, interrupted and concurrent upgrades | `WP_PATH=… BASE_URL=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-tests.sh` |
-| Integration (in-process, 125 checks; 2 need WooCommerce) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions, readable blocked-change descriptions | `wp eval-file wp-content/plugins/tempogrant-temporary-login/tests/integration-tests.php` |
-| HTTP security (37 checks; 2 need ACCESS_LOG / DORMANT_PLUGIN) | confirmation/nonce, settings-based persistence, raw options screen, REST/AJAX, app passwords, revocation, reuse, regeneration, password/XML-RPC/reset, 25-way concurrency, rate limiting, login CSRF, mid-session expiry | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… bash tests/http-security-tests.sh` |
+| Upgrade (59 checks) | dormant until approved, approval button (nonce, capability, temporary users refused), upgrade from Secure Temporary Login 1.0.0/1.0.1 with every grant state, links, sessions, settings, cron, coexistence, old deactivation/uninstall, idempotency, rollback and repeat, interrupted and concurrent resumption | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-tests.sh` |
+| Upgrade scenarios (14 checks) | old plugin deactivated first, old plugin re-activated afterwards, deactivate/reactivate after the upgrade | `WP_PATH=… BASE_URL=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-scenario-tests.sh` |
+| Multisite upgrade (18 / 15 checks) | old plugin network-active or per-site; coverage requirement, settings per site, sessions, isolation, network grants | `MODE=network\|persite WP_PATH=… BASE_URL=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-multisite-tests.sh` |
+| Integration (in-process, 129 checks; 2 need WooCommerce) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions, readable blocked-change descriptions | `wp eval-file wp-content/plugins/tempogrant-temporary-login/tests/integration-tests.php` |
+| HTTP security (46 checks; 2 need ACCESS_LOG / DORMANT_PLUGIN) | confirmation/nonce, settings-based persistence, raw options screen, REST/AJAX, app passwords, revocation, reuse, regeneration, password/XML-RPC/reset, 25-way concurrency, rate limiting and flood ceiling, login CSRF incl. cross-site POSTs, sessions not started by a link, planted e-mail addresses, mid-session expiry | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… bash tests/http-security-tests.sh` |
 | E-mail (18 checks) | link e-mails, resend with one-time token, notifications off by default, alerts, templates | `WP_PATH=… BASE_URL=… MAIL_DIR=… bash tests/email-tests.sh` |
 | Multisite (25 checks) | site isolation, temporary Super Admin restrictions, network screens, bulk deactivation, log isolation, network (de)activation | `WP_PATH=… BASE_URL=… ALPHA_PASS=… BETA_PASS=… MAIN_PASS=… bash tests/multisite-tests.sh` |
 | Browser + accessibility (65 checks on an empty list, 66 with existing access) | full admin workflow, dialogs, validation UI, mobile layout, guest pages, toolbar, live revocation; axe-core WCAG 2.1 A/AA | `cd tests/ui && npm install && TEMPOGRANT_BASE_URL=… TEMPOGRANT_ADMIN_USER=… TEMPOGRANT_ADMIN_PASS=… npm test` |
 
-The upgrade suite needs a **fresh single site** (it installs, removes and reinstalls both plugins). The release
+The upgrade suites need a **fresh** site or network each (they install, remove and reinstall both plugins). The release
 ZIPs of Secure Temporary Login are attached to the [1.0.0](../../releases/tag/1.0.0) and
 [1.0.1](../../releases/tag/1.0.1) releases.
 
@@ -240,8 +256,11 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
 5. Merge to `main`, then push a version tag — this is the only thing that triggers a release:
 
    ```bash
-   git tag 1.1.0 && git push origin 1.1.0          # stable release (commit must be on main)
-   git tag 1.1.1-rc1 && git push origin 1.1.1-rc1  # pre-release (any branch)
+   git tag v1.0.0 && git push origin v1.0.0          # stable release (commit must be on main)
+   git tag v1.0.1-rc1 && git push origin v1.0.1-rc1  # pre-release (any branch)
+
+   TempoGrant tags use a `v` prefix because the plain tags `1.0.0` and `1.0.1` are the historical Secure Temporary
+   Login releases (kept unchanged). The workflow also accepts plain `X.Y.Z` tags.
    ```
 
    [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
