@@ -99,7 +99,7 @@ On multisite, a network administrator approves the upgrade after network-activat
 
 = Does TempoGrant change other plugins? =
 
-TempoGrant never activates or deactivates any plugin. The upgrade from Secure Temporary Login runs only after an administrator approves it. After that approval, and only while Secure Temporary Login is still active, TempoGrant skips Secure Temporary Login's startup callback (on the `plugins_loaded` hook), so that only one plugin enforces your temporary access. Secure Temporary Login stays active until you deactivate it yourself on the Plugins screen. No other plugin is affected.
+TempoGrant never activates or deactivates any other plugin. (The only activation change it makes is to itself: `wp tempogrant migration rollback` deactivates TempoGrant.) The upgrade from Secure Temporary Login runs only after an administrator approves it. After that approval, and only while Secure Temporary Login is still active, TempoGrant skips Secure Temporary Login's startup callback (on the `plugins_loaded` hook), so that only one plugin enforces your temporary access. Secure Temporary Login stays active until you deactivate it yourself on the Plugins screen. No other plugin is affected.
 
 = Can I go back to Secure Temporary Login? =
 

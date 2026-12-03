@@ -158,8 +158,9 @@ are still valid, as it always has; revoked and expired grants stay disabled.)
 * Before approval, TempoGrant does not interfere with the old plugin at all. After the administrator approved the
   upgrade, and only while the old plugin is still active, TempoGrant skips the old plugin's `plugins_loaded` boot
   callback (`remove_action`), because the old plugin would otherwise intercept old links against its now-empty
-  tables; only one plugin ever enforces access and there are no duplicate hooks. TempoGrant never changes any
-  plugin's activation status (WordPress.org guideline *Changing Active Plugins*); a notice on the Plugins screen asks
+  tables; only one plugin ever enforces access and there are no duplicate hooks. TempoGrant never changes another
+  plugin's activation status (WordPress.org guideline *Changing Active Plugins*; rollback deactivates only TempoGrant
+  itself); a notice on the Plugins screen asks
   the administrator to deactivate and delete the old plugin (core's own deactivate link). The readme FAQ *Does
   TempoGrant change other plugins?* states this for users and reviewers.
 * An approved upgrade that was interrupted (state `running`) resumes on the next request. A failed or conflicting

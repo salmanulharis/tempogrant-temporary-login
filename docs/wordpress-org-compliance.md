@@ -67,7 +67,7 @@ Sources (read on the research date):
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
 | ZIP ≤ 10 MB | PASS | ≈ 132 KB. |
-| Plugin Check (static + runtime) | PASS | No errors on the installed ZIP. Re-run 2026-12-03 after the readme-only FAQ addition: static checks (Plugin Check 2.1.0, plugin installed from the rebuilt ZIP, not activated) report no errors and no warnings. Runtime checks were not repeated: every PHP, JS and CSS file is byte-identical to the build they passed on. |
+| Plugin Check (static + runtime) | PASS | No errors on the installed ZIP. Re-run 2026-12-03 after the readme-only FAQ addition: static checks (Plugin Check 2.1.0, plugin installed from the rebuilt ZIP, not activated) report no errors and no warnings; the readme check passed again after the FAQ wording fix (rollback deactivates TempoGrant itself). Runtime checks were not repeated: every PHP, JS and CSS file is byte-identical to the build they passed on. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
 | Readme size (“larger than 10k may result in errors”, RDM summary) | WARNING | readme.txt ≈ 13.5 KB; the parser accepted it (Plugin Check). Not a stated rejection reason; trim if the directory page shows truncation. |

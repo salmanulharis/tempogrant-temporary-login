@@ -22,6 +22,15 @@
 5. GitHub: merge to `main`, `git tag vX.Y.Z && git push origin vX.Y.Z` → workflow validates, lints on PHP 7.4,
    builds, verifies the ZIP and publishes the release with a SHA-256 file.
 
+## 1.0.0 release correction (2026-12-03, before the WordPress.org submission)
+
+The `v1.0.0` tag was moved once, before the plugin was submitted to WordPress.org, to add the readme FAQ *Does
+TempoGrant change other plugins?* (documentation only; every PHP, JS, CSS and translation file is unchanged and the
+version stays 1.0.0). The original tag object is preserved as `archive/v1.0.0-d5cab92` (commit `d5cab92`); its
+release asset had SHA-256 `76933b9b7404986fe6929fa7ed996a96e6f03496482bcdfc57155562423c630f`. The GitHub release notes
+record both checksums. The historical Secure Temporary Login tags `1.0.0` and `1.0.1` were not touched. Tags are not
+moved again: any later change gets a new version.
+
 ## First submission (once)
 
 Contributor and author: WordPress.org user `techbysh` (`Contributors: techbysh`, `Author: techbysh`). Then:
