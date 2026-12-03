@@ -97,6 +97,10 @@ No. Temporary users can never create, edit, promote or delete users, open regist
 
 On multisite, a network administrator approves the upgrade after network-activating TempoGrant (or activating it on every site where Secure Temporary Login is active). Deactivating Secure Temporary Login *before* installing TempoGrant also works, but it signs temporary users out (they can sign in again with their links).
 
+= Does TempoGrant change other plugins? =
+
+TempoGrant never activates or deactivates any plugin. The upgrade from Secure Temporary Login runs only after an administrator approves it. After that approval, and only while Secure Temporary Login is still active, TempoGrant skips Secure Temporary Login's startup callback (on the `plugins_loaded` hook), so that only one plugin enforces your temporary access. Secure Temporary Login stays active until you deactivate it yourself on the Plugins screen. No other plugin is affected.
+
 = Can I go back to Secure Temporary Login? =
 
 Yes. Run `wp tempogrant migration rollback` (after a database backup). It moves the data back, including changes made in TempoGrant, and deactivates TempoGrant. Then activate Secure Temporary Login 1.0.x again (if it is not active any more).

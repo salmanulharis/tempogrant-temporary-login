@@ -160,7 +160,8 @@ are still valid, as it always has; revoked and expired grants stay disabled.)
   callback (`remove_action`), because the old plugin would otherwise intercept old links against its now-empty
   tables; only one plugin ever enforces access and there are no duplicate hooks. TempoGrant never changes any
   plugin's activation status (WordPress.org guideline *Changing Active Plugins*); a notice on the Plugins screen asks
-  the administrator to deactivate and delete the old plugin (core's own deactivate link).
+  the administrator to deactivate and delete the old plugin (core's own deactivate link). The readme FAQ *Does
+  TempoGrant change other plugins?* states this for users and reviewers.
 * An approved upgrade that was interrupted (state `running`) resumes on the next request. A failed or conflicting
   run is recorded and waits for the administrator; it is not retried on every request.
 * Deactivating the old plugin afterwards is harmless: its deactivation routine finds no grants under its names.

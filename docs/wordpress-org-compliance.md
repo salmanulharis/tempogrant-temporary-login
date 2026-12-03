@@ -61,16 +61,16 @@ Sources (read on the research date):
 | Stable tag not `trunk`, matches version | PASS | `1.0.0`. |
 | Licence declared and consistent | PASS | Header and readme both GPLv2-or-later. |
 | Changing active plugins | PASS | TempoGrant never changes any plugin's activation status. (Rollback deactivates only TempoGrant itself.) |
-| Interfering with another plugin | PASS (documented) | Only after an administrator approved and completed the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), and only while that plugin is still active, TempoGrant skips that plugin's own boot callback so two plugins never enforce the same accounts. Before approval it never interferes (regression-tested); activation status is never changed; the notice links to core's own deactivation. No guideline prohibits this; explained in the readme FAQ and README. |
+| Interfering with another plugin | PASS (documented) | Only after an administrator approved the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), while that approved upgrade is running or after it completed, and only while that plugin is still active, TempoGrant skips that plugin's own `plugins_loaded` boot callback (`Migration::suppress_legacy()`) so two plugins never enforce the same accounts. Before approval it never interferes (regression-tested); activation status is never changed; the notice links to core's own deactivation. No guideline prohibits this. Disclosed in the readme FAQ "Does TempoGrant change other plugins?", in README.md (*Coexistence and the old plugin*) and in the submission's Additional Information. |
 | Update checker / phone home | PASS | None. |
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
 | ZIP ≤ 10 MB | PASS | ≈ 132 KB. |
-| Plugin Check (static + runtime) | PASS | No errors on the installed ZIP. |
+| Plugin Check (static + runtime) | PASS | No errors on the installed ZIP. Re-run 2026-12-03 after the readme-only FAQ addition: static checks (Plugin Check 2.1.0, plugin installed from the rebuilt ZIP, not activated) report no errors and no warnings. Runtime checks were not repeated: every PHP, JS and CSS file is byte-identical to the build they passed on. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
-| Readme size (“larger than 10k may result in errors”, RDM summary) | WARNING | readme.txt ≈ 13 KB; the parser accepted it (Plugin Check). Not a stated rejection reason; trim if the directory page shows truncation. |
+| Readme size (“larger than 10k may result in errors”, RDM summary) | WARNING | readme.txt ≈ 13.5 KB; the parser accepted it (Plugin Check). Not a stated rejection reason; trim if the directory page shows truncation. |
 
 ## Assets (AST)
 
