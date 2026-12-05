@@ -69,7 +69,7 @@ Sources (read on the research date):
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
-| ZIP ≤ 10 MB | PASS | 1.0.1: 138,722 bytes, 41 files. |
+| ZIP ≤ 10 MB | PASS | 138,413 bytes, 41 files (GitHub release asset, SHA-256 `e998e59f2e7f5d5649925e70eb05a94976c42faaf1eb869aa3180ee2a89701e0`). |
 | Plugin Check (static + runtime) | PASS | Final 1.0.0 build (2026-12-06, Plugin Check 2.2.0, WordPress 7.1.5 / PHP 8.4, ZIP installed): `--include-experimental --include-low-severity-errors --include-low-severity-warnings` with runtime checks → “No errors found.” Plugin Check itself requires WordPress 6.3+, so it cannot run on 6.2; its `wp_functions_compatibility` check (run separately as well) compares every call with the declared minimum 6.2 and reports nothing. The ZIP published by the release workflow has the same 41 files, verified file by file. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
@@ -105,6 +105,23 @@ development site was not used.
 | 2 | Nonces / permissions | **Hardened** | Every admin entry point (admin-post tools, upgrade, settings, REST, bulk, CLI) already checked a nonce and a capability; the HTTP suite now proves each one separately (missing, invalid, expired, other user's, other session's nonce; user without permission; direct request). Gap: signed-out sign-in nonces are not browser-bound in WordPress (user 0, no session token — NON). Bulk handler relied on the menu capability. | Sign-in nonce bound to a random HttpOnly `SameSite=Lax` per-browser cookie; GET never signs in; token authentication unchanged. Explicit capability check and action allowlist in the bulk handler. |
 | 3 | `wp_cache_get_last_changed()` needs WordPress 6.3 | **Not reproducible** | The function is `@since 4.7.0` (CGL); only the setter is 6.3 (CSL) and TempoGrant does not call it. Static audit of every called function/hook against the 6.2 core source: none newer than 6.2 (`$wpdb->prepare( '%i' )` is 6.2). Genuine 6.2.0 + PHP 7.4.33 with `WP_DEBUG`: upload, activate, create, deactivate, reactivate, migrate, delete with data removal — 20/20, no fatal, warning, notice or activation output, with and without Redis. Tables use the site charset/collation; Multisite per-site tables verified. Plugin Check `wp_functions_compatibility` passes. | Minimum stays 6.2. |
 | 4 | Guideline 11 (notices, assets) | **Mostly compliant; small fixes** | Notices were already contextual and dismissible; scripts/styles enqueued only on TempoGrant's screen and the sign-in page. Four CSS selectors were global. | Selectors scoped; temporary-user notice dismissible. |
+
+### Final test results (1.0.0, 2026-12-06)
+
+| Suite | Environment | Result |
+|---|---|---|
+| Lifecycle via the admin UI, GitHub release ZIP (upload, activate, grant, sign-in, deactivate, reactivate, uninstall with data removal, debug log) | 6.2.0 / PHP 7.4.33 + Redis; 7.1.5 / PHP 8.4.15 | 20/20 each |
+| Plugin Check 2.2.0, static + runtime, experimental and low-severity included | 7.1.5 / PHP 8.4 (Plugin Check needs 6.3+) | No errors |
+| PHPCS (WordPress standard), PHPCompatibility 7.4+ | — | 0 violations |
+| PHP lint | 7.4, 8.4 | clean |
+| Legacy import | 6.2 / 7.4 and 7.1.5 / 8.4 | 68/68 each |
+| Integration | 7.1.5 + WooCommerce | 137/137 |
+| HTTP security (incl. sign-in CSRF and every admin entry point) | 6.2 + Redis, 7.1.5, 7.1.5 + WooCommerce | 88/88 each |
+| E-mail | 7.1.5 | 18/18 |
+| Multisite isolation | 7.1.5 network | 25/25 |
+| Upgrade from Secure Temporary Login (single, scenarios, network, per-site) | 6.2 + Redis and 7.1.5 | 61/61, 61/61, 14/14, 18/18, 15/15 |
+| Browser + accessibility (axe-core WCAG 2.1 A/AA) | 7.1.5; 6.2 | 66/66; 64/65 (core `unload` note below) |
+| Release workflow (tag, version, PHP 7.4 lint, build, ZIP verification) | GitHub Actions | success; ZIP files identical to the tagged commit |
 
 Browser note: the WordPress 6.2 admin logs a Chrome “Permissions policy violation: unload” from core's own
 `jquery-migrate`/`utils` bundle, also with TempoGrant deactivated; TempoGrant's JavaScript does not use `unload`, and
