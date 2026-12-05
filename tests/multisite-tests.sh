@@ -13,7 +13,14 @@ pass=0
 fail=0
 t() { if [ "$2" = "1" ]; then pass=$((pass + 1)); echo "  PASS  $1"; else fail=$((fail + 1)); echo "  FAIL  $1 ${3:-}"; fi; }
 W() { (cd "$WP_PATH" && wp --url="$M/" "$@" 2>/dev/null | grep -v -E "^(Deprecated|Failed loading|$)"); }
-open() { local u="$1"; shift; curl -sk "$@" --data-urlencode "tempogrant_access=${u##*#}" "${u%%\?*}"; } # what the landing-page script does
+# open URL [curl args]: what the landing-page script does: load the landing page (browser-binding cookie + nonce),
+# then POST the fragment token with that nonce, in one cookie jar ($JAR; default: a fresh one = a new browser).
+open() {
+	local u="$1" j n; shift
+	j="${JAR:-$(mktemp)}"
+	n=$(curl -sk -b "$j" -c "$j" "${u%%#*}" | grep -o 'name="_tempogrant_open" value="[^"]*"' | sed 's/.*value="//;s/"//')
+	curl -sk -b "$j" -c "$j" "$@" --data-urlencode "tempogrant_access=${u##*#}" --data-urlencode "_tempogrant_open=$n" "${u%%\?*}"
+}
 login() { curl -sk -c "$T/$1" -b "wordpress_test_cookie=WP%20Cookie%20check" -o /dev/null -d "log=$2&pwd=$3&testcookie=1" "$4/wp-login.php"; curl -sk -b "$T/$1" "$4/wp-admin/admin-ajax.php?action=rest-nonce"; }
 rest() { local jar=$1 nonce=$2; shift 2; curl -sk -b "$T/$jar" -H "X-WP-Nonce: $nonce" -H "Content-Type: application/json" -o "$T/out" -w "%{http_code}" "$@"; }
 json() { php -r '$d=json_decode(file_get_contents($argv[1]),true); $v=$d; foreach(explode(".",$argv[2]) as $k){ $v=$v[$k]??""; } echo $v;' "$T/out" "$1" 2>/dev/null | tail -1; }

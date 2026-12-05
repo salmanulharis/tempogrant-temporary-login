@@ -13,7 +13,12 @@ t() { if [ "$2" = "1" ]; then pass=$((pass+1)); echo "  PASS  $1"; else fail=$((
 W() { wp --path="$WP_PATH" "$@" 2>&1 | grep -v -E "^(Deprecated|PHP Deprecated|Failed loading)|^$" | tr -d '\r'; }
 Q() { printf '%s' '<?php global $wpdb; foreach ( (array) $wpdb->get_results( $args[0], ARRAY_N ) as $x ) { echo implode( "\t", $x ), "\n"; }' > "$T/q.php"; W eval-file "$T/q.php" "$1" --skip-plugins --skip-themes; }
 eq() { [ "$1" = "$2" ] && echo 1 || echo 0; }
-signin() { curl -sk -c "$1" -o /dev/null -w "%{http_code}" --data-urlencode "tempogrant_access=${2##*#}" "$B/" | tr -d '\r'; }
+# signin JAR URL [FIELD] [TARGET]: what the landing-page script does, in one cookie jar: load the landing page
+# (TempoGrant: browser-binding cookie + nonce; Secure Temporary Login before the upgrade: no nonce), then POST the token.
+signin() {
+	local n; n=$(curl -sk -b "$1" -c "$1" "${2%%#*}" | grep -o 'name="_tempogrant_open" value="[^"]*"' | sed 's/.*value="//;s/"//')
+	curl -sk -b "$1" -c "$1" -o /dev/null -w "%{http_code}" --data-urlencode "${3:-tempogrant_access}=${2##*#}" ${n:+--data-urlencode "_tempogrant_open=$n"} "${4:-$B/}" | tr -d '\r'
+}
 admin_ok() { curl -sk -b "$1" -o /dev/null -w "%{http_code}" "$B/wp-admin/$2" | tr -d '\r'; }
 role_of() { W user get "$1" --field=roles; }
 P="$(W eval 'global $wpdb; echo $wpdb->base_prefix;' --skip-plugins --skip-themes)"

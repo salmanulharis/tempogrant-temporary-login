@@ -347,6 +347,68 @@ $svc->regenerate( $rg['grant'], $admin_id );
 clean_user_cache( $rg['grant']->user_id );
 t( 'new link also rotates the account password', get_userdata( $rg['grant']->user_id )->user_pass !== $before );
 
+echo "== Bulk actions: nonce (CSRF) and permission (authorization) are checked separately\n";
+// wp_die() and redirects end the request; turn them into exceptions so each case can be observed.
+$die_handler = static function () {
+	return static function ( $message, $title = '', $args = array() ) {
+		throw new RuntimeException( 'die:' . ( is_array( $args ) && isset( $args['response'] ) ? $args['response'] : 500 ) );
+	};
+};
+$no_redirect = static function () {
+	throw new RuntimeException( 'redirect' );
+};
+add_filter( 'wp_die_handler', $die_handler, PHP_INT_MAX );
+add_filter( 'wp_redirect', $no_redirect, PHP_INT_MIN );
+$bulk = static function ( $user_id, $nonce, $grant_id ) {
+	wp_set_current_user( $user_id );
+	$_REQUEST = array( 'action' => 'revoke', 'grant' => array( $grant_id ), '_wpnonce' => $nonce );
+	$_GET     = $_REQUEST;
+	try {
+		( new TempoGrant\TemporaryLogin\Admin\Admin( Plugin::instance() ) )->load();
+		return 'returned';
+	} catch ( RuntimeException $e ) {
+		return $e->getMessage();
+	} finally {
+		$_REQUEST = array();
+		$_GET     = array();
+	}
+};
+$bg     = $svc->create( array( 'label' => 'QA bulk', 'role' => 'subscriber', 'expiry_type' => 'preset', 'expiry_preset' => '1d' ), $admin_id );
+$made[] = $bg['grant'];
+$bid    = $bg['grant']->id;
+$still  = static function () use ( $p, $bid ) {
+	return Grant::STATUS_ACTIVE === $p->repo->get( $bid, true )->status;
+};
+wp_set_current_user( $editor_id );
+$editor_nonce = wp_create_nonce( 'bulk-grants' );
+wp_set_current_user( $admin_id );
+$admin_nonce = wp_create_nonce( 'bulk-grants' );
+$old_nonce   = substr( wp_hash( ( wp_nonce_tick() - 2 ) . '|bulk-grants|' . $admin_id . '|' . wp_get_session_token(), 'nonce' ), -12, 10 );
+t( 'bulk: missing nonce refused (403), nothing changed', 'die:403' === $bulk( $admin_id, '', $bid ) && $still() );
+t( 'bulk: invalid nonce refused (403), nothing changed', 'die:403' === $bulk( $admin_id, '0123456789', $bid ) && $still() );
+t( 'bulk: expired nonce refused (403), nothing changed', 'die:403' === $bulk( $admin_id, $old_nonce, $bid ) && $still() );
+t( "bulk: another user's nonce refused (403), nothing changed", 'die:403' === $bulk( $admin_id, $editor_nonce, $bid ) && $still() );
+t( 'bulk: valid nonce without permission refused (403), nothing changed', 'die:403' === $bulk( $editor_id, $editor_nonce, $bid ) && $still() );
+add_filter( 'tempogrant_manage_capability', function () { return 'edit_posts'; } );
+t( 'bulk: valid nonce, page capability, but grant out of scope: not changed', 'redirect' === $bulk( $editor_id, $editor_nonce, $bid ) && $still() );
+remove_all_filters( 'tempogrant_manage_capability' );
+t( 'bulk: unknown action ignored before any check', 'returned' === ( function () use ( $admin_id, $bid ) {
+	wp_set_current_user( $admin_id );
+	$_REQUEST = array( 'action' => 'delete_everything', 'grant' => array( $bid ) );
+	try {
+		( new TempoGrant\TemporaryLogin\Admin\Admin( Plugin::instance() ) )->load();
+		return 'returned';
+	} catch ( RuntimeException $e ) {
+		return $e->getMessage();
+	} finally {
+		$_REQUEST = array();
+	}
+} )() && $still() );
+t( 'bulk: control: valid nonce and permission revokes', 'redirect' === $bulk( $admin_id, $admin_nonce, $bid ) && ! $still() );
+remove_filter( 'wp_die_handler', $die_handler, PHP_INT_MAX );
+remove_filter( 'wp_redirect', $no_redirect, PHP_INT_MIN );
+wp_set_current_user( $admin_id );
+
 // Cleanup.
 foreach ( $made as $g ) {
 	if ( $g instanceof Grant && $p->repo->get( $g->id, true ) ) {

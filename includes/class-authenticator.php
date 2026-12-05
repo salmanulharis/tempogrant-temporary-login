@@ -6,8 +6,12 @@
  *   1. Shape check, then per-IP rate limit for unknown tokens.
  *   2. Fresh database lookup by keyed hash; rules checked (status, schedule,
  *      expiry, usage limit, IP allowlist, site).
- *   3. By default a confirmation page is shown and the sign-in happens on POST,
- *      so link scanners and previews cannot consume a link.
+ *   3. A sign-in only ever happens on a POST carrying a valid nonce that is bound to
+ *      this browser (CSRF protection on top of the token, which is the credential):
+ *      the confirmation page's nonce, or, for links that skip confirmation, the
+ *      landing page's nonce. Anything else (a GET, a missing, invalid, expired or
+ *      other-browser nonce) shows the confirmation page, so link scanners, previews
+ *      and other sites cannot consume a link or sign anyone in.
  *   4. The use is recorded with one atomic conditional UPDATE, which re-checks
  *      every rule; only then is the auth cookie issued.
  *
@@ -30,6 +34,11 @@ final class Authenticator {
 	 */
 	const FLOOD_CEILING = 500;
 	const OPEN          = 'tempogrant_login';
+
+	/**
+	 * Prefix of the cookie that binds sign-in nonces to one browser (COOKIEHASH is appended).
+	 */
+	const BROWSER_COOKIE = 'tempogrant_csrf_';
 
 	/**
 	 * Parameters of Secure Temporary Login 1.0.x. Links sent before the upgrade use them,
@@ -134,14 +143,76 @@ final class Authenticator {
 		if ( ! isset( $_REQUEST[ self::PARAM ] ) ) {
 			return;
 		}
-		// POST + nonce = confirmed sign-in. POST without nonce = link opened (token in the body).
-		// GET ?tempogrant_access=<token> is still accepted for links pasted in that older form.
+		// POST + confirmation nonce = confirmed sign-in. POST + landing-page nonce = link opened.
+		// Both nonces are verified in handle(). GET ?tempogrant_access=<token> (links pasted in that
+		// older form) only ever shows the confirmation page: a GET never signs anyone in.
 		$confirmed = $is_post && isset( $_POST['_tempogrant_nonce'] );
 		$token     = $is_post && isset( $_POST[ self::PARAM ] ) ? wp_unslash( $_POST[ self::PARAM ] ) : wp_unslash( $_GET[ self::PARAM ] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by Token::is_well_formed().
+		$opened    = $is_post && isset( $_POST['_tempogrant_open'] ) ? sanitize_text_field( wp_unslash( $_POST['_tempogrant_open'] ) ) : '';
 		// phpcs:enable
 
 		$this->send_headers();
-		$this->handle( is_string( $token ) ? $token : '', $confirmed );
+		$this->handle( is_string( $token ) ? $token : '', $confirmed, $opened );
+	}
+
+	/**
+	 * Secret that binds sign-in nonces to this browser.
+	 *
+	 * WordPress nonces of signed-out visitors are the same for everyone (user 0, no session), so
+	 * on their own they would not stop another site from replaying a nonce it fetched itself. A
+	 * random value in an HttpOnly cookie, mixed into the nonce action, makes every nonce valid only
+	 * in the browser it was issued to. Signed-in users' nonces are also bound to their session.
+	 *
+	 * @param bool $create Set the cookie when it is missing (only before output, on our own pages).
+	 * @return string 32 hex characters, or '' when missing and not created.
+	 */
+	private function browser_binding( $create ) {
+		$name  = self::BROWSER_COOKIE . COOKIEHASH;
+		$value = isset( $_COOKIE[ $name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+		if ( 1 === preg_match( '/^[a-f0-9]{32}$/', $value ) ) {
+			return $value;
+		}
+		if ( ! $create || headers_sent() ) {
+			return '';
+		}
+		$value = bin2hex( random_bytes( 16 ) );
+		setcookie(
+			$name,
+			$value,
+			array(
+				'expires'  => 0,
+				'path'     => COOKIEPATH ? COOKIEPATH : '/',
+				'domain'   => COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+		$_COOKIE[ $name ] = $value;
+		return $value;
+	}
+
+	/**
+	 * Nonce action bound to this browser.
+	 *
+	 * @param string $action  Base action.
+	 * @param string $binding Browser binding.
+	 * @return string
+	 */
+	private static function bound_action( $action, $binding ) {
+		return $action . '|' . $binding;
+	}
+
+	/**
+	 * Verifies a nonce bound to this browser. Fails when the binding cookie is missing.
+	 *
+	 * @param string $nonce  Nonce.
+	 * @param string $action Base action.
+	 * @return bool
+	 */
+	private function verify_bound_nonce( $nonce, $action ) {
+		$binding = $this->browser_binding( false );
+		return '' !== $binding && '' !== $nonce && false !== wp_verify_nonce( $nonce, self::bound_action( $action, $binding ) );
 	}
 
 	/**
@@ -181,6 +252,7 @@ final class Authenticator {
 				'status'     => 200,
 				'title'      => __( 'Signing in', 'tempogrant-temporary-login' ),
 				'action_url' => home_url( '/' ),
+				'nonce'      => wp_create_nonce( self::bound_action( 'tempogrant_open', $this->browser_binding( true ) ) ),
 			)
 		);
 	}
@@ -188,11 +260,12 @@ final class Authenticator {
 	/**
 	 * Main handler.
 	 *
-	 * @param string $token   Token.
-	 * @param bool   $confirmed Confirmation submitted (POST with nonce).
+	 * @param string $token     Token.
+	 * @param bool   $confirmed Confirmation submitted (POST with the confirmation nonce).
+	 * @param string $opened    Landing-page nonce (POST from the landing page), or ''.
 	 * @return void
 	 */
-	private function handle( $token, $confirmed ) {
+	private function handle( $token, $confirmed, $opened = '' ) {
 		$ip = Util::client_ip();
 
 		// A valid link is never refused because of other people's failed attempts from the
@@ -220,17 +293,20 @@ final class Authenticator {
 			exit;
 		}
 
-		// Always confirm when someone else is signed in: a link embedded in another page must
-		// never silently sign an administrator out and into a temporary account.
-		if ( ( $grant->require_confirm || $current->exists() ) && ! $confirmed ) {
-			$this->render_confirmation( $grant, $token, '' );
+		if ( $confirmed ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- This is the nonce verification.
+			$nonce = isset( $_POST['_tempogrant_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_tempogrant_nonce'] ) ) : '';
+			if ( ! $this->verify_bound_nonce( $nonce, 'tempogrant_confirm_' . $grant->id ) ) {
+				$this->render_confirmation( $grant, $token, __( 'Your confirmation expired. Please try again. If this keeps happening, allow cookies for this site.', 'tempogrant-temporary-login' ) );
+			}
+			$this->login( $grant, $token, $ip );
 		}
 
-		if ( $confirmed ) {
-			$nonce = isset( $_POST['_tempogrant_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_tempogrant_nonce'] ) ) : '';
-			if ( ! wp_verify_nonce( $nonce, 'tempogrant_confirm_' . $grant->id ) ) {
-				$this->render_confirmation( $grant, $token, __( 'Your confirmation expired. Please try again.', 'tempogrant-temporary-login' ) );
-			}
+		// Without the confirmation step, only a POST from the landing page with its valid nonce
+		// signs in. Always confirm when someone else is signed in: a link embedded in another page
+		// must never silently sign an administrator out and into a temporary account.
+		if ( $grant->require_confirm || $current->exists() || ! $this->verify_bound_nonce( $opened, 'tempogrant_open' ) ) {
+			$this->render_confirmation( $grant, $token, '' );
 		}
 
 		$this->login( $grant, $token, $ip );
@@ -457,7 +533,7 @@ final class Authenticator {
 				'role'       => $this->service->role_label( $grant ),
 				'expires'    => $this->expiry_phrase( $grant ),
 				'token'      => $token,
-				'nonce'      => wp_create_nonce( 'tempogrant_confirm_' . $grant->id ),
+				'nonce'      => wp_create_nonce( self::bound_action( 'tempogrant_confirm_' . $grant->id, $this->browser_binding( true ) ) ),
 				'current'    => $current->exists() ? $current->display_name : '',
 				'error'      => $error,
 				'action_url' => home_url( '/' ),

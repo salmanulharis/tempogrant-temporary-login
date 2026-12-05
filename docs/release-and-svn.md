@@ -2,9 +2,9 @@
 
 ## Versions and tags
 
-* TempoGrant starts at **1.0.0**. Git tags use a **`v` prefix** (`v1.0.0`) because the plain tags `1.0.0` and
-  `1.0.1` are the historical releases of Secure Temporary Login and are kept unchanged. The release workflow accepts
-  `vX.Y.Z` / `vX.Y.Z-rcN` (and plain `X.Y.Z` for compatibility); assets are named `tempogrant-temporary-login-X.Y.Z.zip`.
+* TempoGrant's first release is **1.0.0**, published on GitHub as the single release `v1.0.0` (Git tags use a
+  **`v` prefix**). The release workflow accepts `vX.Y.Z` / `vX.Y.Z-rcN` (and plain `X.Y.Z` for compatibility);
+  assets are named `tempogrant-temporary-login-X.Y.Z.zip`.
 * WordPress.org SVN tags are plain numbers (`tags/1.0.0`); the WordPress.org SVN repository has no history yet, so
   there is no conflict there.
 * Database and migration logic never compare plugin version numbers: the schema uses `TEMPOGRANT_DB_VERSION` (1)
@@ -14,7 +14,7 @@
 
 1. Version in `tempogrant-temporary-login.php` (`Version:` and `TEMPOGRANT_VERSION`) and `readme.txt` (`Stable tag:`,
    changelog `= X.Y.Z =`); `build/build-zip.php` refuses to build if they disagree.
-2. `wp i18n make-pot . languages/tempogrant-temporary-login.pot --domain=tempogrant-temporary-login --exclude=languages,tests,build,tools,design,docs,reference-plugin,node_modules`
+2. `wp i18n make-pot . languages/tempogrant-temporary-login.pot --slug=tempogrant-temporary-login --domain=tempogrant-temporary-login --exclude=tests,build,tools,design,docs,reference-plugin,node_modules,vendor --headers='{"Report-Msgid-Bugs-To":"https://wordpress.org/support/plugin/tempogrant-temporary-login"}'`
 3. `phpcs`, the test suites (README → Tests), Plugin Check (with runtime checks) on the installed ZIP:
    `wp plugin check tempogrant-temporary-login --require=./wp-content/plugins/plugin-check/cli.php`
 4. `php build/build-zip.php` → `build/tempogrant-temporary-login-X.Y.Z.zip` (one `tempogrant-temporary-login/`
@@ -22,14 +22,15 @@
 5. GitHub: merge to `main`, `git tag vX.Y.Z && git push origin vX.Y.Z` → workflow validates, lints on PHP 7.4,
    builds, verifies the ZIP and publishes the release with a SHA-256 file.
 
-## 1.0.0 release correction (2026-12-03, before the WordPress.org submission)
+## Release history
 
-The `v1.0.0` tag was moved once, before the plugin was submitted to WordPress.org, to add the readme FAQ *Does
-TempoGrant change other plugins?* (documentation only; every PHP, JS, CSS and translation file is unchanged and the
-version stays 1.0.0). The original tag object is preserved as `archive/v1.0.0-d5cab92` (commit `d5cab92`); its
-release asset had SHA-256 `76933b9b7404986fe6929fa7ed996a96e6f03496482bcdfc57155562423c630f`. The GitHub release notes
-record both checksums. The historical Secure Temporary Login tags `1.0.0` and `1.0.1` were not touched. Tags are not
-moved again: any later change gets a new version.
+The corrections requested in the first WordPress.org review (see `docs/security.md` and
+`docs/wordpress-org-compliance.md`) are part of 1.0.0, because the plugin had not been approved yet. On 2026-12-06
+the GitHub releases and tags were consolidated into one stable release, `v1.0.0`, built by the release workflow from
+the final commit. Retired: the Secure Temporary Login releases and tags `1.0.0`/`1.0.1`, the earlier `v1.0.0`
+release (asset SHA-256 `77ad61ee…ab62f`) and the tag `archive/v1.0.0-d5cab92`. All of their commits are still in
+`main`; release assets, release metadata, tag objects and a bundle of every ref were archived locally before the
+removal. From now on tags are never moved: any later change gets a new version.
 
 ## First submission (once)
 

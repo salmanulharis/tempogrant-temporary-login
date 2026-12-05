@@ -1,7 +1,18 @@
 # Security notes — TempoGrant – Temporary Login 1.0.0
 
 The full security model is summarised in the repository [README](../README.md#security-model-summary). This file
-records the 1.0.0 release audit and the limitations that cannot be removed.
+records the release audits and the limitations that cannot be removed.
+
+## WordPress.org review corrections (2026-12-05, included in 1.0.0 before approval)
+
+| # | Severity | Finding | Fix | Regression test |
+|---|---|---|---|---|
+| R1 | High | Import from Temporary Login Without Password: `_wtlwp_expire` holds a timestamp for fixed expiries but the *mode key* (e.g. `day_after_access`) for after-first-access links until first use, when it is replaced by `now + duration`. 1.0.0 imported an already-used after-access account as active and unused, so its countdown restarted. | `Legacy_Importer::legacy_expiry()` derives status, mode and expiry from `_wtlwp_expire`, `_wtlwp_last_login` and `_wtlwp_login_count`. Known keys on unused accounts become “after first use” (not started); used accounts with a key, unknown keys, empty, zero, non-numeric, out-of-range and past values import **expired** (fail closed) with an explanatory note. Use count is preserved; repeated imports skip existing accounts. | `tests/legacy-import-tests.php` (68 checks: every mode, used/unused/expired/disabled/malformed, consume does not restart, repeated import, authorization). |
+| R2 | Medium | Sign-in nonces for signed-out visitors are the same for everyone (user 0, no session token), so they did not bind the sign-in POST to the browser that loaded the landing page. | The landing page sets a random HttpOnly, `SameSite=Lax` session cookie `tempogrant_csrf_<COOKIEHASH>`; the open and confirmation nonces are created and verified with that value in the action. Missing, invalid, expired or cross-browser nonces show the confirmation page instead of signing in. A GET never signs in. Token checks are unchanged. | HTTP suite “Sign-in CSRF” (GET, no/invalid/empty/expired nonce, no cookie, other browser, wrong cookie name, previous tick accepted, confirmation nonce cross-session). |
+| R3 | Low | Bulk actions relied on the menu capability; the handler itself checked only the nonce. | Action allowlist, `check_admin_referer( 'bulk-grants' )`, then an explicit `can_manage()` check (403). | HTTP “Admin entry points” (editor, missing/invalid/expired/other-user nonces); integration “Bulk actions”. |
+| R4 | Low | Two admin CSS selectors (`[aria-invalid]`, `.button.is-busy`) and two access-page selectors (`*`, `h1`) were not scoped. | Scoped to `.tempogrant-wrap`/`.tempogrant-dialog` and `.tempogrant-access`. The locked-settings notice for temporary users is dismissible. | Browser suite (axe), visual check. |
+
+Not a defect: `wp_cache_get_last_changed()` exists since WordPress 4.7 (only `wp_cache_set_last_changed()` is 6.3, and it is not used). Verified on a genuine WordPress 6.2.0 / PHP 7.4.33 install, with and without a Redis object cache (see `docs/wordpress-org-compliance.md`).
 
 ## 1.0.0 release audit (2026-12-02)
 
@@ -38,8 +49,11 @@ Static analysis: PHPStan level 5 with WordPress stubs — no defects; remaining 
 * **Super Admins bypass most capability checks.** Some core network screens check Super Admin status directly.
 * **A link is a secret wherever it was shared** (e-mail, chat, browser history until the landing page loads).
 * **Behind a reverse proxy** the IP allowlist needs the real client address (`tempogrant_client_ip` filter).
-* **Cross-site POST protection relies on browser headers** (`Sec-Fetch-Site`, `Origin`); very old browsers send
-  neither. The confirmation page (default on) remains the main defence against link scanners.
+* **Cross-site POST refusal relies on browser headers** (`Sec-Fetch-Site`, `Origin`); very old browsers send
+  neither. Every sign-in additionally needs a nonce bound to the browser's own `tempogrant_csrf_*`
+  cookie, which another site can neither read nor set. A browser that blocks cookies cannot sign in (it could not
+  keep a session anyway). Anyone who *opens* a link that skips confirmation is signed in by design: that is what
+  the link is for. The confirmation page (default on) remains the main defence against link scanners.
 * **Multisite per-site activation:** protections run only on sites where TempoGrant is active. Temporary accounts
   have no role elsewhere, sessions must come from a link, and e-mail addresses are removed; network-activate for
   the strongest guarantees.

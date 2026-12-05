@@ -36,6 +36,7 @@ $tempogrant_site = get_bloginfo( 'name' );
 			<noscript><p class="tempogrant-error"><?php esc_html_e( 'Please enable JavaScript to use this sign-in link. It keeps the private part of the link out of server logs.', 'tempogrant-temporary-login' ); ?></p></noscript>
 			<form method="post" action="<?php echo esc_url( $view['action_url'] ); ?>" id="tempogrant-open-form">
 				<input type="hidden" name="tempogrant_access" value="">
+				<input type="hidden" name="_tempogrant_open" value="<?php echo esc_attr( $view['nonce'] ); ?>">
 			</form>
 			<?php wp_print_scripts( array( 'tempogrant-access' ) ); ?>
 

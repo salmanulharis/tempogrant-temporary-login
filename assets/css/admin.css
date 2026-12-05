@@ -358,7 +358,8 @@
 }
 
 .tempogrant-field-error { margin: 4px 0 0; color: var(--tempogrant-red); font-weight: 600; }
-[aria-invalid="true"] { border-color: var(--tempogrant-red) !important; box-shadow: 0 0 0 1px var(--tempogrant-red) !important; }
+.tempogrant-wrap [aria-invalid="true"],
+.tempogrant-dialog [aria-invalid="true"] { border-color: var(--tempogrant-red) !important; box-shadow: 0 0 0 1px var(--tempogrant-red) !important; }
 
 .tempogrant-dialog .notice.inline { margin: 8px 0 12px; }
 
@@ -393,7 +394,8 @@
 .button.tempogrant-button-danger:hover,
 .button-primary.tempogrant-button-danger:hover { background: #8a2424; border-color: #8a2424; color: #fff; }
 
-.button.is-busy { opacity: .7; cursor: progress; }
+.tempogrant-wrap .button.is-busy,
+.tempogrant-dialog .button.is-busy { opacity: .7; cursor: progress; }
 
 /* Settings ------------------------------------------------------------- */
 

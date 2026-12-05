@@ -53,6 +53,7 @@ final class Privacy {
 			wp_add_privacy_policy_content(
 				__( 'TempoGrant', 'tempogrant-temporary-login' ),
 				'<p>' . esc_html__( 'When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator.', 'tempogrant-temporary-login' ) . '</p>'
+					. '<p>' . esc_html__( 'Opening a temporary sign-in link sets a strictly necessary security cookie that contains only a random value. It protects the sign-in against cross-site request forgery and is deleted when you close your browser.', 'tempogrant-temporary-login' ) . '</p>'
 			);
 		}
 	}

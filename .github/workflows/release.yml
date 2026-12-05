@@ -3,8 +3,7 @@
 #   Stable release:  git tag v1.0.0      && git push origin v1.0.0
 #   Pre-release:     git tag v1.0.1-rc1  && git push origin v1.0.1-rc1
 #
-# TempoGrant tags carry a "v" prefix: the plain tags 1.0.0 and 1.0.1 belong to the plugin's previous
-# releases as Secure Temporary Login and are kept unchanged. Plain X.Y.Z tags are still accepted.
+# TempoGrant tags carry a "v" prefix (v1.0.0 is the first release). Plain X.Y.Z tags are still accepted.
 #
 # Pushes and commits to branches never run this workflow.
 # WordPress.org SVN deployment is intentionally not part of this workflow yet.

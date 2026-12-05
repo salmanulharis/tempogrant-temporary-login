@@ -315,17 +315,21 @@ final class Admin {
 		}
 		$ids = isset( $_REQUEST['grant'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['grant'] ) ) : array();
 		// phpcs:enable
-		if ( '' === $action || ! $ids ) {
-			return;
-		}
-		check_admin_referer( 'bulk-grants' );
-
 		$extend = array(
 			'extend_1d'  => DAY_IN_SECONDS,
 			'extend_7d'  => WEEK_IN_SECONDS,
 			'extend_30d' => MONTH_IN_SECONDS,
 		);
-		$actor  = get_current_user_id();
+		if ( '' === $action || ! $ids || ! ( in_array( $action, array( 'revoke', 'delete' ), true ) || isset( $extend[ $action ] ) ) ) {
+			return;
+		}
+		// CSRF protection (nonce), then authorization: the page capability here, each grant's
+		// scope (site, role, access level) in the loop below.
+		check_admin_referer( 'bulk-grants' );
+		$actor = get_current_user_id();
+		if ( ! $this->plugin->service->can_manage( $actor ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'tempogrant-temporary-login' ), '', array( 'response' => 403 ) );
+		}
 		$done   = 0;
 		$failed = 0;
 		foreach ( $ids as $id ) {
@@ -338,12 +342,10 @@ final class Admin {
 				$result = $this->plugin->service->revoke( $grant, $actor );
 			} elseif ( 'delete' === $action ) {
 				$result = $this->plugin->service->delete( $grant, $actor );
-			} elseif ( isset( $extend[ $action ] ) ) {
+			} else {
 				$result = Grant::STATUS_REVOKED === $grant->status
 					? $this->plugin->service->reactivate( $grant, array( 'by' => $extend[ $action ] ), $actor )
 					: $this->plugin->service->extend( $grant, array( 'by' => $extend[ $action ] ), $actor );
-			} else {
-				return;
 			}
 			if ( is_wp_error( $result ) ) {
 				++$failed;

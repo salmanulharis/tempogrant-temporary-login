@@ -1,6 +1,6 @@
 # WordPress.org compliance checklist — TempoGrant – Temporary Login 1.0.0
 
-Research date: 2026-12-02. Statuses: **PASS**, **FAIL**, **WARNING**, **N/A**, **MANUAL** (needs a person). "Req." marks
+Research date: 2026-12-02; updated 2026-12-05 for the first review (see *Review findings*). Statuses: **PASS**, **FAIL**, **WARNING**, **N/A**, **MANUAL** (needs a person). "Req." marks
 requirements the directory states as mandatory; "Rec." marks recommendations.
 
 Sources (read on the research date):
@@ -16,6 +16,9 @@ Sources (read on the research date):
 | MAKE | https://make.wordpress.org/plugins/ (2026-09-09: automated security review and 6-hour cooldown for every release) |
 | SEC | https://developer.wordpress.org/apis/security/ |
 | PC | https://wordpress.org/plugins/plugin-check/ (Plugin Check 2.2.0) |
+| NON | https://developer.wordpress.org/apis/security/nonces/ |
+| CGL | https://developer.wordpress.org/reference/functions/wp_cache_get_last_changed/ (`@since 4.7.0`) |
+| CSL | https://developer.wordpress.org/reference/functions/wp_cache_set_last_changed/ (`@since 6.3.0`) |
 
 ## Guidelines (DPG 1–18)
 
@@ -31,7 +34,7 @@ Sources (read on the research date):
 | 8 | No remote code / external updates | Req. | PASS | No update checker, no remote assets. |
 | 9 | Legal and honest | Req. | PASS | Readme states limitations honestly. |
 | 10 | No unsolicited credit links | Req. | PASS | None. |
-| 11 | No dashboard hijacking; site-wide notices dismissible | Req. | PASS | Upgrade notices only on the Plugins screen, `is-dismissible`; no ads/upsells. |
+| 11 | No dashboard hijacking; site-wide notices dismissible | Req. | PASS | Upgrade notices only on the Plugins screen, `is-dismissible`; other notices only on TempoGrant's own screen or (for temporary users) the two locked settings screens, also dismissible; assets only on TempoGrant's screen and sign-in page; all CSS scoped to plugin wrappers; no ads/upsells. Security warnings (full access, legacy plugin still active) kept. |
 | 12 | Readme not spammy; ≤ 5 tags | Req. | PASS | 5 tags, no keyword stuffing. |
 | 13 | No bundled core libraries | Req. | PASS | Uses core `wp-api-fetch`, `wp-i18n`, `wp-a11y`; bundles nothing. |
 | 14 | Avoid frequent commits | Rec. | MANUAL | Release discipline. |
@@ -66,8 +69,8 @@ Sources (read on the research date):
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
-| ZIP ≤ 10 MB | PASS | ≈ 132 KB. |
-| Plugin Check (static + runtime) | PASS | No errors on the installed ZIP. Re-run 2026-12-03 after the readme-only FAQ addition: static checks (Plugin Check 2.1.0, plugin installed from the rebuilt ZIP, not activated) report no errors and no warnings; the readme check passed again after the FAQ wording fix (rollback deactivates TempoGrant itself). Runtime checks were not repeated: every PHP, JS and CSS file is byte-identical to the build they passed on. |
+| ZIP ≤ 10 MB | PASS | 1.0.1: 138,722 bytes, 41 files. |
+| Plugin Check (static + runtime) | PASS | Final 1.0.0 build (2026-12-06, Plugin Check 2.2.0, WordPress 7.1.5 / PHP 8.4, ZIP installed): `--include-experimental --include-low-severity-errors --include-low-severity-warnings` with runtime checks → “No errors found.” Plugin Check itself requires WordPress 6.3+, so it cannot run on 6.2; its `wp_functions_compatibility` check (run separately as well) compares every call with the declared minimum 6.2 and reports nothing. The ZIP published by the release workflow has the same 41 files, verified file by file. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
 | Readme size (“larger than 10k may result in errors”, RDM summary) | WARNING | readme.txt ≈ 13.5 KB; the parser accepted it (Plugin Check). Not a stated rejection reason; trim if the directory page shows truncation. |
@@ -89,3 +92,20 @@ Sources (read on the research date):
   after submission (FAQ).
 * "Temporary login" is a crowded category; the reviewer may ask what is distinctive (FAQ). Answer: restricted
   access by default, fragment-only tokens, Super Admin boundaries, activity log, all free.
+
+## Review findings (first review; corrections included in 1.0.0)
+
+First review e-mail, 2026-12. Each item was reproduced or disproved in isolated environments (private MariaDB 11.4,
+Redis object cache, WordPress 6.2.0 on PHP 7.4.33 and 7.1.5 on PHP 8.4.15, single site and Multisite); the live
+development site was not used.
+
+| # | Reviewer finding | Verdict | Root cause / evidence | Resolution |
+|---|---|---|---|---|
+| 1 | Legacy importer: `_wtlwp_expire` (`includes/integrations/class-legacy-importer.php`) | **Defect, fixed** | In Temporary Login Without Password 1.9.12 the meta holds a GMT timestamp for fixed/custom expiries, but for “after access” modes it holds the mode key (`hour`…`month` + `_after_access`) until the first sign-in replaces it with `now + duration`; “disable” sets it to now. 1.0.0 treated a used after-access account as never started, so the import was active and the countdown restarted on the next use (reproduced: used `day_after_access` → active, new 24 h window). | Status/mode/expiry derived from `_wtlwp_expire` + `_wtlwp_last_login` + `_wtlwp_login_count`; anything missing, malformed, out of range, past or ambiguous imports expired with a note; use count and timestamps preserved; never reactivates. 68 regression checks. |
+| 2 | Nonces / permissions | **Hardened** | Every admin entry point (admin-post tools, upgrade, settings, REST, bulk, CLI) already checked a nonce and a capability; the HTTP suite now proves each one separately (missing, invalid, expired, other user's, other session's nonce; user without permission; direct request). Gap: signed-out sign-in nonces are not browser-bound in WordPress (user 0, no session token — NON). Bulk handler relied on the menu capability. | Sign-in nonce bound to a random HttpOnly `SameSite=Lax` per-browser cookie; GET never signs in; token authentication unchanged. Explicit capability check and action allowlist in the bulk handler. |
+| 3 | `wp_cache_get_last_changed()` needs WordPress 6.3 | **Not reproducible** | The function is `@since 4.7.0` (CGL); only the setter is 6.3 (CSL) and TempoGrant does not call it. Static audit of every called function/hook against the 6.2 core source: none newer than 6.2 (`$wpdb->prepare( '%i' )` is 6.2). Genuine 6.2.0 + PHP 7.4.33 with `WP_DEBUG`: upload, activate, create, deactivate, reactivate, migrate, delete with data removal — 20/20, no fatal, warning, notice or activation output, with and without Redis. Tables use the site charset/collation; Multisite per-site tables verified. Plugin Check `wp_functions_compatibility` passes. | Minimum stays 6.2. |
+| 4 | Guideline 11 (notices, assets) | **Mostly compliant; small fixes** | Notices were already contextual and dismissible; scripts/styles enqueued only on TempoGrant's screen and the sign-in page. Four CSS selectors were global. | Selectors scoped; temporary-user notice dismissible. |
+
+Browser note: the WordPress 6.2 admin logs a Chrome “Permissions policy violation: unload” from core's own
+`jquery-migrate`/`utils` bundle, also with TempoGrant deactivated; TempoGrant's JavaScript does not use `unload`, and
+7.1.5 shows none.

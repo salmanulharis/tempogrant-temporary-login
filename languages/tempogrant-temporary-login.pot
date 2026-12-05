@@ -2,36 +2,36 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-05T20:22:53+00:00\n"
 "Project-Id-Version: TempoGrant – Temporary Login 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tempogrant-temporary-login\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T14:25:35+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: tempogrant-temporary-login\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: tempogrant-temporary-login.php
+#: tempogrant-temporary-login.php:3
 #: includes/class-migration.php:534
 msgid "TempoGrant – Temporary Login"
 msgstr ""
 
 #. Description of the plugin
-#: tempogrant-temporary-login.php
+#: tempogrant-temporary-login.php:4
 msgid "Share access, not passwords. Create secure, self-expiring login links for temporary users, with restricted access by default, instant revocation, usage limits, IP allowlists and a complete activity log."
 msgstr ""
 
 #. Author of the plugin
-#: tempogrant-temporary-login.php
+#: tempogrant-temporary-login.php:8
 msgid "techbysh"
 msgstr ""
 
 #. Author URI of the plugin
-#: tempogrant-temporary-login.php
+#: tempogrant-temporary-login.php:9
 msgid "https://profiles.wordpress.org/techbysh/"
 msgstr ""
 
@@ -39,6 +39,7 @@ msgstr ""
 #: includes/admin/class-admin-bar.php:93
 #: includes/admin/class-log-list-table.php:230
 #: includes/class-notifier.php:110
+#, php-format
 msgid "Expires: %s"
 msgstr ""
 
@@ -48,15 +49,16 @@ msgstr ""
 
 #: includes/admin/class-admin-bar.php:114
 #: includes/admin/class-admin.php:300
-#: includes/class-privacy.php:68
-#: includes/class-privacy.php:82
-#: includes/class-privacy.php:117
+#: includes/class-privacy.php:69
+#: includes/class-privacy.php:83
+#: includes/class-privacy.php:118
 msgid "Temporary access"
 msgstr ""
 
 #. translators: %s: remaining time, e.g. "2 hours".
 #: includes/admin/class-admin-bar.php:117
 #: assets/js/admin-bar.js:44
+#, js-format,php-format
 msgid "Temporary access · %s left"
 msgstr ""
 
@@ -64,7 +66,7 @@ msgstr ""
 #: includes/admin/class-admin.php:107
 #: includes/admin/class-admin.php:123
 #: includes/admin/class-admin.php:124
-#: includes/admin/class-admin.php:462
+#: includes/admin/class-admin.php:464
 msgid "Temporary Access"
 msgstr ""
 
@@ -122,35 +124,8 @@ msgstr ""
 msgid "Manage"
 msgstr ""
 
-#. translators: %d: number of items.
-#: includes/admin/class-admin.php:357
-msgid "Revoked %d access link. Active sessions were signed out."
-msgid_plural "Revoked %d access links. Active sessions were signed out."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of items.
-#: includes/admin/class-admin.php:359
-msgid "Permanently deleted %d temporary user."
-msgid_plural "Permanently deleted %d temporary users."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of items.
-#: includes/admin/class-admin.php:362
-msgid "Extended %d access link."
-msgid_plural "Extended %d access links."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of items.
-#: includes/admin/class-admin.php:366
-msgid "%d item could not be changed."
-msgid_plural "%d items could not be changed."
-msgstr[0] ""
-msgstr[1] ""
-
-#: includes/admin/class-admin.php:382
+#: includes/admin/class-admin.php:331
+#: includes/admin/class-admin.php:384
 #: includes/class-grant-service.php:1069
 #: includes/class-migration.php:167
 #: includes/integrations/class-legacy-importer.php:89
@@ -158,67 +133,102 @@ msgstr[1] ""
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:359
+#, php-format
+msgid "Revoked %d access link. Active sessions were signed out."
+msgid_plural "Revoked %d access links. Active sessions were signed out."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:361
+#, php-format
+msgid "Permanently deleted %d temporary user."
+msgid_plural "Permanently deleted %d temporary users."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:364
+#, php-format
+msgid "Extended %d access link."
+msgid_plural "Extended %d access links."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of items.
+#: includes/admin/class-admin.php:368
+#, php-format
+msgid "%d item could not be changed."
+msgid_plural "%d items could not be changed."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number revoked.
-#: includes/admin/class-admin.php:393
+#: includes/admin/class-admin.php:395
+#, php-format
 msgid "Emergency revoke complete: %d access link revoked and signed out."
 msgid_plural "Emergency revoke complete: %d access links revoked and signed out."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number imported.
-#: includes/admin/class-admin.php:401
+#: includes/admin/class-admin.php:403
+#, php-format
 msgid "Imported %d temporary user. Generate a new link for anyone who still needs access — old links no longer work."
 msgid_plural "Imported %d temporary users. Generate a new link for anyone who still needs access — old links no longer work."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-admin.php:453
+#: includes/admin/class-admin.php:455
 msgid "Access links"
 msgstr ""
 
-#: includes/admin/class-admin.php:454
+#: includes/admin/class-admin.php:456
 #: includes/admin/class-settings-page.php:204
 msgid "Activity log"
 msgstr ""
 
-#: includes/admin/class-admin.php:457
+#: includes/admin/class-admin.php:459
 msgid "Settings"
 msgstr ""
 
-#: includes/admin/class-admin.php:466
+#: includes/admin/class-admin.php:468
 #: templates/admin/dialogs.php:25
 #: templates/admin/dialogs.php:238
 msgid "Create access link"
 msgstr ""
 
-#: includes/admin/class-admin.php:481
+#: includes/admin/class-admin.php:483
 msgid "Temporary Access sections"
 msgstr ""
 
-#: includes/admin/class-admin.php:526
+#: includes/admin/class-admin.php:528
 msgid "Search"
 msgstr ""
 
 #. translators: %d: number of users.
-#: includes/admin/class-admin.php:547
+#: includes/admin/class-admin.php:549
+#, php-format
 msgid "Found %d temporary user created by “Temporary Login Without Password”."
 msgid_plural "Found %d temporary users created by “Temporary Login Without Password”."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-admin.php:550
+#: includes/admin/class-admin.php:552
 msgid "A network administrator can import them."
 msgstr ""
 
-#: includes/admin/class-admin.php:552
+#: includes/admin/class-admin.php:554
 msgid "Deactivate that plugin, then import them here."
 msgstr ""
 
-#: includes/admin/class-admin.php:561
+#: includes/admin/class-admin.php:563
 msgid "Import them now"
 msgstr ""
 
-#: includes/admin/class-admin.php:562
+#: includes/admin/class-admin.php:564
 msgid "Their old links stop working; you can generate new ones afterwards."
 msgstr ""
 
@@ -239,12 +249,12 @@ msgid "Expires"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:132
-#: includes/class-privacy.php:137
+#: includes/class-privacy.php:138
 msgid "Last sign-in"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:133
-#: includes/class-privacy.php:133
+#: includes/class-privacy.php:134
 msgid "Created"
 msgstr ""
 
@@ -254,6 +264,7 @@ msgstr ""
 
 #. translators: %s: count.
 #: includes/admin/class-grants-list-table.php:163
+#, php-format
 msgctxt "access view"
 msgid "All <span class=\"count\">(%s)</span>"
 msgid_plural "All <span class=\"count\">(%s)</span>"
@@ -262,6 +273,7 @@ msgstr[1] ""
 
 #. translators: %s: count.
 #: includes/admin/class-grants-list-table.php:165
+#, php-format
 msgctxt "access view"
 msgid "Active <span class=\"count\">(%s)</span>"
 msgid_plural "Active <span class=\"count\">(%s)</span>"
@@ -270,6 +282,7 @@ msgstr[1] ""
 
 #. translators: %s: count.
 #: includes/admin/class-grants-list-table.php:167
+#, php-format
 msgctxt "access view"
 msgid "Scheduled <span class=\"count\">(%s)</span>"
 msgid_plural "Scheduled <span class=\"count\">(%s)</span>"
@@ -278,6 +291,7 @@ msgstr[1] ""
 
 #. translators: %s: count.
 #: includes/admin/class-grants-list-table.php:169
+#, php-format
 msgctxt "access view"
 msgid "Expired <span class=\"count\">(%s)</span>"
 msgid_plural "Expired <span class=\"count\">(%s)</span>"
@@ -286,6 +300,7 @@ msgstr[1] ""
 
 #. translators: %s: count.
 #: includes/admin/class-grants-list-table.php:171
+#, php-format
 msgctxt "access view"
 msgid "Revoked <span class=\"count\">(%s)</span>"
 msgid_plural "Revoked <span class=\"count\">(%s)</span>"
@@ -335,6 +350,7 @@ msgstr ""
 
 #. translators: %s: person name.
 #: includes/admin/class-grants-list-table.php:249
+#, php-format
 msgid "Select %s"
 msgstr ""
 
@@ -413,6 +429,7 @@ msgstr ""
 
 #. translators: %s: relative time.
 #: includes/admin/class-grants-list-table.php:378
+#, php-format
 msgid "Starts %s"
 msgstr ""
 
@@ -427,11 +444,13 @@ msgstr ""
 
 #. translators: 1: uses, 2: limit.
 #: includes/admin/class-grants-list-table.php:415
+#, php-format
 msgid "%1$s of %2$s uses"
 msgstr ""
 
 #. translators: %s: number of sign-ins.
 #: includes/admin/class-grants-list-table.php:418
+#, php-format
 msgid "%s sign-in"
 msgid_plural "%s sign-ins"
 msgstr[0] ""
@@ -439,10 +458,10 @@ msgstr[1] ""
 
 #. translators: %s: user name.
 #: includes/admin/class-grants-list-table.php:433
+#, php-format
 msgid "by %s"
 msgstr ""
 
-#. translators: %s: user name.
 #: includes/admin/class-grants-list-table.php:433
 msgid "by WP-CLI"
 msgstr ""
@@ -464,7 +483,7 @@ msgid "Time"
 msgstr ""
 
 #: includes/admin/class-log-list-table.php:109
-#: includes/class-privacy.php:154
+#: includes/class-privacy.php:155
 msgid "Event"
 msgstr ""
 
@@ -482,7 +501,7 @@ msgid "Performed by"
 msgstr ""
 
 #: includes/admin/class-log-list-table.php:113
-#: includes/class-privacy.php:162
+#: includes/class-privacy.php:163
 msgid "IP address"
 msgstr ""
 
@@ -501,6 +520,7 @@ msgstr ""
 #. translators: %s: role.
 #: includes/admin/class-log-list-table.php:223
 #: includes/class-notifier.php:108
+#, php-format
 msgid "Role: %s"
 msgstr ""
 
@@ -515,11 +535,13 @@ msgstr ""
 
 #. translators: %s: e-mail.
 #: includes/admin/class-log-list-table.php:237
+#, php-format
 msgid "To: %s"
 msgstr ""
 
 #. translators: %d: count.
 #: includes/admin/class-log-list-table.php:241
+#, php-format
 msgid "%d affected"
 msgstr ""
 
@@ -684,6 +706,7 @@ msgstr ""
 
 #. translators: %s: site admin e-mail address.
 #: includes/admin/class-settings-page.php:179
+#, php-format
 msgid "Site administration e-mail (%s)"
 msgstr ""
 
@@ -765,169 +788,186 @@ msgstr ""
 
 #. translators: 1: post type, 2: title.
 #: includes/class-activity-tracker.php:168
+#, php-format
 msgid "Trashed %1$s “%2$s”"
 msgstr ""
 
 #. translators: 1: post type, 2: title.
 #: includes/class-activity-tracker.php:172
+#, php-format
 msgid "Published %1$s “%2$s”"
 msgstr ""
 
 #. translators: 1: post type, 2: title.
 #: includes/class-activity-tracker.php:176
+#, php-format
 msgid "Created %1$s “%2$s”"
 msgstr ""
 
 #. translators: 1: post type, 2: title.
 #: includes/class-activity-tracker.php:180
+#, php-format
 msgid "Updated %1$s “%2$s”"
 msgstr ""
 
 #. translators: %s: title.
 #: includes/class-activity-tracker.php:197
+#, php-format
 msgid "Permanently deleted “%s”"
 msgstr ""
 
 #. translators: %s: file name.
 #: includes/class-activity-tracker.php:208
+#, php-format
 msgid "Uploaded media “%s”"
 msgstr ""
 
 #. translators: %s: plugin name.
 #: includes/class-activity-tracker.php:219
+#, php-format
 msgid "Activated plugin %s"
 msgstr ""
 
 #. translators: %s: plugin name.
 #: includes/class-activity-tracker.php:230
+#, php-format
 msgid "Deactivated plugin %s"
 msgstr ""
 
 #. translators: %s: plugin file.
 #: includes/class-activity-tracker.php:243
+#, php-format
 msgid "Deleted plugin %s"
 msgstr ""
 
 #. translators: 1: action (install/update), 2: type, 3: names.
 #: includes/class-activity-tracker.php:270
+#, php-format
 msgid "%1$s %2$s: %3$s"
 msgstr ""
 
 #. translators: %s: theme name.
 #: includes/class-activity-tracker.php:281
+#, php-format
 msgid "Switched theme to %s"
 msgstr ""
 
 #. translators: %s: option name.
 #: includes/class-activity-tracker.php:293
+#, php-format
 msgid "Changed setting “%s”"
 msgstr ""
 
 #. translators: 1: order number, 2: old status, 3: new status.
 #: includes/class-activity-tracker.php:307
+#, php-format
 msgid "Changed order #%1$d from %2$s to %3$s"
 msgstr ""
 
 #. translators: %s: settings tab.
 #: includes/class-activity-tracker.php:319
+#, php-format
 msgid "Saved WooCommerce settings (%s)"
 msgstr ""
 
-#: includes/class-authenticator.php:182
+#: includes/class-authenticator.php:253
 msgid "Signing in"
 msgstr ""
 
-#: includes/class-authenticator.php:232
-msgid "Your confirmation expired. Please try again."
+#: includes/class-authenticator.php:300
+msgid "Your confirmation expired. Please try again. If this keeps happening, allow cookies for this site."
 msgstr ""
 
-#: includes/class-authenticator.php:454
+#: includes/class-authenticator.php:530
 msgid "Confirm sign-in"
 msgstr ""
 
-#: includes/class-authenticator.php:478
+#: includes/class-authenticator.php:554
 msgid "Link not valid"
 msgstr ""
 
-#: includes/class-authenticator.php:478
+#: includes/class-authenticator.php:554
 msgid "This sign-in link is invalid or no longer exists. Ask the site administrator for a new link."
 msgstr ""
 
-#: includes/class-authenticator.php:479
+#: includes/class-authenticator.php:555
 #: includes/class-logger.php:57
 msgid "Access revoked"
 msgstr ""
 
-#: includes/class-authenticator.php:479
+#: includes/class-authenticator.php:555
 msgid "This temporary access has been revoked by the site administrator."
 msgstr ""
 
-#: includes/class-authenticator.php:480
+#: includes/class-authenticator.php:556
 #: includes/class-logger.php:59
 msgid "Access expired"
 msgstr ""
 
-#: includes/class-authenticator.php:480
+#: includes/class-authenticator.php:556
 msgid "This temporary access has expired. Ask the site administrator to extend it."
 msgstr ""
 
-#: includes/class-authenticator.php:481
+#: includes/class-authenticator.php:557
 msgid "Not available yet"
 msgstr ""
 
-#: includes/class-authenticator.php:481
+#: includes/class-authenticator.php:557
 msgid "This temporary access has not started yet."
 msgstr ""
 
-#: includes/class-authenticator.php:482
+#: includes/class-authenticator.php:558
 msgid "Link already used"
 msgstr ""
 
-#: includes/class-authenticator.php:482
+#: includes/class-authenticator.php:558
 msgid "This link has reached its usage limit. Ask the site administrator for a new link."
 msgstr ""
 
-#: includes/class-authenticator.php:483
+#: includes/class-authenticator.php:559
 msgid "Access restricted"
 msgstr ""
 
-#: includes/class-authenticator.php:483
+#: includes/class-authenticator.php:559
 msgid "This link cannot be used from your network location."
 msgstr ""
 
-#: includes/class-authenticator.php:484
+#: includes/class-authenticator.php:560
 msgid "Too many attempts"
 msgstr ""
 
-#: includes/class-authenticator.php:484
+#: includes/class-authenticator.php:560
 msgid "Too many invalid sign-in links were tried from your network. Please wait a few minutes and try again."
 msgstr ""
 
-#: includes/class-authenticator.php:485
+#: includes/class-authenticator.php:561
 #: includes/class-logger.php:68
 msgid "Session ended"
 msgstr ""
 
-#: includes/class-authenticator.php:485
+#: includes/class-authenticator.php:561
 msgid "Your temporary access has ended. Thanks for your help!"
 msgstr ""
 
 #. translators: %s: date and time.
-#: includes/class-authenticator.php:491
+#: includes/class-authenticator.php:567
+#, php-format
 msgid "You can sign in from %s."
 msgstr ""
 
-#: includes/class-authenticator.php:513
+#: includes/class-authenticator.php:589
 msgid "Access does not expire automatically."
 msgstr ""
 
 #. translators: %s: duration.
-#: includes/class-authenticator.php:517
+#: includes/class-authenticator.php:593
+#, php-format
 msgid "Access lasts %s from this first sign-in."
 msgstr ""
 
 #. translators: 1: relative time, 2: date and time.
-#: includes/class-authenticator.php:520
+#: includes/class-authenticator.php:596
+#, php-format
 msgid "Access expires %1$s (%2$s)."
 msgstr ""
 
@@ -958,6 +998,7 @@ msgstr ""
 
 #. translators: %s: duration, e.g. "3 days".
 #: includes/class-grant-service.php:598
+#, php-format
 msgid "%s after first sign-in"
 msgstr ""
 
@@ -991,6 +1032,7 @@ msgstr ""
 
 #. translators: %s: comma separated list of invalid entries.
 #: includes/class-grant-service.php:809
+#, php-format
 msgid "These entries are not valid IP addresses or ranges: %s"
 msgstr ""
 
@@ -1055,6 +1097,7 @@ msgstr ""
 
 #. translators: %s: list of settings.
 #: includes/class-guard.php:264
+#, php-format
 msgid "You are using temporary access. These settings stay unchanged even if you save them: %s."
 msgstr ""
 
@@ -1188,6 +1231,7 @@ msgstr ""
 
 #. translators: %s: admin screen file name.
 #: includes/class-logger.php:120
+#, php-format
 msgid "Tried to open a restricted screen (%s)"
 msgstr ""
 
@@ -1227,16 +1271,19 @@ msgstr ""
 
 #. translators: %s: option name.
 #: includes/class-logger.php:142
+#, php-format
 msgid "Tried to change the protected setting “%s”"
 msgstr ""
 
 #. translators: %s: TempoGrant – Temporary Login.
 #: includes/class-migration.php:540
+#, php-format
 msgid "Upgrade complete. %s now manages your temporary access. Links already sent and current sessions keep working."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
 #: includes/class-migration.php:548
+#, php-format
 msgid "%1$s found temporary access created by %2$s, its previous name. Until you upgrade, %1$s stays inactive and %2$s keeps working. Upgrading moves the temporary users, links, settings and activity log to %1$s; links already sent and current sessions keep working, and revoked or expired access stays ended. Back up your database first."
 msgstr ""
 
@@ -1250,21 +1297,25 @@ msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login.
 #: includes/class-migration.php:566
+#, php-format
 msgid "%1$s can take over from %2$s, its previous name, once it is network-activated or active on every site where %2$s is active. Until then, %2$s keeps working as before."
 msgstr ""
 
 #. translators: 1: TempoGrant – Temporary Login, 2: Secure Temporary Login, 3: command.
 #: includes/class-migration.php:576
+#, php-format
 msgid "%1$s could not move the data of %2$s. Nothing was lost; %2$s keeps working. Run %3$s for details."
 msgstr ""
 
 #. translators: 1: Secure Temporary Login, 2: TempoGrant – Temporary Login.
 #: includes/class-migration.php:596
+#, php-format
 msgid "%1$s is now %2$s. Your temporary access, settings and activity log have moved to %2$s, which is protecting them. The old plugin is no longer doing anything: deactivate and delete it."
 msgstr ""
 
 #. translators: %s: Secure Temporary Login.
 #: includes/class-migration.php:601
+#, php-format
 msgid "Deactivate %s"
 msgstr ""
 
@@ -1274,17 +1325,20 @@ msgstr ""
 
 #. translators: 1: site name, 2: person name.
 #: includes/class-notifier.php:102
+#, php-format
 msgid "[%1$s] %2$s signed in with temporary access"
 msgstr ""
 
 #. translators: %s: person name.
 #: includes/class-notifier.php:105
+#, php-format
 msgid "%s just signed in using a temporary access link."
 msgstr ""
 
 #. translators: %s: IP address.
 #: includes/class-notifier.php:112
 #: includes/class-notifier.php:149
+#, php-format
 msgid "IP address: %s"
 msgstr ""
 
@@ -1294,16 +1348,19 @@ msgstr ""
 
 #. translators: 1: site name, 2: person name.
 #: includes/class-notifier.php:141
+#, php-format
 msgid "[%1$s] Blocked sign-in attempt for %2$s"
 msgstr ""
 
 #. translators: %s: person name.
 #: includes/class-notifier.php:144
+#, php-format
 msgid "Someone tried to use the temporary access link for %s, but the attempt was blocked."
 msgstr ""
 
 #. translators: %s: reason.
 #: includes/class-notifier.php:147
+#, php-format
 msgid "Reason: %s"
 msgstr ""
 
@@ -1315,37 +1372,41 @@ msgstr ""
 msgid "When you are given temporary access to this site, we store your name and e-mail address (if provided), the times you signed in, your IP address and browser user agent, and a record of key actions you performed, for security auditing. This information is kept for the retention period configured by the site administrator."
 msgstr ""
 
-#: includes/class-privacy.php:121
+#: includes/class-privacy.php:56
+msgid "Opening a temporary sign-in link sets a strictly necessary security cookie that contains only a random value. It protects the sign-in against cross-site request forgery and is deleted when you close your browser."
+msgstr ""
+
+#: includes/class-privacy.php:122
 msgid "Name"
 msgstr ""
 
-#: includes/class-privacy.php:125
+#: includes/class-privacy.php:126
 #: templates/admin/dialogs.php:38
 msgid "E-mail"
 msgstr ""
 
-#: includes/class-privacy.php:129
+#: includes/class-privacy.php:130
 #: templates/admin/dialogs.php:49
 msgid "Role"
 msgstr ""
 
-#: includes/class-privacy.php:141
+#: includes/class-privacy.php:142
 msgid "Last IP address"
 msgstr ""
 
-#: includes/class-privacy.php:150
+#: includes/class-privacy.php:151
 msgid "Temporary access log"
 msgstr ""
 
-#: includes/class-privacy.php:158
+#: includes/class-privacy.php:159
 msgid "Date"
 msgstr ""
 
-#: includes/class-privacy.php:166
+#: includes/class-privacy.php:167
 msgid "User agent"
 msgstr ""
 
-#: includes/class-privacy.php:191
+#: includes/class-privacy.php:192
 msgid "Temporary access data cannot be erased by a temporary user."
 msgstr ""
 
@@ -1399,17 +1460,20 @@ msgstr ""
 
 #. translators: 1: date, 2: time.
 #: includes/class-util.php:169
+#, php-format
 msgctxt "date and time"
 msgid "%1$s at %2$s"
 msgstr ""
 
 #. translators: %s: human readable duration, e.g. "3 hours".
 #: includes/class-util.php:193
+#, php-format
 msgid "in %s"
 msgstr ""
 
 #. translators: %s: human readable duration, e.g. "3 hours".
 #: includes/class-util.php:196
+#, php-format
 msgid "%s ago"
 msgstr ""
 
@@ -1421,8 +1485,12 @@ msgstr ""
 msgid "Deactivate “Temporary Login Without Password” before importing, so both plugins do not manage the same users."
 msgstr ""
 
-#: includes/integrations/class-legacy-importer.php:193
+#: includes/integrations/class-legacy-importer.php:240
 msgid "Imported from Temporary Login Without Password."
+msgstr ""
+
+#: includes/integrations/class-legacy-importer.php:242
+msgid "Imported as expired: the old plugin’s data did not show when this access ends. Reactivate it with a new expiry if it is still needed."
 msgstr ""
 
 #: includes/integrations/class-woocommerce.php:78
@@ -1469,6 +1537,7 @@ msgstr ""
 #. translators: %s: e-mail address.
 #: includes/rest/class-grants-controller.php:285
 #: assets/js/admin.js:479
+#, js-format,php-format
 msgid "Link sent to %s."
 msgstr ""
 
@@ -1500,30 +1569,33 @@ msgstr ""
 msgid "Please enable JavaScript to use this sign-in link. It keeps the private part of the link out of server logs."
 msgstr ""
 
-#: templates/access-page.php:44
+#: templates/access-page.php:45
 msgid "Sign in with temporary access"
 msgstr ""
 
 #. translators: 1: person name, 2: role name.
-#: templates/access-page.php:49
+#: templates/access-page.php:50
+#, php-format
 msgid "You are about to sign in as %1$s with the %2$s role."
 msgstr ""
 
 #. translators: %s: name of the currently signed-in user.
-#: templates/access-page.php:61
+#: templates/access-page.php:62
+#, php-format
 msgid "You are currently signed in as %s. Continuing will sign you out first."
 msgstr ""
 
-#: templates/access-page.php:73
+#: templates/access-page.php:74
 msgid "Continue to sign in"
 msgstr ""
 
-#: templates/access-page.php:75
+#: templates/access-page.php:76
 msgid "This private link signs you in without a password. Do not share it."
 msgstr ""
 
 #. translators: %s: site name.
-#: templates/access-page.php:87
+#: templates/access-page.php:88
+#, php-format
 msgid "Go to %s"
 msgstr ""
 
@@ -1583,6 +1655,7 @@ msgstr ""
 
 #. translators: %s: comma separated plugin names.
 #: templates/admin/dialogs.php:83
+#, php-format
 msgid "Active plugins that let administrators run code, edit files or change user roles: %s. A temporary administrator could use them to get around restricted access. Prefer a lower role, or grant administrator access only to people you trust."
 msgstr ""
 
@@ -1673,6 +1746,7 @@ msgstr ""
 
 #. translators: %s: timezone name.
 #: templates/admin/dialogs.php:139
+#, php-format
 msgid "Times use the site timezone (%s)."
 msgstr ""
 
@@ -1714,6 +1788,7 @@ msgstr ""
 
 #. translators: %s: current IP address.
 #: templates/admin/dialogs.php:168
+#, php-format
 msgid "One IP address or CIDR range per line. Leave empty to allow any location. Enforced at sign-in and on every request. Your IP: %s"
 msgstr ""
 
@@ -1883,17 +1958,20 @@ msgstr ""
 
 #. translators: %s: number of days.
 #: assets/js/admin-bar.js:23
+#, js-format
 msgid "%s days"
 msgstr ""
 
 #. translators: %s: number of hours.
 #: assets/js/admin-bar.js:26
+#, js-format
 msgid "%s hours"
 msgstr ""
 
 #. translators: %s: number of minutes.
 #: assets/js/admin-bar.js:29
 #: assets/js/admin-bar.js:31
+#, js-format
 msgid "%s min"
 msgstr ""
 
@@ -1919,16 +1997,19 @@ msgstr ""
 
 #. translators: %s: current expiry.
 #: assets/js/admin.js:351
+#, js-format
 msgid "Currently: %s"
 msgstr ""
 
 #. translators: 1: person, 2: role, 3: access level, 4: expiry.
 #: assets/js/admin.js:469
+#, js-format
 msgid "%1$s · %2$s · %3$s · Expires: %4$s"
 msgstr ""
 
 #. translators: %s: e-mail address.
 #: assets/js/admin.js:481
+#, js-format
 msgid "E-mail it to %s"
 msgstr ""
 
@@ -1938,26 +2019,31 @@ msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:538
+#, js-format
 msgid "Choose how long access for %s should last from now."
 msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:539
+#, js-format
 msgid "Extend access for %s."
 msgstr ""
 
 #. translators: %s: current expiry.
 #: assets/js/admin.js:540
+#, js-format
 msgid "Currently expires: %s."
 msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:598
+#, js-format
 msgid "Sign-in link for %s copied to the clipboard."
 msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:607
+#, js-format
 msgid "Generate a new link for %s?"
 msgstr ""
 
@@ -1975,6 +2061,7 @@ msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:637
+#, js-format
 msgid "Revoke access for %s?"
 msgstr ""
 
@@ -1984,6 +2071,7 @@ msgstr ""
 
 #. translators: %s: person name.
 #: assets/js/admin.js:653
+#, js-format
 msgid "Delete %s permanently?"
 msgstr ""
 
@@ -1993,11 +2081,13 @@ msgstr ""
 
 #. translators: %d: number of users.
 #: assets/js/admin.js:699
+#, js-format
 msgid "Delete %d temporary users permanently?"
 msgstr ""
 
 #. translators: %d: number of access links.
 #: assets/js/admin.js:700
+#, js-format
 msgid "Revoke %d access links?"
 msgstr ""
 

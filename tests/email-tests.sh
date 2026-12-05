@@ -11,7 +11,14 @@ pass=0
 fail=0
 t() { if [ "$2" = "1" ]; then pass=$((pass + 1)); echo "  PASS  $1"; else fail=$((fail + 1)); echo "  FAIL  $1 ${3:-}"; fi; }
 W() { (cd "$WP_PATH" && wp "$@" 2>/dev/null | grep -v -E "^(Deprecated|Failed loading|$)"); }
-open() { local u="$1"; shift; curl -sk "$@" --data-urlencode "tempogrant_access=${u##*#}" "${u%%\?*}"; } # what the landing-page script does
+# open URL [curl args]: what the landing-page script does: load the landing page (browser-binding cookie + nonce),
+# then POST the fragment token with that nonce, in one cookie jar ($JAR; default: a fresh one = a new browser).
+open() {
+	local u="$1" j n; shift
+	j="${JAR:-$(mktemp)}"
+	n=$(curl -sk -b "$j" -c "$j" "${u%%#*}" | grep -o 'name="_tempogrant_open" value="[^"]*"' | sed 's/.*value="//;s/"//')
+	curl -sk -b "$j" -c "$j" "$@" --data-urlencode "tempogrant_access=${u##*#}" --data-urlencode "_tempogrant_open=$n" "${u%%\?*}"
+}
 cnt() { find "$MAIL_DIR" -name '*.eml' | wc -l | tr -d ' '; }
 last() { find "$MAIL_DIR" -name '*.eml' | sort | tail -1; }
 body() { sed -e ':a' -e '/=\r\?$/{N;s/=\r\?\n//;ba' -e '}' "$1" | sed 's/=3D/=/g'; } # Undo quoted-printable soft breaks.
@@ -25,7 +32,7 @@ t "one e-mail delivered" "$( [ $(($(cnt) - N0)) = 1 ] && echo 1 || echo 0)"
 t "addressed to the guest" "$(grep -q 'X-Envelope-To: <guest@example.test>' "$F" && echo 1 || echo 0)"
 t "subject from template with site name" "$(grep -q "^Subject: Your temporary access to $site" "$F" && echo 1 || echo 0)"
 t "body has name, role and a real expiry date" "$(body "$F" | grep -q 'Hello Mail Guest' && body "$F" | grep -q 'temporary Editor access' && body "$F" | grep -q -E 'Access expires: .*[0-9]{4} at ' && echo 1 || echo 0)"
-MLINK=$(body "$F" | grep -o 'https://[^ ]*tempogrant_login=1#[A-Za-z0-9_-]*' | head -1)
+MLINK=$(body "$F" | grep -o -E 'https?://[^ ]*tempogrant_login=1#[A-Za-z0-9_-]*' | head -1)
 t "e-mailed link equals the created link" "$( [ "$MLINK" = "$URL" ] && echo 1 || echo 0)"
 t "e-mailed link works" "$(open "$MLINK" | grep -q 'Sign in with temporary access' && echo 1 || echo 0)"
 

@@ -112,6 +112,98 @@ final class Legacy_Importer {
 	}
 
 	/**
+	 * Durations of the "after access" options of Temporary Login Without Password
+	 * (Wp_Temporary_Login_Without_Password_Common::get_expiry_options(), version 1.9.12).
+	 *
+	 * @return int[] Seconds by option key (without the "_after_access" suffix).
+	 */
+	private static function after_access_durations() {
+		return array(
+			'hour'    => HOUR_IN_SECONDS,
+			'3_hours' => 3 * HOUR_IN_SECONDS,
+			'day'     => DAY_IN_SECONDS,
+			'3_days'  => 3 * DAY_IN_SECONDS,
+			'week'    => WEEK_IN_SECONDS,
+			'month'   => MONTH_IN_SECONDS,
+		);
+	}
+
+	/**
+	 * Works out how an imported account expires, from the legacy `_wtlwp_expire` value.
+	 *
+	 * Temporary Login Without Password stores either a GMT Unix timestamp, or, for the
+	 * "after access" options, the option key (e.g. "day_after_access"), which it replaces with
+	 * "first use + duration" the first time the link is used. Disabling an account sets the
+	 * timestamp to "now". So:
+	 *
+	 * - a future timestamp stays active until then; a past one is imported as expired;
+	 * - a known "after access" key on an account that was never used keeps its countdown pending;
+	 * - everything else fails closed and is imported as expired: an "after access" key on an
+	 *   account that was already used (its countdown already started, but the data no longer says
+	 *   when, so it must never restart), an unknown key, and a missing, zero, negative, malformed
+	 *   or out-of-range value (the old plugin treated an empty value as "never expires"; an
+	 *   administrator can reactivate such an account with an explicit expiry).
+	 *
+	 * @param mixed $expire      Raw `_wtlwp_expire` meta value.
+	 * @param int   $last_login  `_wtlwp_last_login` (0 when never used).
+	 * @param int   $login_count `_wtlwp_login_count` (0 when never used).
+	 * @param int   $now         Current timestamp.
+	 * @return array{status: string, mode: string, expires_at: int, duration: int, reason: string}
+	 *         reason: active|pending_first_use|expired|ambiguous.
+	 */
+	public static function legacy_expiry( $expire, $last_login, $login_count, $now ) {
+		$now     = (int) $now;
+		$used    = (int) $last_login > 0 || (int) $login_count > 0;
+		$expired = array(
+			'status'     => Grant::STATUS_EXPIRED,
+			'mode'       => Grant::MODE_FIXED,
+			'expires_at' => $now,
+			'duration'   => 0,
+			'reason'     => 'ambiguous',
+		);
+
+		if ( is_string( $expire ) && 1 === preg_match( '/^([a-z0-9_]+)_after_access$/', $expire, $m ) ) {
+			$durations = self::after_access_durations();
+			if ( ! isset( $durations[ $m[1] ] ) || $used ) {
+				return $expired;
+			}
+			return array(
+				'status'     => Grant::STATUS_ACTIVE,
+				'mode'       => Grant::MODE_FIRST_USE,
+				'expires_at' => 0,
+				'duration'   => $durations[ $m[1] ],
+				'reason'     => 'pending_first_use',
+			);
+		}
+
+		// Timestamps are stored as integers or as numeric strings (sometimes with a fraction:
+		// the old plugin adds a float). Anything else is malformed.
+		if ( is_int( $expire ) || is_float( $expire ) ) {
+			$expire = (string) $expire;
+		}
+		if ( ! is_string( $expire ) || 1 !== preg_match( '/^\d{1,11}(\.\d+)?$/', trim( $expire ) ) ) {
+			return $expired;
+		}
+		$timestamp = (int) floor( (float) trim( $expire ) );
+		// Zero, or beyond the year 2100 (milliseconds, corrupted values): not a usable expiry.
+		if ( $timestamp < 1 || $timestamp > 4102444800 ) {
+			return $expired;
+		}
+		if ( $timestamp <= $now ) {
+			$expired['expires_at'] = $timestamp;
+			$expired['reason']     = 'expired';
+			return $expired;
+		}
+		return array(
+			'status'     => Grant::STATUS_ACTIVE,
+			'mode'       => Grant::MODE_FIXED,
+			'expires_at' => $timestamp,
+			'duration'   => 0,
+			'reason'     => 'active',
+		);
+	}
+
+	/**
 	 * Imports one user.
 	 *
 	 * @param int   $user_id  User ID.
@@ -138,29 +230,16 @@ final class Legacy_Importer {
 			return false; // Never take over an account the actor could not have created.
 		}
 
-		$expire = $meta( '_wtlwp_expire' );
-		$mode   = Grant::MODE_FIXED;
-		$exp_at = 0;
-		$dur    = 0;
-		$status = Grant::STATUS_ACTIVE;
-		if ( is_string( $expire ) && false !== strpos( $expire, '_after_access' ) ) {
-			$map  = array(
-				'hour'    => HOUR_IN_SECONDS,
-				'3_hours' => 3 * HOUR_IN_SECONDS,
-				'day'     => DAY_IN_SECONDS,
-				'3_days'  => 3 * DAY_IN_SECONDS,
-				'week'    => WEEK_IN_SECONDS,
-				'month'   => MONTH_IN_SECONDS,
-			);
-			$key  = str_replace( '_after_access', '', $expire );
-			$mode = Grant::MODE_FIRST_USE;
-			$dur  = isset( $map[ $key ] ) ? $map[ $key ] : DAY_IN_SECONDS;
-		} else {
-			$exp_at = (int) $expire;
-			if ( $exp_at <= $now ) {
-				$exp_at = $exp_at > 0 ? $exp_at : $now;
-				$status = Grant::STATUS_EXPIRED;
-			}
+		$last   = max( 0, (int) $meta( '_wtlwp_last_login' ) );
+		$uses   = max( 0, (int) $meta( '_wtlwp_login_count' ) );
+		$expiry = self::legacy_expiry( $meta( '_wtlwp_expire' ), $last, $uses, $now );
+		$status = $expiry['status'];
+		$mode   = $expiry['mode'];
+		$exp_at = $expiry['expires_at'];
+		$dur    = $expiry['duration'];
+		$notes  = __( 'Imported from Temporary Login Without Password.', 'tempogrant-temporary-login' );
+		if ( 'ambiguous' === $expiry['reason'] ) {
+			$notes .= ' ' . __( 'Imported as expired: the old plugin’s data did not show when this access ends. Reactivate it with a new expiry if it is still needed.', 'tempogrant-temporary-login' );
 		}
 
 		$redirect = (string) $meta( '_wtlwp_redirect_to' );
@@ -174,7 +253,6 @@ final class Legacy_Importer {
 
 		$limit = (int) $meta( '_wtlwp_max_login_limit' );
 		$ips   = Util::parse_ip_list( (string) $meta( '_wtlwp_allowed_ips' ) );
-		$last  = (int) $meta( '_wtlwp_last_login' );
 		$token = Token::generate();
 		$label = trim( $user->first_name . ' ' . $user->last_name );
 
@@ -190,12 +268,12 @@ final class Legacy_Importer {
 				'access_mode'     => Grant::ACCESS_RESTRICT,
 				'label'           => '' !== $label ? $label : $user->display_name,
 				'contact_email'   => (string) $user->user_email,
-				'notes'           => __( 'Imported from Temporary Login Without Password.', 'tempogrant-temporary-login' ),
+				'notes'           => $notes,
 				'expires_at'      => $exp_at,
 				'expiry_mode'     => $mode,
 				'expiry_duration' => $dur,
 				'max_uses'        => ( $limit > 0 && 99 !== $limit ) ? $limit : 0,
-				'use_count'       => (int) $meta( '_wtlwp_login_count' ),
+				'use_count'       => $uses,
 				'allowed_ips'     => $ips['valid'],
 				'redirect_to'     => $redirect,
 				'require_confirm' => (bool) $plugin->settings->get( 'require_confirm' ),
@@ -205,7 +283,7 @@ final class Legacy_Importer {
 				'updated_at'      => $now,
 				'first_used_at'   => $last,
 				'last_used_at'    => $last,
-				'ended_at'        => Grant::STATUS_EXPIRED === $status ? $exp_at : 0,
+				'ended_at'        => Grant::STATUS_EXPIRED === $status ? min( $exp_at, $now ) : 0,
 			)
 		);
 		if ( ! $id ) {

@@ -261,7 +261,7 @@ final class Guard {
 		);
 		if ( isset( $locked[ $screen->id ] ) ) {
 			/* translators: %s: list of settings. */
-			printf( '<div class="notice notice-info"><p>%s</p></div>', esc_html( sprintf( __( 'You are using temporary access. These settings stay unchanged even if you save them: %s.', 'tempogrant-temporary-login' ), $locked[ $screen->id ] ) ) );
+			printf( '<div class="notice notice-info is-dismissible"><p>%s</p></div>', esc_html( sprintf( __( 'You are using temporary access. These settings stay unchanged even if you save them: %s.', 'tempogrant-temporary-login' ), $locked[ $screen->id ] ) ) );
 		}
 	}
 

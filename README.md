@@ -11,7 +11,8 @@ User-facing documentation lives in [`readme.txt`](readme.txt) (the WordPress.org
 [`TESTING.md`](TESTING.md).
 
 Before its WordPress.org release, the plugin was distributed on GitHub as **Secure Temporary Login** 1.0.0 and 1.0.1
-(repository `secure-temporary-login`, renamed; GitHub redirects the old URLs; tags `1.0.0` and `1.0.1`). TempoGrant
+(repository `secure-temporary-login`, renamed; GitHub redirects the old URLs). Those releases and tags were retired
+on 2026-12-06; their commits remain in `main`'s history. TempoGrant
 restarts at **1.0.0** (Git tags `vX.Y.Z`, see *Releasing*) and includes an administrator-approved in-place upgrade from
 the old plugin — see [*Upgrading from Secure Temporary Login*](#upgrading-from-secure-temporary-login).
 
@@ -90,15 +91,15 @@ export and screenshot capture), build/, tests/, phpcs.xml.dist, README.md, TESTI
 | Concern | Mechanism |
 |---|---|
 | Token theft from DB | 256-bit token; only `HMAC-SHA256(token, key from AUTH salts)` stored. Optional redisplay uses sodium secretbox keyed from SECURE_AUTH salts. |
-| Link scanners/previews | Confirmation page (default on); login happens on nonce-checked POST. |
+| Link scanners/previews | Confirmation page (default on). A sign-in only ever happens on a POST with a valid nonce bound to the browser: the confirmation page's, or for links without confirmation the landing page's. A GET never signs in. |
 | Races / usage limits | Single conditional `UPDATE … WHERE use_count < max_uses AND status … AND expiry …`; only `affected_rows === 1` signs in. Verified: 25 parallel requests → exactly 1 login. |
 | Persistence | Role held only while valid; on expiry/revoke/deactivation: role removed, super admin revoked, password rotated (kills all cookies), sessions + app passwords destroyed. No e-mail on the account → no password reset. |
 | Privilege escalation | Role must be editable by the actor, actor needs `promote_users`, and the role's raw caps must be a subset of the actor's. Full access requires `manage_options`. Super Admin grants: network admins only, plugin must be network-active. |
 | Circumvention | Restrictions via `map_meta_cap` → `do_not_allow` (applies to REST/AJAX/other plugins and to Super Admins). Guardrails always deny user management (incl. WooCommerce `create_customers`), app passwords, WooCommerce API keys (AJAX and `/wc-auth/`), own-account edits, and deactivating/deleting/editing this plugin (every deactivation path, incl. network bulk actions). |
 | Persistent access via settings | Temporary users cannot change `users_can_register`, `default_role`, any `*_user_roles`, `admin_email`/`new_admin_email` or `tempogrant_settings` (generic `pre_update_option` guard, every site); network `registration`, `add_new_users`, `site_admins`; cannot open the raw `options.php` screen, network `site-users.php` / `site-new.php`; cannot drop this plugin from `active_plugins`. Attempts are logged as “Change blocked”. |
 | Managing existing access | Every action on a grant (regenerate, reveal, e-mail, extend, edit, delete) re-checks that the actor could have created it (role subset + `manage_options` for full access). |
-| Login CSRF / lockouts | Confirmation is forced whenever another user is signed in. The per-IP lockout applies only to unknown links, so valid links keep working behind shared IPs. |
-| Token exposure | Links are `/?tempogrant_login=1#<token>`: the fragment is never sent to the server, so tokens stay out of web server/proxy logs and `Referer` headers. A token-free landing page (`assets/js/access.js`) removes the fragment from the address bar/history and POSTs the token. The older `?tempogrant_access=<token>` form is still accepted but never generated. |
+| Login CSRF / lockouts | Sign-in nonces are bound to a random per-browser `HttpOnly`/`SameSite=Lax` cookie (`tempogrant_csrf_<COOKIEHASH>`), because nonces of signed-out visitors are otherwise identical for everyone; a missing, invalid, expired or other-browser nonce shows the confirmation page instead of signing in. Cross-site POSTs are refused (`Sec-Fetch-Site`/`Origin`). Confirmation is forced whenever another user is signed in. The per-IP lockout applies only to unknown links, so valid links keep working behind shared IPs. |
+| Token exposure | Links are `/?tempogrant_login=1#<token>`: the fragment is never sent to the server, so tokens stay out of web server/proxy logs and `Referer` headers. A token-free landing page (`assets/js/access.js`) removes the fragment from the address bar/history and POSTs the token. The older `?tempogrant_access=<token>` form is still accepted (it always shows the confirmation page) but never generated. |
 | Dormant plugins | Restricted users cannot activate plugins that are inactive (meta cap `activate_plugin`); plugins they deactivated themselves can be re-activated (conflict testing). Importers are denied. Active plugins known to allow code/file/role changes trigger a warning in the create form (`tempogrant_risky_plugins`). |
 | Least privilege | New access defaults to the Editor role with restricted access; administrator and full access are explicit choices. |
 | Multisite isolation | Every grant is scoped by `blog_id`; out-of-scope REST access returns 404; tokens only work on their own site; network-grant activity is logged under blog `0` (network screen only). Legacy import on multisite: network admins only. |
@@ -221,15 +222,16 @@ Run against **local/staging** sites only — the suites create and delete users.
 | Upgrade (61 checks) | dormant until approved, approval button (nonce, capability, temporary users refused), upgrade from Secure Temporary Login 1.0.0/1.0.1 with every grant state, links, sessions, settings, cron, coexistence, old deactivation/uninstall, idempotency, rollback and repeat, interrupted and concurrent resumption | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-tests.sh` |
 | Upgrade scenarios (14 checks) | old plugin deactivated first, old plugin re-activated afterwards, deactivate/reactivate after the upgrade | `WP_PATH=… BASE_URL=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-scenario-tests.sh` |
 | Multisite upgrade (18 / 15 checks) | old plugin network-active or per-site; coverage requirement, settings per site, sessions, isolation, network grants | `MODE=network\|persite WP_PATH=… BASE_URL=… LEGACY_ZIP=… ZIP=… bash tests/upgrade-multisite-tests.sh` |
-| Integration (in-process, 129 checks; 2 need WooCommerce) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions, readable blocked-change descriptions | `wp eval-file wp-content/plugins/tempogrant-temporary-login/tests/integration-tests.php` |
-| HTTP security (46 checks; 2 need ACCESS_LOG / DORMANT_PLUGIN) | confirmation/nonce, settings-based persistence, raw options screen, REST/AJAX, app passwords, revocation, reuse, regeneration, password/XML-RPC/reset, 25-way concurrency, rate limiting and flood ceiling, login CSRF incl. cross-site POSTs, sessions not started by a link, planted e-mail addresses, mid-session expiry | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… bash tests/http-security-tests.sh` |
+| Integration (in-process, 137 checks; 2 need WooCommerce) | escalation, validation, capability matrix, token crypto, IP/CIDR, link storage, lifecycle, reassignment, cleanup, token-free logs, account hardening, list queries, importer, WooCommerce analytics, security-review regressions, readable blocked-change descriptions | `wp eval-file wp-content/plugins/tempogrant-temporary-login/tests/integration-tests.php` |
+| HTTP security (88 checks; 2 need ACCESS_LOG / DORMANT_PLUGIN) | confirmation/nonce, settings-based persistence, raw options screen, REST/AJAX, app passwords, revocation, reuse, regeneration, password/XML-RPC/reset, 25-way concurrency, rate limiting and flood ceiling, login CSRF incl. cross-site POSTs, sessions not started by a link, planted e-mail addresses, mid-session expiry, browser-bound sign-in nonces (missing/invalid/expired/other browser), every admin entry point with nonce and capability tested separately | `WP_PATH=… BASE_URL=… ADMIN_USER=… ADMIN_PASS=… bash tests/http-security-tests.sh` |
+| Legacy import (68 checks) | Temporary Login Without Password import: every expiry mode, used/unused/expired/disabled/malformed accounts, no countdown restart, repeated import, authorization | `wp eval-file tests/legacy-import-tests.php` (local site; creates and deletes users) |
 | E-mail (18 checks) | link e-mails, resend with one-time token, notifications off by default, alerts, templates | `WP_PATH=… BASE_URL=… MAIL_DIR=… bash tests/email-tests.sh` |
 | Multisite (25 checks) | site isolation, temporary Super Admin restrictions, network screens, bulk deactivation, log isolation, network (de)activation | `WP_PATH=… BASE_URL=… ALPHA_PASS=… BETA_PASS=… MAIN_PASS=… bash tests/multisite-tests.sh` |
 | Browser + accessibility (65 checks on an empty list, 66 with existing access) | full admin workflow, dialogs, validation UI, mobile layout, guest pages, toolbar, live revocation; axe-core WCAG 2.1 A/AA | `cd tests/ui && npm install && TEMPOGRANT_BASE_URL=… TEMPOGRANT_ADMIN_USER=… TEMPOGRANT_ADMIN_PASS=… npm test` |
 
-The upgrade suites need a **fresh** site or network each (they install, remove and reinstall both plugins). The release
-ZIPs of Secure Temporary Login are attached to the [1.0.0](../../releases/tag/1.0.0) and
-[1.0.1](../../releases/tag/1.0.1) releases.
+The upgrade suites need a **fresh** site or network each (they install, remove and reinstall both plugins). Secure
+Temporary Login is no longer published: use the maintainer's archived ZIPs, or build them from commits `8fc5adc`
+(1.0.0) and `a6fbb87` (1.0.1).
 
 **E-mail tests** need mail routed to a local catcher, never a real mailer: run `node tests/mailcatcher.js`
 (listens on 127.0.0.1:2525, writes `tests/mail/*.eml`) and add a test-site-only mu-plugin such as:
@@ -261,8 +263,7 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
    git tag v1.0.0 && git push origin v1.0.0          # stable release (commit must be on main)
    git tag v1.0.1-rc1 && git push origin v1.0.1-rc1  # pre-release (any branch)
 
-   TempoGrant tags use a `v` prefix because the plain tags `1.0.0` and `1.0.1` are the historical Secure Temporary
-   Login releases (kept unchanged). The workflow also accepts plain `X.Y.Z` tags.
+   TempoGrant tags use a `v` prefix (`v1.0.0` is the only release). The workflow also accepts plain `X.Y.Z` tags.
    ```
 
    [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
