@@ -69,7 +69,7 @@ Sources (read on the research date):
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
-| ZIP ≤ 10 MB | PASS | 139,248 bytes, 41 files (second-review build 2026-12-10, SHA-256 `2169a6ec8e7efc45352f6c8ba920a2ec463be938427543dde70c04aafe7d3f7c`; local build — the published release asset gets its own checksum when the 1.0.0 release is replaced). |
+| ZIP ≤ 10 MB | PASS | 139,248 bytes, 41 files (GitHub release asset of the replaced `v1.0.0`, 2026-12-10, commit `d3c2cbd`, SHA-256 `d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169`; its files are identical to the locally tested build). |
 | Plugin Check (static + runtime) | PASS | Second-review build (2026-12-10, Plugin Check 2.2.0, WordPress 7.2 / PHP 8.4, ZIP installed; first-review build likewise on 7.1.5): `--include-experimental --include-low-severity-errors --include-low-severity-warnings` with runtime checks → “No errors found.” Plugin Check itself requires WordPress 6.3+, so it cannot run on 6.2; its `wp_functions_compatibility` check (run separately as well) compares every call with the declared minimum 6.2 and reports nothing. The ZIP published by the release workflow has the same 41 files, verified file by file. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
