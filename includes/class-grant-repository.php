@@ -26,6 +26,11 @@ final class Grant_Repository {
 	const USER_META   = '_tempogrant_grant_id';
 
 	/**
+	 * Cache key (inside CACHE_GROUP) holding the plugin's own cache generation.
+	 */
+	const GENERATION_KEY = 'tempogrant_generation';
+
+	/**
 	 * Marker used by Secure Temporary Login 1.0.x (moved to USER_META by the upgrade).
 	 */
 	const LEGACY_USER_META = '_sectl_grant_id';
@@ -54,7 +59,7 @@ final class Grant_Repository {
 			return null;
 		}
 		if ( ! $fresh ) {
-			$cached = wp_cache_get( self::cache_key( $id ), self::CACHE_GROUP );
+			$cached = wp_cache_get( self::cache_key( $id ), self::group() );
 			if ( is_array( $cached ) ) {
 				return Grant::from_row( $cached );
 			}
@@ -63,7 +68,7 @@ final class Grant_Repository {
 		if ( ! $row ) {
 			return null;
 		}
-		wp_cache_set( self::cache_key( $id ), $row, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		wp_cache_set( self::cache_key( $id ), $row, self::group(), HOUR_IN_SECONDS );
 		return Grant::from_row( $row );
 	}
 
@@ -104,16 +109,65 @@ final class Grant_Repository {
 	 * @return string
 	 */
 	private static function cache_key( $id ) {
-		return 'grant_' . (int) $id . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
+		return 'grant_' . (int) $id . ':' . self::generation();
 	}
 
 	/**
-	 * Retires every cached grant.
+	 * Current cache generation of the group.
+	 *
+	 * Uses only wp_cache_get()/wp_cache_add() (available in every supported WordPress version).
+	 * When no generation is stored yet, the first writer wins via wp_cache_add() and everyone
+	 * else re-reads it, so concurrent requests converge on one value.
+	 *
+	 * @return string
+	 */
+	private static function generation() {
+		$generation = wp_cache_get( self::GENERATION_KEY, self::group() );
+		if ( is_string( $generation ) && '' !== $generation ) {
+			return $generation;
+		}
+		$generation = self::new_generation();
+		if ( ! wp_cache_add( self::GENERATION_KEY, $generation, self::group() ) ) {
+			$stored = wp_cache_get( self::GENERATION_KEY, self::group() );
+			if ( is_string( $stored ) && '' !== $stored ) {
+				$generation = $stored;
+			}
+		}
+		return $generation;
+	}
+
+	/**
+	 * The cache group, registered as network-wide before first use, so the generation and the
+	 * cached grants are shared by every site also on code paths that run before Plugin::load()
+	 * (activation, deactivation, uninstall).
+	 *
+	 * @return string
+	 */
+	private static function group() {
+		static $registered = false;
+		if ( ! $registered ) {
+			wp_cache_add_global_groups( array( self::CACHE_GROUP ) );
+			$registered = true;
+		}
+		return self::CACHE_GROUP;
+	}
+
+	/**
+	 * A new, unique generation value.
+	 *
+	 * @return string
+	 */
+	private static function new_generation() {
+		return str_replace( '-', '', wp_generate_uuid4() );
+	}
+
+	/**
+	 * Retires every cached grant by moving the group to a new generation.
 	 *
 	 * @return void
 	 */
 	public static function invalidate_cache() {
-		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
+		wp_cache_set( self::GENERATION_KEY, self::new_generation(), self::group() );
 	}
 
 	/**
@@ -488,7 +542,7 @@ final class Grant_Repository {
 	 * @return void
 	 */
 	public function flush( $id ) {
-		wp_cache_delete( self::cache_key( (int) $id ), self::CACHE_GROUP );
+		wp_cache_delete( self::cache_key( (int) $id ), self::group() );
 	}
 
 	/**

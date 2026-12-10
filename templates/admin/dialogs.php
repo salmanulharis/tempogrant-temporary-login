@@ -207,12 +207,32 @@ $tempogrant_risky    = Guard::risky_active_plugins();
 						<div class="tempogrant-field">
 							<label for="tempogrant-f-locale"><?php esc_html_e( 'Language', 'tempogrant-temporary-login' ); ?></label>
 							<?php
+							// Without a translations list, wp_dropdown_languages() asks api.wordpress.org for one.
+							// Use core's cached list when it exists, otherwise the installed locales: never a remote request.
+							$tempogrant_languages    = get_available_languages();
+							$tempogrant_translations = get_site_transient( 'available_translations' );
+							$tempogrant_translations = is_array( $tempogrant_translations ) ? $tempogrant_translations : array();
+							foreach ( $tempogrant_languages as $tempogrant_locale ) {
+								if ( ! isset( $tempogrant_translations[ $tempogrant_locale ] ) ) {
+									$tempogrant_translations[ $tempogrant_locale ] = array(
+										'language'    => $tempogrant_locale,
+										'native_name' => $tempogrant_locale,
+										'iso'         => array( 1 => strtok( $tempogrant_locale, '_' ) ),
+									);
+								}
+							}
+							$tempogrant_translations['en_US'] = array(
+								'language'    => 'en_US',
+								'native_name' => 'English (United States)',
+								'iso'         => array( 1 => 'en' ),
+							);
 							wp_dropdown_languages(
 								array(
-									'name'      => 'locale',
-									'id'        => 'tempogrant-f-locale',
-									'selected'  => '',
-									'languages' => get_available_languages(),
+									'name'         => 'locale',
+									'id'           => 'tempogrant-f-locale',
+									'selected'     => '',
+									'languages'    => $tempogrant_languages,
+									'translations' => $tempogrant_translations,
 									'show_available_translations' => false,
 									'show_option_site_default' => true,
 								)

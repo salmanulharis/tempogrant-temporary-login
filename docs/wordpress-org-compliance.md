@@ -1,6 +1,6 @@
 # WordPress.org compliance checklist — TempoGrant – Temporary Login 1.0.0
 
-Research date: 2026-12-02; updated 2026-12-05 for the first review (see *Review findings*). Statuses: **PASS**, **FAIL**, **WARNING**, **N/A**, **MANUAL** (needs a person). "Req." marks
+Research date: 2026-12-02; updated 2026-12-05 for the first review and 2026-12-10 for the second review (see *Review findings*). Statuses: **PASS**, **FAIL**, **WARNING**, **N/A**, **MANUAL** (needs a person). "Req." marks
 requirements the directory states as mandatory; "Rec." marks recommendations.
 
 Sources (read on the research date):
@@ -30,7 +30,7 @@ Sources (read on the research date):
 | 4 | Human-readable code, public source and build tools | Req. | PASS | No minified/compiled/obfuscated code; JS/CSS shipped as written. Nothing is built, so the shipped files are the source (the GitHub repository being private does not matter). |
 | 5 | No trialware | Req. | PASS | Everything is free; no locked features. |
 | 6 | SaaS must be documented | Req. | N/A | No external service. |
-| 7 | No tracking without consent | Req. | PASS | No outbound HTTP at all (`wp_remote_*`, curl, sockets: none). |
+| 7 | No tracking without consent | Req. | PASS | No outbound HTTP (`wp_remote_*`, curl, sockets: none in the code). Runtime-verified: every request made while TempoGrant code is on the call stack is logged during the lifecycle suite (activation, screens, deactivation, uninstall): none. The language field gives core a local translations list, so `wp_dropdown_languages()` no longer asks api.wordpress.org (second review, item 6). |
 | 8 | No remote code / external updates | Req. | PASS | No update checker, no remote assets. |
 | 9 | Legal and honest | Req. | PASS | Readme states limitations honestly. |
 | 10 | No unsolicited credit links | Req. | PASS | None. |
@@ -60,7 +60,7 @@ Sources (read on the research date):
 | Readme validates | PASS | Plugin Check readme checks pass; short description 145 chars (≤ 150). |
 | Contributors = real WordPress.org usernames | PASS | `Contributors: techbysh` (profile https://profiles.wordpress.org/techbysh/ verified 2026-12-02). Submit from this account. |
 | No placeholders | PASS | `Author: techbysh`, `Author URI: https://profiles.wordpress.org/techbysh/`. |
-| Tested up to | PASS | `7.1` (current release 7.1.5). Tested on 7.1.5 and 6.2. |
+| Tested up to | PASS | `7.2` (current release 7.2, 2026-12-10). Tested on 7.2 and 6.2.0. |
 | Stable tag not `trunk`, matches version | PASS | `1.0.0`. |
 | Licence declared and consistent | PASS | Header and readme both GPLv2-or-later. |
 | Changing active plugins | PASS | TempoGrant never changes any plugin's activation status. (Rollback deactivates only TempoGrant itself.) |
@@ -69,8 +69,8 @@ Sources (read on the research date):
 | External services documented | N/A | None used (readme FAQ says so). |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
-| ZIP ≤ 10 MB | PASS | 138,413 bytes, 41 files (GitHub release asset, SHA-256 `e998e59f2e7f5d5649925e70eb05a94976c42faaf1eb869aa3180ee2a89701e0`). |
-| Plugin Check (static + runtime) | PASS | Final 1.0.0 build (2026-12-06, Plugin Check 2.2.0, WordPress 7.1.5 / PHP 8.4, ZIP installed): `--include-experimental --include-low-severity-errors --include-low-severity-warnings` with runtime checks → “No errors found.” Plugin Check itself requires WordPress 6.3+, so it cannot run on 6.2; its `wp_functions_compatibility` check (run separately as well) compares every call with the declared minimum 6.2 and reports nothing. The ZIP published by the release workflow has the same 41 files, verified file by file. |
+| ZIP ≤ 10 MB | PASS | 139,248 bytes, 41 files (second-review build 2026-12-10, SHA-256 `2169a6ec8e7efc45352f6c8ba920a2ec463be938427543dde70c04aafe7d3f7c`; local build — the published release asset gets its own checksum when the 1.0.0 release is replaced). |
+| Plugin Check (static + runtime) | PASS | Second-review build (2026-12-10, Plugin Check 2.2.0, WordPress 7.2 / PHP 8.4, ZIP installed; first-review build likewise on 7.1.5): `--include-experimental --include-low-severity-errors --include-low-severity-warnings` with runtime checks → “No errors found.” Plugin Check itself requires WordPress 6.3+, so it cannot run on 6.2; its `wp_functions_compatibility` check (run separately as well) compares every call with the declared minimum 6.2 and reports nothing. The ZIP published by the release workflow has the same 41 files, verified file by file. |
 | Uninstall | PASS | `uninstall.php` disables all temporary accounts, removes data only where the site opted in. |
 | Accessibility | PASS | axe-core WCAG 2.1 A/AA, desktop and 390 px. |
 | Readme size (“larger than 10k may result in errors”, RDM summary) | WARNING | readme.txt ≈ 13.5 KB; the parser accepted it (Plugin Check). Not a stated rejection reason; trim if the directory page shows truncation. |
@@ -126,3 +126,36 @@ development site was not used.
 Browser note: the WordPress 6.2 admin logs a Chrome “Permissions policy violation: unload” from core's own
 `jquery-migrate`/`utils` bundle, also with TempoGrant deactivated; TempoGrant's JavaScript does not use `unload`, and
 7.1.5 shows none.
+
+## Review findings (second review, 2026-12-10; corrections included in 1.0.0)
+
+The reviewer repeated the compatibility finding. Although `wp_cache_get_last_changed()` is `@since 4.7.0` (CGL), the
+dependency was removed rather than argued again, and the review's activation checklist was re-run in new isolated
+environments (private MariaDB 11.5, Redis 7 with the Redis Object Cache 3.1.1 drop-in, WordPress 6.2.0 on PHP 7.4.33
+and 7.2 on PHP 8.4.0, single site and subdirectory Multisite, `WP_DEBUG` + `WP_DEBUG_DISPLAY` + `WP_DEBUG_LOG`).
+
+| # | Reviewer finding / check | Verdict | Resolution |
+|---|---|---|---|
+| 5 | `Grant_Repository::cache_key()` calls `wp_cache_get_last_changed()` (said to need 6.3) | **Changed** (function exists since 4.7, but the dependency is gone) | The cache generation is now the plugin's own key (`tempogrant_generation` in the global group `tempogrant_grants`), read with `wp_cache_get()`, created with `wp_cache_add()` (first writer wins, others adopt it) and retired with `wp_cache_set()` of a new random value: only APIs from WordPress 2.x, no polyfill. The repository registers the group as network-wide itself, so activation, deactivation and uninstall (which can run before `Plugin::load()`) use the same Multisite-wide generation. Table installation starts a new generation, so a persistent cache that outlives an uninstall cannot serve old rows under reused IDs. Unchanged: every authorization read (sign-in, session checks, REST/admin/CLI actions, activation) bypasses the cache, and sign-in still depends on the atomic `consume()` UPDATE, so a stale or lost cache can never restore expired or revoked access. No call to either `last_changed` function remains in the production code (checked in the extracted ZIP). |
+| 6 | Activation checklist: no automatic external requests (found by the new runtime HTTP log) | **Fixed** | Not at activation: TempoGrant's own screen called core's `wp_dropdown_languages()` without a translations list, which makes core request one from api.wordpress.org whenever its 3-hour transient is empty (core's profile screen behaves the same). The screen now passes core's cached list if present, otherwise the installed locales: zero requests (verified with a request log on a site with a second language installed and no cached list). |
+| 7 | Activation checklist: debug output, tables, dependency checks, assets, CSS | **Compliant** | Activation, deactivation, reactivation and uninstall via the admin UI print nothing (no PHP message, no “unexpected output”); `debug.log` stays empty on 6.2/PHP 7.4 and 7.2/PHP 8.4 (only WP-CLI's own PHP 8.4 deprecations, outside WordPress). Tables use `$wpdb->get_charset_collate()` and dbDelta formatting; they are network-wide (`base_prefix` + `blog_id` column) by design so one grant table serves the network. Requirements (WordPress 6.2, PHP 7.4) are enforced by the headers; optional features check before use (`sodium_*`, WooCommerce, WP-CLI). Scripts/styles load only on TempoGrant's screen and sign-in page (dashboard verified free of TempoGrant assets); CSS scoped as in the first review. |
+| — | Readme | Updated | `Tested up to: 7.2` (WordPress 7.2 was released after the first review; Plugin Check flagged 7.1). Version stays 1.0.0. |
+
+### Test results (second review, 2026-12-10; exact production ZIP)
+
+| Suite | Environment | Result |
+|---|---|---|
+| Lifecycle via the admin UI: upload ZIP, activate, tables/collation, 4 grants, sign-ins, revocation across separate requests and two browsers, cached reads after revocation, screens and asset scoping, deactivate with grants (sessions end), expiry while inactive with a stale cached copy, reactivate with active/expired/revoked grants, uninstall with data removal, reinstall over a surviving object cache (reused grant ID not served stale), uninstall again, outbound-request log, `debug.log` | 6.2.0/PHP 7.4.33 and 7.2/PHP 8.4.0; with and without Redis | 38/38 in each of the 4 combinations |
+| Same, Multisite (per-site activation and reactivation on a sub-site, then network activation) | 6.2.0 and 7.2 networks; with and without Redis | 45/45 in each of the 4 combinations |
+| Final ZIP (after the readme update): lifecycle | 6.2.0 + Redis; 7.2 | 38/38; 38/38 |
+| Integration incl. 13 new cache regression checks (+1 Multisite-only: same generation on every site, invalidation from any site) | 6.2 + Redis; 7.2 | 148/148 each (WooCommerce checks not applicable) |
+| Integration on Multisite (suite is single-site) | 6.2 network, with/without Redis | all 14 cache checks pass; the same 11 capability-matrix checks fail with the previous 1.0.0 ZIP (core reserves plugin capabilities and `unfiltered_html` to Super Admins on Multisite) |
+| HTTP security | 6.2 + Redis; 7.2 | 88/88 each |
+| Upgrade from Secure Temporary Login 1.0.1 (single with object cache, scenarios, network, per-site) | 6.2.0 | 61/61, 14/14, 18/18, 15/15 |
+| Plugin Check 2.2.0, static + runtime, experimental and low-severity included | 7.2 / PHP 8.4 | No errors found |
+| PHPCS (WordPress standard), PHPCompatibility 7.4+ | — | 0 violations |
+| PHP lint of every shipped file | 7.4 | clean |
+
+Not re-run in this round (no affected code): e-mail suite; legacy import suite. Browser + accessibility suite: not
+re-run (headless browser unavailable in the test environment); the changed language field renders the same `select`
+(id, name and options verified in the HTML).

@@ -200,6 +200,8 @@ final class Installer {
 			) {$collate};"
 		);
 
+		// A persistent object cache can outlive the tables (uninstall, restore): start a new generation.
+		Grant_Repository::invalidate_cache();
 		update_site_option( self::DB_OPTION, TEMPOGRANT_DB_VERSION );
 	}
 }

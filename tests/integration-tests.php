@@ -12,6 +12,7 @@ use TempoGrant\TemporaryLogin\Grant;
 use TempoGrant\TemporaryLogin\Token;
 use TempoGrant\TemporaryLogin\Util;
 use TempoGrant\TemporaryLogin\Logger;
+use TempoGrant\TemporaryLogin\Grant_Repository;
 
 $p      = Plugin::instance();
 $svc    = $p->service;
@@ -408,6 +409,60 @@ t( 'bulk: control: valid nonce and permission revokes', 'redirect' === $bulk( $a
 remove_filter( 'wp_die_handler', $die_handler, PHP_INT_MAX );
 remove_filter( 'wp_redirect', $no_redirect, PHP_INT_MIN );
 wp_set_current_user( $admin_id );
+
+echo "== Object cache: plugin-managed generation (second WordPress.org review)\n";
+$repo_ref = new ReflectionClass( Grant_Repository::class );
+$ck       = $repo_ref->getMethod( 'cache_key' );
+$ck->setAccessible( true );
+$cache_key = function ( $id ) use ( $ck ) {
+	return $ck->invoke( null, $id );
+};
+$shipped_src = '';
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( TEMPOGRANT_DIR . 'includes', FilesystemIterator::SKIP_DOTS ) ) as $f ) {
+	$shipped_src .= file_get_contents( (string) $f );
+}
+$shipped_src .= file_get_contents( TEMPOGRANT_DIR . 'tempogrant-temporary-login.php' ) . file_get_contents( TEMPOGRANT_DIR . 'uninstall.php' );
+t( 'cache: no wp_cache_get_last_changed/wp_cache_set_last_changed in plugin code', false === strpos( $shipped_src, 'wp_cache_get_last_changed' ) && false === strpos( $shipped_src, 'wp_cache_set_last_changed' ) );
+$cg      = $svc->create( array( 'label' => 'QA cache', 'role' => 'editor', 'expiry_type' => 'preset', 'expiry_preset' => '1d' ), $admin_id );
+$made[]  = $cg['grant'];
+$cid     = $cg['grant']->id;
+$k1      = $cache_key( $cid );
+t( 'cache: key is stable between calls', $k1 === $cache_key( $cid ) && 0 === strpos( $k1, 'grant_' . $cid . ':' ) );
+$p->repo->get( $cid ); // Prime.
+$GLOBALS['wpdb']->update( Grant_Repository::table(), array( 'label' => 'QA cache direct' ), array( 'id' => $cid ) ); // Bypass the repository.
+t( 'cache: reads are served from the object cache', 'QA cache' === $p->repo->get( $cid )->label );
+t( 'cache: fresh read bypasses the cache', 'QA cache direct' === $p->repo->get( $cid, true )->label );
+Grant_Repository::invalidate_cache();
+t( 'cache: invalidate_cache() moves to a new generation', $k1 !== $cache_key( $cid ) );
+t( 'cache: invalidate_cache() retires the cached grant', 'QA cache direct' === $p->repo->get( $cid )->label );
+$GLOBALS['wpdb']->update( Grant_Repository::table(), array( 'label' => 'QA cache evicted' ), array( 'id' => $cid ) );
+wp_cache_delete( Grant_Repository::GENERATION_KEY, Grant_Repository::CACHE_GROUP ); // Simulate eviction of the generation.
+t( 'cache: lost generation key is recreated and misses old entries', 'QA cache evicted' === $p->repo->get( $cid )->label && is_string( wp_cache_get( Grant_Repository::GENERATION_KEY, Grant_Repository::CACHE_GROUP ) ) );
+wp_cache_set( Grant_Repository::GENERATION_KEY, 'qa-concurrent', Grant_Repository::CACHE_GROUP ); // Value written by another request.
+t( 'cache: an existing generation is adopted, not overwritten', 'grant_' . $cid . ':qa-concurrent' === $cache_key( $cid ) );
+TempoGrant\TemporaryLogin\Installer::install();
+t( 'cache: (re)installing the tables starts a new generation', 'grant_' . $cid . ':qa-concurrent' !== $cache_key( $cid ) );
+if ( is_multisite() ) {
+	$other = get_sites( array( 'fields' => 'ids', 'number' => 1, 'site__not_in' => array( get_current_blog_id() ) ) );
+	if ( $other ) {
+		$k_here = $cache_key( $cid );
+		switch_to_blog( (int) $other[0] );
+		$k_there = $cache_key( $cid );
+		Grant_Repository::invalidate_cache(); // Invalidation from another site reaches this one.
+		restore_current_blog();
+		t( 'cache: generation is network-wide on Multisite (same key on every site, invalidation from any site)', $k_here === $k_there && $k_here !== $cache_key( $cid ) );
+	}
+}
+$p->repo->get( $cid ); // Prime as active.
+$svc->revoke( $p->repo->get( $cid, true ), $admin_id );
+t( 'cache: revoke is visible to cached reads immediately', Grant::STATUS_REVOKED === $p->repo->get( $cid )->status );
+$stale           = (array) $GLOBALS['wpdb']->get_row( $GLOBALS['wpdb']->prepare( 'SELECT * FROM %i WHERE id = %d', Grant_Repository::table(), $cid ), ARRAY_A );
+$stale['status'] = Grant::STATUS_ACTIVE;
+wp_cache_set( $cache_key( $cid ), $stale, Grant_Repository::CACHE_GROUP ); // Poison the cache with an active copy.
+t( 'cache: poisoned cache cannot restore access (fresh read stays revoked)', Grant::STATUS_REVOKED === $p->repo->get_by_user( $cg['grant']->user_id, true )->status );
+t( 'cache: poisoned cache cannot restore access (consume refused by the database)', false === $p->repo->consume( $cid, $stale['token_hash'], '127.0.0.1', time() ) );
+t( 'cache: poisoned cache cannot restore access (session check signs out)', 0 === $p->guard->validate_current_user( $cg['grant']->user_id ) );
+$p->repo->flush( $cid );
 
 // Cleanup.
 foreach ( $made as $g ) {

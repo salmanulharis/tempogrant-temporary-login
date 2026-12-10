@@ -30,7 +30,14 @@ the GitHub releases and tags were consolidated into one stable release, `v1.0.0`
 the final commit. Retired: the Secure Temporary Login releases and tags `1.0.0`/`1.0.1`, the earlier `v1.0.0`
 release (asset SHA-256 `77ad61ee…ab62f`) and the tag `archive/v1.0.0-d5cab92`. All of their commits are still in
 `main`; release assets, release metadata, tag objects and a bundle of every ref were archived locally before the
-removal. From now on tags are never moved: any later change gets a new version.
+removal.
+
+On 2026-12-10 the second WordPress.org review (still before approval) led to one more correction of 1.0.0: the
+plugin-owned cache generation, the offline language field and `Tested up to: 7.2` (see `docs/security.md` R5/R6).
+The `v1.0.0` release and tag were replaced with the owner's approval; the version stays 1.0.0. Retired: the tag on
+commit `cd16edb` and its release asset (SHA-256 `e998e59f2e7f5d5649925e70eb05a94976c42faaf1eb869aa3180ee2a89701e0`).
+The commit is still in `main`; the asset, release metadata, tag object and a bundle of every ref were archived
+locally before the removal. Once the plugin is approved, tags are never moved: any later change gets a new version.
 
 ## First submission (once)
 

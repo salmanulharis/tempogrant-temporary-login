@@ -12,7 +12,14 @@ records the release audits and the limitations that cannot be removed.
 | R3 | Low | Bulk actions relied on the menu capability; the handler itself checked only the nonce. | Action allowlist, `check_admin_referer( 'bulk-grants' )`, then an explicit `can_manage()` check (403). | HTTP “Admin entry points” (editor, missing/invalid/expired/other-user nonces); integration “Bulk actions”. |
 | R4 | Low | Two admin CSS selectors (`[aria-invalid]`, `.button.is-busy`) and two access-page selectors (`*`, `h1`) were not scoped. | Scoped to `.tempogrant-wrap`/`.tempogrant-dialog` and `.tempogrant-access`. The locked-settings notice for temporary users is dismissible. | Browser suite (axe), visual check. |
 
-Not a defect: `wp_cache_get_last_changed()` exists since WordPress 4.7 (only `wp_cache_set_last_changed()` is 6.3, and it is not used). Verified on a genuine WordPress 6.2.0 / PHP 7.4.33 install, with and without a Redis object cache (see `docs/wordpress-org-compliance.md`).
+Not a defect: `wp_cache_get_last_changed()` exists since WordPress 4.7 (only `wp_cache_set_last_changed()` is 6.3, and it is not used). Verified on a genuine WordPress 6.2.0 / PHP 7.4.33 install, with and without a Redis object cache (see `docs/wordpress-org-compliance.md`). After the second review the dependency was removed anyway (R5).
+
+## Second WordPress.org review (2026-12-10, included in 1.0.0 before approval)
+
+| # | Severity | Finding | Fix | Regression test |
+|---|---|---|---|---|
+| R5 | Info (compatibility concern repeated by the reviewer) | Grant cache keys used `wp_cache_get_last_changed()`. | Plugin-owned generation key (`wp_cache_get`/`wp_cache_add`/`wp_cache_set`, global group registered by the repository itself, new generation on table installation). Security-relevant reads still bypass the cache and sign-in still requires the atomic `consume()` UPDATE, so stale, poisoned or evicted cache entries cannot restore expired or revoked access. | Integration “Object cache” (13 + 1 Multisite checks: caching active, fresh reads, invalidation, evicted generation, concurrent generation adopted, reinstall, revoke visible, poisoned cache refused by fresh read, `consume()` and session check, network-wide generation); lifecycle suite with Redis (stale expiry across reactivation, reused IDs after reinstall). |
+| R6 | Low (Guideline 7) | TempoGrant's screen let core fetch the translations list from api.wordpress.org (`wp_dropdown_languages()` without `translations`). | Local list passed (core's cached list or the installed locales). | Lifecycle outbound-request log (all TempoGrant screens); manual check with a second language installed and no cached list. |
 
 ## 1.0.0 release audit (2026-12-02)
 
