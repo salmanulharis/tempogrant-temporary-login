@@ -178,3 +178,7 @@ was created with empty `trunk/`, `tags/` and `assets/` (r3865501). Before the fi
 | Deployment dry-run against the live SVN (anonymous, no commit) | 118 pending changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13 files in `assets/`. |
 
 Deployment and the permanent release rules: `docs/release-and-svn.md`.
+
+**Released 2026-12-13:** SVN r3865667 (`trunk/`, `tags/1.0.0`, `assets/`), deployed by the workflow from the
+unchanged `v1.0.0` release and verified file by file; the directory serves 1.0.0 and its download contains the same
+41 files. Record: `docs/release-and-svn.md` → Deployment record.

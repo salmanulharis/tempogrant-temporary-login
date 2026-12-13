@@ -104,6 +104,18 @@ SVN staged 118 changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13
 4. Follow *Release confirmation* below.
 5. Optionally set `WPORG_AUTO_DEPLOY` = `true` for future releases.
 
+### Deployment record: 1.0.0 (2026-12-13)
+
+| | |
+|---|---|
+| Dry-run | Actions run [49138660675](https://github.com/salmanulharis/tempogrant-temporary-login/actions/runs/49138660675): package verified, SVN empty, 118 pending changes, nothing committed. |
+| Deployment | Actions run [49139046461](https://github.com/salmanulharis/tempogrant-temporary-login/actions/runs/49139046461) (mode `deploy`, confirmed `1.0.0`, from `main` at `2776006`). |
+| SVN commit | **r3865667** by `techbysh`, 2026-12-13 17:15:33 UTC, "Release 1.0.0 (GitHub v1.0.0)": 118 paths (`trunk/` 41 files, `tags/1.0.0` copied from trunk, `assets/` 13 files). |
+| Package | GitHub release `v1.0.0`, tag commit `d3c2cbd`, `tempogrant-temporary-login-1.0.0.zip` SHA-256 `d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169` (matches `.sha256` and GitHub's upload digest; rebuild of the tag identical, 41 files). The release and tag were not modified. |
+| Verification | Workflow read-back: trunk, `tags/1.0.0` and assets identical to the package. Independent anonymous `svn export`: `trunk/` and `tags/1.0.0` identical to the release ZIP; `assets/` identical to `.wordpress-org/` at `v1.0.0`; MIME types `image/png` (12) and `image/svg+xml` (1); trunk `Stable tag: 1.0.0`. |
+| Directory | At 17:17 UTC the plugin API reported version 1.0.0 (requires 6.2, tested 7.2, PHP 7.4); the listing showed the banner, icon and 8 screenshots; `downloads.wordpress.org/plugin/tempogrant-temporary-login.1.0.0.zip` (141,533 bytes, SHA-256 `d0e962a3…e246`, built by WordPress.org) contains the same 41 files as the GitHub release, byte for byte. |
+| Automatic deployment | `WPORG_AUTO_DEPLOY` not set (disabled). |
+
 ## Future releases
 
 1. Develop on a branch; bump the version in `tempogrant-temporary-login.php` (`Version:` and
