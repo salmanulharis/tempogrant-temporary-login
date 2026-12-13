@@ -213,3 +213,37 @@ answered locally):
 | Browser (headless Edge: open/Esc/×/Cancel/backdrop, reason fields, slow endpoint, skip sends nothing, consent, keyboard, 390 px, axe WCAG 2.1 A/AA) | — | 24/24 |
 | Plugin Check 2.2.0 (static + runtime, experimental, low severity) | — | No errors found |
 | PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8) / PHP 7.4 lint of the ZIP | 0 violations / 35 files clean | |
+
+### Live endpoint verification (2026-12-13)
+
+After the shared Apps Script was updated to accept `tempogrant-temporary-login` (it allowlists plugin slugs; before
+the update it answered TempoGrant with `invalid` and stored nothing), the 1.1.0 ZIP (files identical to the build
+tested above) was run against the **real** endpoint on disposable Docker sites. The test helper logged every
+request TempoGrant sent and the endpoint's reply; the reply was read from Apps Script's redirect target. Test data
+only: details marked `TEST - … please delete`, contact address `tempogrant-test@example.invalid`, site address
+`http://localhost:80xx/`.
+
+| Check | WordPress 6.2 / PHP 7.4.33 | WordPress 7.2 / PHP 8.4.28 |
+|---|---|---|
+| Endpoint itself: GET answers; wrong token → `unauthorized`; unknown reason or plugin → `invalid` (no row) | ✓ | ✓ |
+| Submission without consent: browser answered at once, request sent afterwards on `shutdown`, fields exactly token, plugin, plugin_version, reason, details, wp_version, php_version, locale, multisite, active_theme, site_url, admin_email; slug `tempogrant-temporary-login`; site address, e-mail and theme empty; user agent `TempoGrant/1.1.0`; endpoint **accepted** (`{"ok":true}`) | ✓ | ✓ |
+| Submission with consent: only the test site address and the signed-in user's own (test) e-mail added; accepted | — (covered on 7.2) | ✓ |
+| Validation (unknown reason 400, bad nonce 403) and the one-minute throttle: nothing sent | ✓ | ✓ |
+| Endpoint failure (simulated timeout): browser still told success, deactivation unaffected | ✓ | ✓ |
+| Real Deactivate link with the answer sent at the same moment: plugin deactivated, answer accepted | ✓ | ✓ |
+| `debug.log` clean; no other outbound request from TempoGrant | ✓ | ✓ |
+| Result | 17/17 | 21/21 |
+| Browser test (Skip & deactivate sends nothing, Cancel/×/Esc/backdrop keep the plugin active, consent checkbox, keyboard, 390 px, axe), against the local stand-in endpoint: no request reached the live endpoint | — | 24/24 |
+
+Other plugins on the same endpoint: one marked test submission each for `wacdmg-ai-content-assistant`,
+`webpressor-webp-image-converter-optimizer`, `tbsh-ai-visibility-control` and `tbsh-compliance-audit-logger` was
+accepted (`{"ok":true}`); the script change only added TempoGrant's slug to the allowlist.
+
+Rows written to the shared *Feedback* sheet by this verification (9; to be deleted by the sheet owner, the sheet
+was not accessible from the test environment): 5 with plugin `tempogrant-temporary-login`, version `1.1.0`, and
+4 with version `0.0.0-test`, all on 2026-12-13 with `TEST -` in *Details*.
+
+Limitations (by design): TempoGrant does not read the endpoint's reply (it ignores errors so deactivation is never
+delayed), so a rejected or rate-limited answer (shared limits: 20 per minute, 200 per hour, 50,000 rows) is lost
+silently; the endpoint and its allowlist are maintained outside this repository, and renaming the plugin folder
+changes the `plugin` value (taken from the folder name), which the allowlist would then reject.

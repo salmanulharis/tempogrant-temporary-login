@@ -129,7 +129,7 @@ deployment on stable tags existed. It is not affected by later workflow changes.
 | | Version | Where |
 |---|---|---|
 | Published | **1.0.0** | GitHub release `v1.0.0` (commit `d3c2cbd`), SVN `trunk/` + `tags/1.0.0` (r3865667), WordPress.org. |
-| Development | **1.1.0**, unreleased | `main`. Adds the optional deactivation feedback dialog (`includes/admin/class-deactivation-feedback.php`, `assets/js/` and `assets/css/deactivation-feedback.*`), the readme's External services section, FAQ and 1.1.0 changelog / upgrade notice, and 26 new translatable strings. Details and test results: `docs/wordpress-org-compliance.md` → 1.1.0. |
+| Development | **1.1.0**, unreleased | `main`. Adds the optional deactivation feedback dialog (`includes/admin/class-deactivation-feedback.php`, `assets/js/` and `assets/css/deactivation-feedback.*`), the readme's External services section, FAQ and 1.1.0 changelog / upgrade notice, and 26 new translatable strings. Verified against the live feedback endpoint on 2026-12-13. Details and test results: `docs/wordpress-org-compliance.md` → 1.1.0. |
 
 The version references on `main` already say 1.1.0, so `main` is ready to be tagged `v1.1.0` once approved; no tag
 exists yet. Everything else that changed since `v1.0.0` (workflows, tests, docs) is never shipped.
