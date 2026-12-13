@@ -4,7 +4,7 @@ Tags: temporary login, passwordless login, temporary access, support access, sec
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,7 +107,11 @@ Yes. Run `wp tempogrant migration rollback` (after a database backup). It moves 
 
 = Is it GDPR friendly? =
 
-TempoGrant registers a suggested privacy policy text and a personal data exporter and eraser. You can anonymize IP addresses in the log and choose how long log entries are kept. It does not contact any external service.
+TempoGrant registers a suggested privacy policy text and a personal data exporter and eraser. You can anonymize IP addresses in the log and choose how long log entries are kept. It does not contact any external service on its own; the only exception is the optional deactivation feedback, which is sent only if you choose to send it (see External services).
+
+= What happens when I deactivate TempoGrant? =
+
+On the Plugins screen, a short dialog asks why. Answering is optional: **Skip & deactivate** deactivates straight away, and **Cancel** keeps TempoGrant active. If you send an answer, deactivation waits only until your own site has received it (1.5 seconds at most), never for the outside service. Developers can turn the dialog off with `add_filter( 'tempogrant_deactivation_feedback_enabled', '__return_false' );`.
 
 == Screenshots ==
 
@@ -135,13 +139,25 @@ TempoGrant registers a suggested privacy policy text and a personal data exporte
 
 == Developer hooks ==
 
-Filters: `tempogrant_manage_capability`, `tempogrant_can_assign_role`, `tempogrant_guardrail_capabilities`, `tempogrant_restricted_capabilities`, `tempogrant_protected_options`, `tempogrant_protected_site_options`, `tempogrant_risky_plugins`, `tempogrant_expiry_presets`, `tempogrant_normalize_grant`, `tempogrant_login_url`, `tempogrant_login_redirect`, `tempogrant_client_ip`, `tempogrant_rate_limit_attempts`, `tempogrant_rate_limit_window`, `tempogrant_link_email`, `tempogrant_notification_recipients`.
+Filters: `tempogrant_deactivation_feedback_enabled`, `tempogrant_deactivation_feedback_payload`, `tempogrant_manage_capability`, `tempogrant_can_assign_role`, `tempogrant_guardrail_capabilities`, `tempogrant_restricted_capabilities`, `tempogrant_protected_options`, `tempogrant_protected_site_options`, `tempogrant_risky_plugins`, `tempogrant_expiry_presets`, `tempogrant_normalize_grant`, `tempogrant_login_url`, `tempogrant_login_redirect`, `tempogrant_client_ip`, `tempogrant_rate_limit_attempts`, `tempogrant_rate_limit_window`, `tempogrant_link_email`, `tempogrant_notification_recipients`.
 
 Actions: `tempogrant_grant_created`, `tempogrant_grant_updated`, `tempogrant_grant_extended`, `tempogrant_grant_revoked`, `tempogrant_grant_reactivated`, `tempogrant_grant_regenerated`, `tempogrant_grant_expired`, `tempogrant_grant_deleted`, `tempogrant_login`, `tempogrant_login_blocked`, `tempogrant_logged`, `tempogrant_track_activity`.
 
 The `sectl_*` names used by Secure Temporary Login still work and trigger a deprecation notice when `WP_DEBUG` is on.
 
+== External services ==
+
+TempoGrant works without any external service. The only connection it can make is the optional deactivation feedback:
+
+* **Google Apps Script** (https://script.google.com), operated by Google for the plugin developer (techbysh), who stores the answers in a Google Sheet to improve TempoGrant.
+* **When:** only when an administrator deactivates TempoGrant on the Plugins screen, chooses a reason and clicks **Send & deactivate**. **Skip & deactivate**, **Cancel**, closing the dialog, bulk deactivation and WP-CLI send nothing. Temporary users never see the dialog.
+* **What:** the chosen reason, any text typed, the TempoGrant, WordPress and PHP versions, the site language and whether the site is a multisite network. The site address and the administrator's own e-mail address are sent only if they tick "You may reply to me". Nothing is stored on your site.
+* Google privacy policy: https://policies.google.com/privacy — Google terms of service: https://policies.google.com/terms
+
 == Changelog ==
+
+= 1.1.0 =
+* New: optional feedback dialog when TempoGrant is deactivated. Nothing is sent unless you choose to send it; skipping or cancelling never delays deactivation. See External services.
 
 = 1.0.0 =
 * Initial WordPress.org release of TempoGrant – Temporary Login: temporary access links with restricted or full access, flexible expiry, usage limits, IP allowlists, instant revocation, an activity log, optional notifications, multisite, WooCommerce and WP-CLI support, and an importer for "Temporary Login Without Password".
@@ -149,6 +165,9 @@ The `sectl_*` names used by Secure Temporary Login still work and trigger a depr
 * Compatibility with Secure Temporary Login: old link parameters still work, `sectl_*` hooks are still called (deprecated), `wp sectl` remains as a deprecated alias of `wp tempogrant`, and old admin page bookmarks are redirected.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds an optional, skippable feedback dialog on deactivation. Nothing is sent unless you choose to send it.
 
 = 1.0.0 =
 Initial release. Upgrading from Secure Temporary Login? Back up your database, activate TempoGrant, then click Upgrade now on the Plugins screen.

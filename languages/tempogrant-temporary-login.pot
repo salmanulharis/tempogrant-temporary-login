@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-05T20:22:53+00:00\n"
-"Project-Id-Version: TempoGrant – Temporary Login 1.0.0\n"
+"POT-Creation-Date: 2026-12-13T16:35:57+00:00\n"
+"Project-Id-Version: TempoGrant – Temporary Login 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tempogrant-temporary-login\n"
 "X-Domain: tempogrant-temporary-login\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -196,7 +196,7 @@ msgstr ""
 
 #: includes/admin/class-admin.php:468
 #: templates/admin/dialogs.php:25
-#: templates/admin/dialogs.php:238
+#: templates/admin/dialogs.php:258
 msgid "Create access link"
 msgstr ""
 
@@ -230,6 +230,120 @@ msgstr ""
 
 #: includes/admin/class-admin.php:564
 msgid "Their old links stop working; you can generate new ones afterwards."
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:133
+msgid "It is temporary: I am troubleshooting"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:134
+msgid "I no longer need to give temporary access"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:135
+msgid "It did not work as expected"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:135
+msgid "What went wrong?"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:136
+msgid "It caused a problem or a conflict on my site"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:136
+msgid "What happened, and with which plugin or theme?"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:137
+msgid "It is missing a feature I need"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:137
+msgid "Which feature?"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:138
+msgid "It is too hard to use"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:138
+msgid "What was confusing?"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:139
+msgid "I found a better plugin"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:139
+msgid "Which plugin?"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:140
+#: templates/admin/dialogs.php:102
+msgid "Other"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:140
+msgid "Please tell us more"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:158
+msgid "Before you deactivate TempoGrant"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:159
+msgid "Cancel and keep TempoGrant active"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:163
+msgid "If you have a moment, tell us why. It is optional: TempoGrant is deactivated either way."
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:166
+msgid "Reason for deactivating"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:175
+#: templates/admin/dialogs.php:34
+#: templates/admin/dialogs.php:38
+msgid "(optional)"
+msgstr ""
+
+#. translators: %s: the current user's e-mail address.
+#: includes/admin/class-deactivation-feedback.php:189
+#, php-format
+msgid "You may reply to me at %s. This also sends the address of this site."
+msgstr ""
+
+#. translators: %s: link to Google's privacy policy.
+#: includes/admin/class-deactivation-feedback.php:200
+#, php-format
+msgid "“Send & deactivate” sends your answer, the TempoGrant, WordPress and PHP versions, the site language and whether this is a multisite network to the TempoGrant developer through Google Apps Script (%s). Nothing is stored on this site, and nothing is sent if you skip."
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:201
+msgid "Google privacy policy"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:208
+#: templates/admin/dialogs.php:257
+#: templates/admin/dialogs.php:327
+#: templates/admin/dialogs.php:341
+msgid "Cancel"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:210
+msgid "Skip & deactivate"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:211
+msgid "Deactivating…"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:211
+msgid "Send & deactivate"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:128
@@ -367,7 +481,7 @@ msgid "New link"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:308
-#: templates/admin/dialogs.php:308
+#: templates/admin/dialogs.php:328
 msgid "Extend"
 msgstr ""
 
@@ -376,7 +490,7 @@ msgid "Revoke"
 msgstr ""
 
 #: includes/admin/class-grants-list-table.php:317
-#: templates/admin/dialogs.php:308
+#: templates/admin/dialogs.php:328
 msgid "Reactivate"
 msgstr ""
 
@@ -660,7 +774,7 @@ msgstr ""
 
 #: includes/admin/class-settings-page.php:149
 #: templates/admin/dialogs.php:117
-#: templates/admin/dialogs.php:296
+#: templates/admin/dialogs.php:316
 msgid "days"
 msgstr ""
 
@@ -1429,7 +1543,7 @@ msgid ""
 msgstr ""
 
 #: includes/class-util.php:41
-#: templates/admin/dialogs.php:279
+#: templates/admin/dialogs.php:299
 msgid "1 hour"
 msgstr ""
 
@@ -1438,7 +1552,7 @@ msgid "3 hours"
 msgstr ""
 
 #: includes/class-util.php:49
-#: templates/admin/dialogs.php:280
+#: templates/admin/dialogs.php:300
 msgid "1 day"
 msgstr ""
 
@@ -1604,17 +1718,12 @@ msgid "Edit access"
 msgstr ""
 
 #: templates/admin/dialogs.php:26
-#: templates/admin/dialogs.php:271
+#: templates/admin/dialogs.php:291
 msgid "Close"
 msgstr ""
 
 #: templates/admin/dialogs.php:34
 msgid "Who is this for?"
-msgstr ""
-
-#: templates/admin/dialogs.php:34
-#: templates/admin/dialogs.php:38
-msgid "(optional)"
 msgstr ""
 
 #: templates/admin/dialogs.php:35
@@ -1679,10 +1788,6 @@ msgstr ""
 msgid "Custom duration…"
 msgstr ""
 
-#: templates/admin/dialogs.php:102
-msgid "Other"
-msgstr ""
-
 #: templates/admin/dialogs.php:103
 msgid "On a specific date…"
 msgstr ""
@@ -1692,12 +1797,12 @@ msgid "Never (not recommended)"
 msgstr ""
 
 #: templates/admin/dialogs.php:111
-#: templates/admin/dialogs.php:291
+#: templates/admin/dialogs.php:311
 msgid "Amount"
 msgstr ""
 
 #: templates/admin/dialogs.php:113
-#: templates/admin/dialogs.php:293
+#: templates/admin/dialogs.php:313
 msgid "Unit"
 msgstr ""
 
@@ -1706,17 +1811,17 @@ msgid "minutes"
 msgstr ""
 
 #: templates/admin/dialogs.php:116
-#: templates/admin/dialogs.php:295
+#: templates/admin/dialogs.php:315
 msgid "hours"
 msgstr ""
 
 #: templates/admin/dialogs.php:118
-#: templates/admin/dialogs.php:297
+#: templates/admin/dialogs.php:317
 msgid "weeks"
 msgstr ""
 
 #: templates/admin/dialogs.php:119
-#: templates/admin/dialogs.php:298
+#: templates/admin/dialogs.php:318
 msgid "months"
 msgstr ""
 
@@ -1832,95 +1937,89 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: templates/admin/dialogs.php:223
+#: templates/admin/dialogs.php:243
 msgid "Show a confirmation page before signing in"
 msgstr ""
 
-#: templates/admin/dialogs.php:224
+#: templates/admin/dialogs.php:244
 msgid "Prevents link scanners and previews from using the link."
 msgstr ""
 
-#: templates/admin/dialogs.php:229
+#: templates/admin/dialogs.php:249
 msgid "Internal notes"
 msgstr ""
 
-#: templates/admin/dialogs.php:230
+#: templates/admin/dialogs.php:250
 msgid "e.g. Ticket #482 – checkout bug"
 msgstr ""
 
-#: templates/admin/dialogs.php:237
-#: templates/admin/dialogs.php:307
-#: templates/admin/dialogs.php:321
-msgid "Cancel"
-msgstr ""
-
-#: templates/admin/dialogs.php:238
+#: templates/admin/dialogs.php:258
 msgid "Save changes"
 msgstr ""
 
-#: templates/admin/dialogs.php:245
+#: templates/admin/dialogs.php:265
 #: assets/js/admin.js:442
 msgid "Access link ready"
 msgstr ""
 
-#: templates/admin/dialogs.php:249
+#: templates/admin/dialogs.php:269
 msgid "Sign-in link"
 msgstr ""
 
-#: templates/admin/dialogs.php:252
+#: templates/admin/dialogs.php:272
 msgid "Copy"
 msgstr ""
 
-#: templates/admin/dialogs.php:254
+#: templates/admin/dialogs.php:274
 msgid "Copy this link now. For your security it will not be shown again — you can always generate a new one."
 msgstr ""
 
-#: templates/admin/dialogs.php:255
+#: templates/admin/dialogs.php:275
 msgid "You can copy this link again later from the list."
 msgstr ""
 
-#: templates/admin/dialogs.php:256
+#: templates/admin/dialogs.php:276
 msgid "Anyone with this link can sign in. Share it only through a channel you trust."
 msgstr ""
 
-#: templates/admin/dialogs.php:263
+#: templates/admin/dialogs.php:283
 msgid "Done"
 msgstr ""
 
-#: templates/admin/dialogs.php:270
+#: templates/admin/dialogs.php:290
 msgid "Extend access"
 msgstr ""
 
-#: templates/admin/dialogs.php:270
+#: templates/admin/dialogs.php:290
 msgid "Reactivate access"
 msgstr ""
 
-#: templates/admin/dialogs.php:277
+#: templates/admin/dialogs.php:297
 #: assets/js/admin.js:536
 msgid "Add"
 msgstr ""
 
-#: templates/admin/dialogs.php:281
+#: templates/admin/dialogs.php:301
 msgid "7 days"
 msgstr ""
 
-#: templates/admin/dialogs.php:282
+#: templates/admin/dialogs.php:302
 msgid "30 days"
 msgstr ""
 
-#: templates/admin/dialogs.php:283
+#: templates/admin/dialogs.php:303
 msgid "Custom"
 msgstr ""
 
-#: templates/admin/dialogs.php:284
+#: templates/admin/dialogs.php:304
 msgid "Until date"
 msgstr ""
 
-#: templates/admin/dialogs.php:286
+#: templates/admin/dialogs.php:306
 msgid "Never expire"
 msgstr ""
 
-#: templates/admin/dialogs.php:302
+#: templates/admin/dialogs.php:322
 msgid "New expiry"
 msgstr ""
 
