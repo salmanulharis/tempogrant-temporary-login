@@ -13,18 +13,27 @@ procedure), `docs/wordpress-org-compliance.md` and `docs/security.md`.
 ## Release rules (permanent)
 
 1. **Never commit, push, tag, create or replace a GitHub release, run a deployment workflow or publish to
-   WordPress.org without the owner's explicit approval** for that specific action.
+   WordPress.org without the owner's explicit approval** for that specific action. Pushing a stable tag is a
+   WordPress.org deployment.
 2. **A published version is immutable.** Never move, delete, reuse or re-point a version tag (`vX.Y.Z`), never
    replace a published GitHub release asset, never modify an SVN `tags/X.Y.Z`. Every change, however small, gets a
    new, higher version. (`v1.0.0` = commit `d3c2cbd` is final.)
 3. Git tags are `vX.Y.Z`; SVN tags are `X.Y.Z`. The plugin header `Version:`, `TEMPOGRANT_VERSION`, readme
    `Stable tag:` and the changelog entry must all equal the version; `build/build-zip.php` and both workflows check
    this.
-4. WordPress.org receives exactly the files of the GitHub release ZIP, deployed by
-   `.github/workflows/deploy-wordpress-org.yml` (dry-run first). No manual SVN uploads. Pre-releases, drafts,
-   pull requests and branch pushes are never deployed.
+4. **Tags are the only release trigger** (`.github/workflows/release.yml`). Branch pushes, commits, merges and pull
+   requests never release or deploy.
+   * `vX.Y.Z` on `main` → GitHub release (Latest), then the same run deploys exactly that ZIP to WordPress.org
+     (`deploy-wordpress-org.yml`, called as its last job, after the release job succeeded).
+   * `vX.Y.Z-alphaN` / `-betaN` / `-rcN` → GitHub pre-release with ZIP + checksum only: never deployed, never
+     Latest, never given the SVN secrets.
+   * Manual runs of *Deploy to WordPress.org* (from `main`, existing stable releases only): `dry-run` (default),
+     `deploy` (confirm = version; recovery), `assets-dry-run`, `assets-only` (confirm = `assets`).
+   * No manual SVN uploads. No repository variables.
 5. Never print, log or store the `SVN_USERNAME` / `SVN_PASSWORD` secrets; keep third-party actions pinned to commit
-   SHAs.
+   SHAs. After changing a workflow or `.github/scripts/`, run `python3 tests/deploy/workflow-tests.py`, the SVN
+   scenario tests, `actionlint` and `shellcheck` (docs/release-and-svn.md).
+6. `main` is the only long-lived branch. Published: 1.0.0. `main` currently holds the unreleased 1.1.0.
 
 ## Plugin rules (WordPress.org review history: keep these fixed)
 

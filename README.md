@@ -71,7 +71,7 @@ single site and subdirectory multisite, with WooCommerce (HPOS) and with a persi
 └── readme.txt                       WordPress.org readme (Stable tag, changelog)
 
 Development only, never shipped: .github/, .wordpress-org/ (listing assets), design/ (asset sources), tools/ (asset
-export and screenshot capture), build/, tests/, phpcs.xml.dist, README.md, TESTING.md, .gitignore, .gitattributes, .distignore
+export and screenshot capture), build/, tests/, docs/, phpcs.xml.dist, README.md, TESTING.md, CLAUDE.md, .gitignore, .gitattributes
 ```
 
 ### Data
@@ -228,6 +228,8 @@ Run against **local/staging** sites only — the suites create and delete users.
 | E-mail (18 checks) | link e-mails, resend with one-time token, notifications off by default, alerts, templates | `WP_PATH=… BASE_URL=… MAIL_DIR=… bash tests/email-tests.sh` |
 | Multisite (25 checks) | site isolation, temporary Super Admin restrictions, network screens, bulk deactivation, log isolation, network (de)activation | `WP_PATH=… BASE_URL=… ALPHA_PASS=… BETA_PASS=… MAIN_PASS=… bash tests/multisite-tests.sh` |
 | Browser + accessibility (65 checks on an empty list, 66 with existing access) | full admin workflow, dialogs, validation UI, mobile layout, guest pages, toolbar, live revocation; axe-core WCAG 2.1 A/AA | `cd tests/ui && npm install && TEMPOGRANT_BASE_URL=… TEMPOGRANT_ADMIN_USER=… TEMPOGRANT_ADMIN_PASS=… npm test` |
+| Deactivation feedback, browser (24 checks) | dialog open/close (Esc, ×, Cancel, backdrop), reason fields, skip sends nothing, consent, slow endpoint, keyboard, 390 px, axe | `cd tests/ui && TEMPOGRANT_BASE_URL=… TEMPOGRANT_WP=… TEMPOGRANT_SHELL=… node deactivation-feedback-test.js` (setup in the file header; manual plan: TESTING.md §7) |
+| Release pipeline (60 checks) + SVN deployment (37 scenarios) | tag triggers, stable vs pre-release, deployment gating, plan step, secrets, permissions, pinning; SVN staging, duplicates, regressions, recovery | `python3 tests/deploy/workflow-tests.py`; `bash tests/deploy/svn-deploy-tests.sh <repo> <bundle>` (docs/release-and-svn.md) |
 
 The upgrade suites need a **fresh** site or network each (they install, remove and reinstall both plugins). Secure
 Temporary Login is no longer published: use the maintainer's archived ZIPs, or build them from commits `8fc5adc`
@@ -257,29 +259,33 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
    `uninstall.php`, `readme.txt`, `assets/`, `includes/`, `languages/` and `templates/`.
 4. Install the ZIP on a clean site and run `wp plugin check tempogrant-temporary-login` there. (Running Plugin
    Check on this repository folder flags the development files, which are never shipped.)
-5. Merge to `main`, then push a version tag — this is the only thing that triggers a release:
+5. With the owner's approval, push a version tag on `main`. Tags are the only thing that triggers a release; branch
+   pushes, commits, merges and pull requests never do:
 
    ```bash
-   git tag vX.Y.Z && git push origin vX.Y.Z          # stable release (commit must be on main; new version only)
-   git tag vX.Y.Z-rc1 && git push origin vX.Y.Z-rc1  # pre-release (any branch; never deployed to WordPress.org)
-
-   TempoGrant tags use a `v` prefix. Published tags are never moved or reused. The workflow also accepts plain X.Y.Z tags.
+   git tag vX.Y.Z-beta1 && git push origin vX.Y.Z-beta1  # pre-release (-alphaN, -betaN, -rcN): GitHub only
+   git tag vX.Y.Z && git push origin vX.Y.Z              # stable: GitHub release, then WordPress.org
    ```
 
-   [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
-   (`X.Y.Z` or `X.Y.Z-rcN`); checks that the tag matches the `Version:` header, `TEMPOGRANT_VERSION`, the readme
-   `Stable tag` and a changelog entry; lints every shipped PHP file on PHP 7.4; builds the ZIP with
-   `build/build-zip.php`; verifies the ZIP (exactly one `tempogrant-temporary-login/` folder, main file present
-   with the right `Version:` and `Text Domain:`, no development files); and publishes a GitHub Release (marked
-   *pre-release* for `-rcN`) with the ZIP, a `.sha256` checksum and notes from the readme changelog. The ZIP is
-   also kept as a workflow artifact. Pushes to branches never run it. Re-running the workflow for an existing
-   release never replaces it: the run fails if its ZIP would contain different files.
-6. WordPress.org: [`.github/workflows/deploy-wordpress-org.yml`](.github/workflows/deploy-wordpress-org.yml)
-   publishes the release to SVN (`trunk/`, `tags/<version>/` and the listing images from `.wordpress-org/` in
-   `assets/`), after verifying the release ZIP against its checksum and a rebuild of the tag. Manual SVN uploads are
-   not needed. Procedure, secrets, recovery and the release rules: [`docs/release-and-svn.md`](docs/release-and-svn.md).
-   Listing images are never part of the plugin; their editable sources are in [`design/`](design/README.md), and
-   the scripts in [`tools/`](tools/README.md) regenerate icons, banners and screenshots.
+   [`.github/workflows/release.yml`](.github/workflows/release.yml) validates the tag (`vX.Y.Z` or
+   `vX.Y.Z-alpha|beta|rcN`; stable tags must be on `main`); checks that it matches the `Version:` header,
+   `TEMPOGRANT_VERSION`, the readme `Stable tag` and a changelog entry; lints every shipped PHP file on PHP 7.4;
+   builds the ZIP with `build/build-zip.php`; verifies it (exactly one `tempogrant-temporary-login/` folder, main
+   file with the right `Version:` and `Text Domain:`, no development files); and publishes a GitHub release with
+   the ZIP, a `.sha256` checksum and notes from the readme changelog. Pre-release tags become a GitHub
+   *pre-release* (never *Latest*) and stop there.
+6. For a stable tag the same run then deploys the release to WordPress.org with
+   [`.github/workflows/deploy-wordpress-org.yml`](.github/workflows/deploy-wordpress-org.yml): it verifies the
+   published ZIP against its checksum and a rebuild of the tag, then commits `trunk/`, `tags/<version>/` and the
+   listing images from `.wordpress-org/` (`assets/`) to SVN in one commit and compares the result. Published
+   versions are never replaced: a re-run with identical files changes nothing, different files fail. The same
+   workflow runs by hand for dry-runs, recovery and listing-image updates. Procedure, secrets and recovery:
+   [`docs/release-and-svn.md`](docs/release-and-svn.md). Listing images are never part of the plugin; their
+   editable sources are in [`design/`](design/README.md), and the scripts in [`tools/`](tools/README.md)
+   regenerate icons, banners and screenshots.
+
+Current state: WordPress.org and GitHub serve **1.0.0**; `main` is the unreleased development version **1.1.0**
+(optional deactivation feedback). See docs/release-and-svn.md → Published and development versions.
 
 ## Local development setup
 

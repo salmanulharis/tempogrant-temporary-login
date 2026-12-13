@@ -1,13 +1,13 @@
-# Builds the plugin ZIP and publishes a GitHub Release — only when a version tag is pushed.
+# Release pipeline. Runs only when a version tag is pushed; branch pushes, commits, pull requests and merges never
+# run it.
 #
-#   Stable release:  git tag v1.0.0      && git push origin v1.0.0
-#   Pre-release:     git tag v1.0.1-rc1  && git push origin v1.0.1-rc1
+#   Stable:       git tag v1.1.0          && git push origin v1.1.0
+#                 → validate, build, publish the GitHub release (Latest), then deploy that exact ZIP to WordPress.org.
+#   Pre-release:  git tag v1.1.0-beta1    && git push origin v1.1.0-beta1      (also -alpha1, -rc1, -beta.2 …)
+#                 → validate, build, publish a GitHub pre-release (never Latest). Never deployed, no SVN credentials.
 #
-# TempoGrant tags carry a "v" prefix (v1.0.0 is the first release). Plain X.Y.Z tags are still accepted.
-#
-# Pushes and commits to branches never run this workflow.
-# WordPress.org: .github/workflows/deploy-wordpress-org.yml runs after this workflow succeeds for a stable tag.
-# A published release is never changed: a re-run only checks that its assets match the rebuild.
+# The WordPress.org job starts only after the release job has succeeded. A published release is never changed:
+# a re-run only checks that its assets match the rebuild. Manual dry-runs and recovery: deploy-wordpress-org.yml.
 
 name: Release
 
@@ -15,12 +15,11 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
-      - '[0-9]+.[0-9]+.[0-9]+'
-      - '[0-9]+.[0-9]+.[0-9]+-rc[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-alpha*'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta*'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc*'
 
-permissions:
-  contents: write # Create the release and upload assets.
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -31,34 +30,37 @@ env:
 
 jobs:
   release:
-    name: Build and publish release
-    runs-on: ubuntu-latest
+    name: Build and publish GitHub release
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: write # Create the release and upload its assets.
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
 
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # Needed to verify the tag is on main.
+          fetch-depth: 0 # Needed to verify that a stable tag is on main.
+          persist-credentials: false
 
       - name: Validate tag
         id: tag
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          echo "Tag = ${TAG}"
-          if ! echo "${TAG}" | grep -qE '^v?[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$'; then
-            echo "::error::Invalid tag format '${TAG}'. Use vX.Y.Z or vX.Y.Z-rcN."
+          # vX.Y.Z (stable) or vX.Y.Z-alphaN / -betaN / -rcN (optionally with a dot: -beta.2).
+          if ! [[ "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-(alpha|beta|rc)\.?[0-9]+)?$ ]]; then
+            echo "::error::Invalid tag '${TAG}'. Use vX.Y.Z, or vX.Y.Z-alphaN / -betaN / -rcN for a pre-release."
             exit 1
           fi
-          BARE="${TAG#v}"          # e.g. 1.0.1-rc1
-          VERSION="${BARE%%-rc*}"  # e.g. 1.0.1
-          if [ "${BARE}" != "${VERSION}" ]; then PRERELEASE=true; else PRERELEASE=false; fi
-          {
-            echo "tag=${TAG}"
-            echo "bare=${BARE}"
-            echo "version=${VERSION}"
-            echo "prerelease=${PRERELEASE}"
-          } >> "$GITHUB_OUTPUT"
+          VERSION="${BASH_REMATCH[1]}"  # 1.1.0
+          BARE="${TAG#v}"               # 1.1.0 or 1.1.0-beta1
+          if [ "${BARE}" = "${VERSION}" ]; then PRERELEASE=false; else PRERELEASE=true; fi
+          echo "tag=${TAG} version=${VERSION} prerelease=${PRERELEASE}"
+          { echo "tag=${TAG}"; echo "bare=${BARE}"; echo "version=${VERSION}"; echo "prerelease=${PRERELEASE}"; } >> "$GITHUB_OUTPUT"
 
       - name: Stable releases must come from main
         if: steps.tag.outputs.prerelease == 'false'
@@ -112,9 +114,9 @@ jobs:
           # Explicit allowlist (see build/build-zip.php): only shipped files, inside a
           # "${PLUGIN_SLUG}/" folder; refuses to build if version references disagree.
           php build/build-zip.php
-          ASSET="${PLUGIN_SLUG}-${BARE}.zip"  # Stable: <slug>-1.0.0.zip; pre-release: <slug>-1.0.1-rc1.zip
+          ASSET="${PLUGIN_SLUG}-${BARE}.zip"  # Stable: <slug>-1.1.0.zip; pre-release: <slug>-1.1.0-beta1.zip
           if [ "${BARE}" != "${VERSION}" ]; then
-            mv "build/${PLUGIN_SLUG}-${VERSION}.zip" "build/${ASSET}" # Pre-release: name the asset after the tag.
+            mv "build/${PLUGIN_SLUG}-${VERSION}.zip" "build/${ASSET}"
           fi
           (cd build && sha256sum "${ASSET}" > "${ASSET}.sha256")
           echo "asset=build/${ASSET}" >> "$GITHUB_OUTPUT"
@@ -130,10 +132,9 @@ jobs:
           grep -qx "${PLUGIN_SLUG}/${PLUGIN_SLUG}.php" "${RUNNER_TEMP}/files.txt" || { echo "::error::Main plugin file missing from ZIP"; exit 1; }
           grep -qx "${PLUGIN_SLUG}/readme.txt" "${RUNNER_TEMP}/files.txt" || { echo "::error::readme.txt missing from ZIP"; exit 1; }
           if grep -v "^${PLUGIN_SLUG}/" "${RUNNER_TEMP}/files.txt"; then echo "::error::Files outside the ${PLUGIN_SLUG}/ folder"; exit 1; fi
-          if grep -E '/(tests|docs|tools|build|design|reference-plugin|node_modules|vendor|\.github|\.wordpress-org)/|/\.|README\.md|TESTING\.md|phpcs' "${RUNNER_TEMP}/files.txt"; then
+          if grep -E '/(tests|docs|tools|build|design|reference-plugin|node_modules|vendor|\.github|\.wordpress-org)/|/\.|README\.md|TESTING\.md|CLAUDE\.md|phpcs' "${RUNNER_TEMP}/files.txt"; then
             echo "::error::Development files found in the ZIP"; exit 1
           fi
-          if [ "$(cut -d/ -f1 "${RUNNER_TEMP}/files.txt" | sort -u)" != "${PLUGIN_SLUG}" ]; then echo "::error::The ZIP must contain exactly one top-level folder"; exit 1; fi
           if grep -E '/secure-temporary-login\.php$|\.pot$' "${RUNNER_TEMP}/files.txt" | grep -v "/languages/${PLUGIN_SLUG}\.pot$"; then
             echo "::error::Unexpected main file or translation template name"; exit 1
           fi
@@ -144,32 +145,28 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           ASSET: ${{ steps.build.outputs.asset }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
         run: |
-          awk -v v="= ${VERSION} =" '
-            /^== Changelog ==/ { inlog = 1; next }
-            inlog && /^== / { exit }
-            inlog && $0 == v { found = 1; next }
-            found && /^= / { exit }
-            found { print }
-          ' readme.txt | sed '/^[[:space:]]*$/d' > "${RUNNER_TEMP}/notes.md"
           {
+            if [ "${PRERELEASE}" = true ]; then
+              echo "**Pre-release for testing.** Not published on WordPress.org."
+              echo ""
+            fi
+            awk -v v="= ${VERSION} =" '
+              /^== Changelog ==/ { inlog = 1; next }
+              inlog && /^== / { exit }
+              inlog && $0 == v { found = 1; next }
+              found && /^= / { exit }
+              found { print }
+            ' readme.txt | sed '/^[[:space:]]*$/d'
             echo ""
             echo "**Install:** download \`$(basename "${ASSET}")\` below and upload it in WordPress under *Plugins → Add New Plugin → Upload Plugin*."
             echo ""
             echo "SHA-256: \`$(cut -d' ' -f1 "${ASSET}.sha256")\`"
-          } >> "${RUNNER_TEMP}/notes.md"
+          } > "${RUNNER_TEMP}/notes.md"
           cat "${RUNNER_TEMP}/notes.md"
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ env.PLUGIN_SLUG }}-${{ steps.tag.outputs.bare }}
-          path: |
-            ${{ steps.build.outputs.asset }}
-            ${{ steps.build.outputs.checksum }}
-          if-no-files-found: error
-
-      - name: Publish GitHub Release
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
@@ -193,12 +190,24 @@ jobs:
               echo "::error::Release ${TAG} already exists with different files. Published releases are never replaced: release a new version."
               exit 1
             fi
+          elif [ "${PRERELEASE}" = true ]; then
+            gh release create "${TAG}" "${ASSET}" "${CHECKSUM}" --verify-tag --prerelease --latest=false \
+              --title "TempoGrant – Temporary Login ${TAG#v} (pre-release)" --notes-file "${RUNNER_TEMP}/notes.md"
           else
-            FLAGS="--verify-tag"
-            if [ "${PRERELEASE}" = "true" ]; then FLAGS="${FLAGS} --prerelease"; else FLAGS="${FLAGS} --latest"; fi
-            # shellcheck disable=SC2086
-            gh release create "${TAG}" "${ASSET}" "${CHECKSUM}" \
-              --title "TempoGrant – Temporary Login ${TAG#v}" \
-              --notes-file "${RUNNER_TEMP}/notes.md" \
-              ${FLAGS}
+            gh release create "${TAG}" "${ASSET}" "${CHECKSUM}" --verify-tag --latest \
+              --title "TempoGrant – Temporary Login ${TAG#v}" --notes-file "${RUNNER_TEMP}/notes.md"
           fi
+
+  wordpress-org:
+    name: Deploy to WordPress.org
+    needs: release
+    # Stable tags only. Pre-releases never reach this job, so they never receive the SVN secrets.
+    if: needs.release.outputs.prerelease == 'false'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-wordpress-org.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

@@ -22,26 +22,36 @@ uploads to SVN by hand.
    and against a rebuild of the tagged commit.
 3. **Versions only go up** (`X.Y.Z` > every existing SVN tag and trunk's `Stable tag`). Patch for fixes, minor for
    features, major for breaking changes.
-4. **Stable releases come from `main`.** Pre-releases (`vX.Y.Z-rcN`), drafts, pull requests and branch pushes
-   never reach WordPress.org.
+4. **Only a version tag releases.** Branch pushes, commits, pull requests and merges never build, release or
+   deploy. A stable tag `vX.Y.Z` (on `main`) is a production release: it publishes the GitHub release **and**
+   deploys it to WordPress.org automatically. A pre-release tag (`vX.Y.Z-alphaN`, `-betaN`, `-rcN`) only publishes
+   a GitHub pre-release for testing; it never reaches WordPress.org, never sees the SVN credentials and never
+   becomes the *Latest* release.
 5. **Nothing is committed, tagged, released or deployed without the owner's explicit approval** of that version.
+   Pushing a stable tag *is* the WordPress.org deployment, so it needs the same approval.
 
 ## How it fits together
 
 ```
-push tag vX.Y.Z ──► Release workflow (.github/workflows/release.yml)
-                    validate tag/version · PHP 7.4 lint · build/build-zip.php · verify ZIP
-                    · GitHub release with ZIP + .sha256
-                          │ success (stable tag on main)
-                          ▼
-                    Deploy to WordPress.org (.github/workflows/deploy-wordpress-org.yml)
-                    job "Verify release package" (no secrets):
-                      release published, not draft/pre-release · ZIP = .sha256 = GitHub upload digest
-                      · structure and versions · rebuild of the tag has identical files
-                    job "WordPress.org SVN" (secrets only when committing):
-                      checkout · tag must not exist · version must be newer · stage trunk, tags/X.Y.Z, assets
-                      · one atomic commit · read back and compare with the package
+push tag vX.Y.Z[-betaN] ──► Release workflow (.github/workflows/release.yml)
+                            job "Build and publish GitHub release":
+                              tag format · stable tag on main · version = header, constant, Stable tag, changelog
+                              · PHP 7.4 lint · build/build-zip.php · verify ZIP
+                              · GitHub release with ZIP + .sha256 (pre-release tags: pre-release, never Latest)
+                                  │ success, stable tag only (pre-releases stop here)
+                                  ▼
+                            job "Deploy to WordPress.org" → calls .github/workflows/deploy-wordpress-org.yml
+                              job "Verify release package" (no secrets):
+                                tag still on the built commit · release published, not draft/pre-release
+                                · ZIP = .sha256 = GitHub upload digest · structure and versions
+                                · rebuild of the tag has identical files
+                              job "WordPress.org SVN" (secrets only when committing; one at a time):
+                                checkout · existing tag: identical = done, different = fail · version must be newer
+                                · stage trunk, tags/X.Y.Z, assets · one atomic commit · read back and compare
 ```
+
+The deployment is a job of the same Release run, so it starts only after the GitHub release has been published
+successfully, and the run page shows both. The same deployment workflow can also be run by hand (below).
 
 **Why a custom deployment instead of `10up/action-wordpress-plugin-deploy`?** The 10up action (2.3.0, January
 2025) is widely used and was evaluated. It deploys the repository or a build folder rather than a verified release
@@ -52,23 +62,33 @@ short, shellcheck-clean and tested against local SVN repositories. Third-party a
 (`actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2,
 `shivammathur/setup-php` 2.40.0); update them deliberately, with the new SHA and version comment.
 
-Tests for the deployment (no WordPress.org access): `bash tests/deploy/workflow-plan-tests.sh` (which runs in which
-mode) and `bash tests/deploy/svn-deploy-tests.sh <repo> <bundle>` (37 scenarios against local SVN repositories:
-first deployment, duplicate, changed tag, older version, file removal, trunk drift, assets, missing credentials,
-failed commit). Run them after changing the workflow or the scripts.
+Tests for the pipeline (no GitHub release, tag or WordPress.org access):
+
+* `python3 tests/deploy/workflow-tests.py` (needs PyYAML and bash): which pushes start a release (GitHub's
+  tag-filter rules), stable vs pre-release vs rejected tags, that only stable tags reach the WordPress.org job,
+  every manual and automatic case of the deployment's plan step, triggers, secrets, permissions and SHA pinning.
+* `bash tests/deploy/svn-deploy-tests.sh <repo> <bundle>` (37 scenarios against local SVN repositories: first
+  deployment, duplicate, changed tag, older version, file removal, trunk drift, assets, missing credentials,
+  failed commit).
+* `actionlint` and `shellcheck -S warning .github/scripts/*.sh`.
+
+Run them after changing a workflow or a script.
 
 ### Deployment triggers
 
 | Trigger | What happens |
 |---|---|
-| Actions → *Deploy to WordPress.org* → Run workflow (branch **main**), mode **dry-run** (default) | Verifies the release and stages the SVN changes, prints them; never commits, uses no credentials. |
-| … mode **deploy**, `confirm` = the version (e.g. `1.0.0`) | Publishes that release. |
+| Push of a stable tag `vX.Y.Z` (commit on `main`) | GitHub release (Latest), then automatic deployment of that release to WordPress.org. |
+| Push of `vX.Y.Z-alphaN`, `-betaN`, `-rcN` (also `-beta.2` style), any branch | GitHub pre-release with ZIP and checksum, not Latest. No deployment, no SVN credentials. |
+| Push of any other tag (`1.2.0`, `v1.2`, `v1.2.0-dev1` …) | Nothing (or a failed validation that publishes nothing). |
+| Branch push, commit, merge, pull request | Nothing. |
+| Failed release job | Nothing is deployed. |
+| Actions → *Deploy to WordPress.org* → Run workflow (branch **main**), mode **dry-run** (default) | Verifies an existing stable release and stages the SVN changes, prints them; never commits, uses no credentials. |
+| … mode **deploy**, `confirm` = the version (e.g. `1.0.0`) | Publishes that release; recovery after a failed automatic deployment. |
 | … mode **assets-dry-run** | Shows how the SVN `assets/` folder would change to match `.wordpress-org/` on `main`; never commits. |
 | … mode **assets-only**, `confirm` = `assets` | Replaces the SVN `assets/` folder with `.wordpress-org/` from `main` (no version needed). |
-| *Release* workflow succeeds for a stable tag pushed to `main` | Repository variable `WPORG_AUTO_DEPLOY` = `true`: deploys. Otherwise (default): dry-run only, then deploy manually. |
-| Pre-release tag, failed release, pull request, branch push | Nothing is deployed. |
 
-Only one deployment runs at a time (concurrency group `wordpress-org-svn`; a running deployment is never cancelled).
+Only one SVN job runs at a time (concurrency group `wordpress-org-svn`; a running deployment is never cancelled).
 If two runs are queued, GitHub keeps only the newest pending one; re-run the other afterwards. Running the same
 deployment twice is harmless: an identical `tags/X.Y.Z` ends the run with "nothing to deploy".
 
@@ -80,29 +100,17 @@ deployment twice is harmless: an identical `tags/X.Y.Z` ends the run with "nothi
      (Account & Security → *SVN password*). It is separate from the WordPress.org login password.
    Both were added on 2026-12-13. Only the SVN job reads them, and only in *deploy* or *assets-only* mode; the
    password reaches `svn` on standard input, is never cached on the runner, and GitHub masks it in logs.
-2. **Variable** (same page → *Variables*): `WPORG_AUTO_DEPLOY` = `true` turns on automatic deployment after
-   releases. Leave it unset until the first manual deployment has been confirmed; set it to `false` (or delete it)
-   at any time to stop automatic deployments.
-3. Recommended: protect `main` and tags `v*` (Settings → Rules) so only the owner can push them, and keep Actions
-   permissions at "Read repository contents" by default (the workflows request what they need).
+2. Recommended: protect `main` and tags `v*` (Settings → Rules) so only the owner can push them; a stable tag push
+   deploys to WordPress.org. Keep Actions permissions at "Read repository contents" by default (the workflows
+   request what they need). No repository variables are used.
 
 There is no way to test SVN credentials without committing (WordPress.org allows anonymous reads), so a wrong
 password shows up as a failed commit, which publishes nothing.
 
 ## Initial WordPress.org deployment (1.0.0)
 
-State on 2026-12-13: SVN r3865501 contains empty `trunk/`, `tags/` and `assets/`; the approved package is the
-GitHub release `v1.0.0` (tag on commit `d3c2cbd`, asset SHA-256
-`d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169`, 41 files). A local dry-run against the live
-SVN staged 118 changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13 files in `assets/`.
-
-1. Merge the deployment workflow to `main` (the workflow must be on the default branch to be run).
-2. Actions → *Deploy to WordPress.org* → Run workflow → branch `main`, tag `v1.0.0`, mode `dry-run`. Check the
-   summary: package verified (41 identical files), SVN empty, pending changes as above.
-3. Run again with mode `deploy` and confirm `1.0.0`. The run ends with "Committed revision N" and "Server contents
-   verified against the package".
-4. Follow *Release confirmation* below.
-5. Optionally set `WPORG_AUTO_DEPLOY` = `true` for future releases.
+1.0.0 was deployed by hand through the deployment workflow (dry-run, then deploy), before the automatic
+deployment on stable tags existed. It is not affected by later workflow changes.
 
 ### Deployment record: 1.0.0 (2026-12-13)
 
@@ -114,11 +122,21 @@ SVN staged 118 changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13
 | Package | GitHub release `v1.0.0`, tag commit `d3c2cbd`, `tempogrant-temporary-login-1.0.0.zip` SHA-256 `d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169` (matches `.sha256` and GitHub's upload digest; rebuild of the tag identical, 41 files). The release and tag were not modified. |
 | Verification | Workflow read-back: trunk, `tags/1.0.0` and assets identical to the package. Independent anonymous `svn export`: `trunk/` and `tags/1.0.0` identical to the release ZIP; `assets/` identical to `.wordpress-org/` at `v1.0.0`; MIME types `image/png` (12) and `image/svg+xml` (1); trunk `Stable tag: 1.0.0`. |
 | Directory | At 17:17 UTC the plugin API reported version 1.0.0 (requires 6.2, tested 7.2, PHP 7.4); the listing showed the banner, icon and 8 screenshots; `downloads.wordpress.org/plugin/tempogrant-temporary-login.1.0.0.zip` (141,533 bytes, SHA-256 `d0e962a3…e246`, built by WordPress.org) contains the same 41 files as the GitHub release, byte for byte. |
-| Automatic deployment | `WPORG_AUTO_DEPLOY` not set (disabled). |
+| Automatic deployment | Not used for 1.0.0 (manual run). Stable tags pushed after 2026-12-13 deploy automatically. |
+
+## Published and development versions
+
+| | Version | Where |
+|---|---|---|
+| Published | **1.0.0** | GitHub release `v1.0.0` (commit `d3c2cbd`), SVN `trunk/` + `tags/1.0.0` (r3865667), WordPress.org. |
+| Development | **1.1.0**, unreleased | `main`. Adds the optional deactivation feedback dialog (`includes/admin/class-deactivation-feedback.php`, `assets/js/` and `assets/css/deactivation-feedback.*`), the readme's External services section, FAQ and 1.1.0 changelog / upgrade notice, and 26 new translatable strings. Details and test results: `docs/wordpress-org-compliance.md` → 1.1.0. |
+
+The version references on `main` already say 1.1.0, so `main` is ready to be tagged `v1.1.0` once approved; no tag
+exists yet. Everything else that changed since `v1.0.0` (workflows, tests, docs) is never shipped.
 
 ## Future releases
 
-1. Develop on a branch; bump the version in `tempogrant-temporary-login.php` (`Version:` and
+1. Develop on `main` (or a short-lived branch merged into it); bump the version in `tempogrant-temporary-login.php` (`Version:` and
    `TEMPOGRANT_VERSION`) and `readme.txt` (`Stable tag:`, changelog `= X.Y.Z =`, `Upgrade Notice` ≤ 300 characters);
    `build/build-zip.php` refuses to build if they disagree. Update `Tested up to` when a new WordPress version is
    tested.
@@ -127,9 +145,14 @@ SVN staged 118 changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13
 3. `phpcs`, the test suites (README → Tests) and Plugin Check with runtime checks on the installed ZIP
    (`wp plugin check tempogrant-temporary-login --require=./wp-content/plugins/plugin-check/cli.php`), on the
    minimum (WordPress 6.2 / PHP 7.4) and the current versions.
-4. Get the owner's approval, merge to `main`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
-5. The Release workflow publishes the GitHub release. The deployment then runs automatically (dry-run, or deploy
-   with `WPORG_AUTO_DEPLOY`); otherwise run it manually as in steps 2–3 of the initial deployment.
+4. Optional, before the stable release: a pre-release for testers, `git tag vX.Y.Z-beta1 && git push origin
+   vX.Y.Z-beta1` (or `-alpha1`, `-rc1`). Its ZIP has the final version number inside (`X.Y.Z`); only the asset
+   name carries the suffix. It is never deployed. Optionally preview the SVN changes of an existing release with a
+   manual dry-run.
+5. With the owner's approval: `git tag vX.Y.Z && git push origin vX.Y.Z` on `main`. The Release run publishes the
+   GitHub release and then deploys it to WordPress.org. If the deployment job fails, the GitHub release stays as
+   it is: fix the cause and use *Re-run failed jobs*, or run the deployment manually (mode `deploy`, confirm the
+   version), see *Failed deployment recovery*.
 6. Confirm the release (below).
 
 Readme-only or asset-only changes: listing images go through **assets-only** (below). A readme change (for example
@@ -210,13 +233,19 @@ Workflow runs can be re-run from the Actions tab ("Re-run failed jobs").
 * Workflow changes that touch secrets or third-party actions need the owner's review. Pin new actions to a full
   commit SHA.
 * Keep two-factor authentication on the GitHub and WordPress.org accounts.
-* Pull requests from forks never receive secrets; the deployment only runs from `main`.
+* Pull requests from forks never receive secrets; nothing runs on pull requests. Manual deployments run only from
+  `main`; automatic ones only for a stable tag on `main`, after the release job.
+* Pre-release tags never reach the deployment job, so they never receive the secrets.
 
 ## Versions and tags (history)
 
 * TempoGrant's first release is **1.0.0**, published on GitHub as the single release `v1.0.0` (Git tags use a
-  **`v` prefix**). The release workflow accepts `vX.Y.Z` / `vX.Y.Z-rcN` (and plain `X.Y.Z` for compatibility);
-  assets are named `tempogrant-temporary-login-X.Y.Z.zip`.
+  **`v` prefix**). The release workflow accepts `vX.Y.Z` and the pre-release forms `vX.Y.Z-alphaN`, `-betaN`,
+  `-rcN`; assets are named `tempogrant-temporary-login-X.Y.Z.zip` (pre-releases: `…-X.Y.Z-beta1.zip`).
+* 2026-12-13: release pipeline simplified. Stable tags now deploy to WordPress.org automatically as the last job of
+  the Release run (previously a separate `workflow_run` deployment gated by the repository variable
+  `WPORG_AUTO_DEPLOY`, which no longer exists); alpha and beta tags became GitHub pre-releases; plain `X.Y.Z` tags
+  are no longer accepted.
 * Database and migration logic never compare plugin version numbers: the schema uses `TEMPOGRANT_DB_VERSION` (1)
   and the upgrade from Secure Temporary Login is detected from its data.
 
@@ -243,3 +272,6 @@ above apply: `v1.0.0` (commit `d3c2cbd`) is final.
 
 Note for local clones made before 2026-12-10: their `v1.0.0` tag may still point to the retired commit `cd16edb`.
 `git fetch origin --tags --force` updates it to `d3c2cbd` (the workflows always use the remote tag).
+
+The deactivation feedback feature was developed on `feature/deactivation-feedback` and merged into `main` on
+2026-12-13; the branch was then deleted. `main` is the only development branch.
