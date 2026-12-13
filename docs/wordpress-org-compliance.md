@@ -195,8 +195,8 @@ deactivation and WP-CLI are not intercepted, and without JavaScript or `<dialog>
 |---|---|
 | Capability | Dialog only for users who can deactivate TempoGrant on that screen (`deactivate_plugin`; network admin: `manage_network_plugins`, only when network-active; nothing on a sub-site when network-active); never for temporary users. AJAX: nonce (`check_ajax_referer`), `activate_plugins` or `manage_network_plugins`, not a temporary user. |
 | Validation | Reason from a fixed list (otherwise 400, nothing sent); free text only for reasons with a text field, `sanitize_textarea_field`, 1000 characters; contact flag `'1'` only; one answer per user per minute. All output escaped. |
-| Data | Reason, text, plugin slug and version, WordPress and PHP versions, locale, multisite yes/no; with the contact checkbox, the site address and the **current user's** e-mail (shown in the checkbox label), not the site's admin e-mail. Theme not collected. Nothing stored on the site except the one-minute throttle transient. |
-| Delivery | Server answers the browser first and posts to the endpoint on `shutdown` (`fastcgi_finish_request`/`litespeed_finish_request` when available), timeout 5 s, no redirects, user agent `TempoGrant/<version>`. Endpoint errors are ignored. Waiting for the acknowledgement prevents the race in which WordPress deactivates TempoGrant before the answer arrives (observed with a fire-and-forget beacon). |
+| Data | Reason, text, the fixed plugin slug `tempogrant-temporary-login` (not derived from the install folder) and version, WordPress and PHP versions, locale, multisite yes/no; with the contact checkbox, the site address and the **current user's** e-mail (shown in the checkbox label), not the site's admin e-mail. Theme not collected. Nothing stored on the site except the one-minute throttle transient. |
+| Delivery | Server answers the browser first and posts to the endpoint on `shutdown` (`fastcgi_finish_request`/`litespeed_finish_request` when available), timeout 5 s, no redirects, user agent `TempoGrant/<version>`. Endpoint errors are ignored and its reply is not read, so nothing claims delivery: the AJAX reply is `{"status":"queued","sent":false}` when the answer will be sent, `{"status":"not_sent","sent":false}` when the throttle or the payload filter stops it, and the dialog only says “Deactivating…”. Waiting for the site's acknowledgement prevents the race in which WordPress deactivates TempoGrant before the answer arrives (observed with a fire-and-forget beacon). |
 | Assets | `deactivation-feedback.css/js` only on `plugins.php` when the dialog applies; CSS scoped to `.tempogrant-feedback`; no jQuery; RTL-safe logical properties. |
 | Control | `tempogrant_deactivation_feedback_enabled` (turns the dialog and handler off), `tempogrant_deactivation_feedback_payload` (edit or empty the data). |
 | Destination | The developer's Google Apps Script web app (shared with the developer's other plugins; rows identified by plugin slug). The token in the code is public and only filters stray requests. |
@@ -245,5 +245,25 @@ was not accessible from the test environment): 5 with plugin `tempogrant-tempora
 
 Limitations (by design): TempoGrant does not read the endpoint's reply (it ignores errors so deactivation is never
 delayed), so a rejected or rate-limited answer (shared limits: 20 per minute, 200 per hour, 50,000 rows) is lost
-silently; the endpoint and its allowlist are maintained outside this repository, and renaming the plugin folder
-changes the `plugin` value (taken from the folder name), which the allowlist would then reject.
+silently, and the plugin never tells anyone the answer was delivered; the endpoint and its allowlist are maintained
+outside this repository.
+
+### Follow-up corrections (2026-12-13, still 1.1.0)
+
+* The `plugin` field is now the fixed slug `tempogrant-temporary-login` (`Deactivation_Feedback::PLUGIN_SLUG`)
+  instead of the install folder name, so a plugin installed in a renamed folder is still accepted by the endpoint.
+* The AJAX reply no longer returns a bare success for every outcome: `status` is `queued` (will be sent once after
+  the response; delivery not confirmed) or `not_sent` (throttled, or emptied by the
+  `tempogrant_deactivation_feedback_payload` filter), and `sent` is always `false`. The browser still ignores the
+  reply and deactivates after it or after 1.5 s, so deactivation stays non-blocking.
+
+Regression tests (rebuilt 1.1.0 ZIP, local stand-in endpoint, no rows written to the sheet):
+
+| Suite | WordPress 6.2 / PHP 7.4.33 | WordPress 7.2 / PHP 8.4.28 |
+|---|---|---|
+| Lifecycle + feedback, now including the `queued` / `not_sent` replies, the emptied payload and an install in a renamed folder (sends `tempogrant-temporary-login`) | 41/41 | 41/41 |
+| Browser (dialog, Skip, Cancel, consent, keyboard, 390 px, axe) | — | 24/24 |
+| PHPCS (WPCS, PHPCompatibilityWP 7.4+) / PHP 7.4 lint of the changed file | 0 violations / clean | |
+
+Not re-run (unaffected by these changes): integration, HTTP security, multisite and upgrade suites, Plugin Check, and
+the live endpoint run (the slug value sent is unchanged for normal installs).

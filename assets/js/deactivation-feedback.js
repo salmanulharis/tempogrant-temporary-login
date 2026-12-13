@@ -2,9 +2,10 @@
  * TempoGrant – optional deactivation feedback (Plugins screen).
  *
  * Opens a dialog when TempoGrant's own "Deactivate" link is clicked. Deactivation is never blocked: "Skip &
- * deactivate" follows WordPress' link at once, and "Send & deactivate" follows it as soon as the server has
- * acknowledged the answer (1.5 seconds at most, whatever happens). Without <dialog> support, or if anything is
- * missing, the link works as usual.
+ * deactivate" follows WordPress' link at once, and "Send & deactivate" follows it as soon as the site has
+ * received the answer (1.5 seconds at most, whatever happens). Delivery to the remote service is neither awaited
+ * nor confirmed, and nothing tells the user it was. Without <dialog> support, or if anything is missing, the link
+ * works as usual.
  */
 ( function ( config ) {
 	'use strict';

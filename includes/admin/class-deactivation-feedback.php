@@ -42,6 +42,12 @@ final class Deactivation_Feedback {
 	const TOKEN = 'RObugXJsyrGIlwX4UEpXS591iPqcrkNftrZZBoWn';
 
 	/**
+	 * Plugin identifier sent with every answer: the WordPress.org slug, fixed so that the endpoint's allowlist
+	 * accepts it even when the plugin was installed in a folder with another name.
+	 */
+	const PLUGIN_SLUG = 'tempogrant-temporary-login';
+
+	/**
 	 * AJAX action and nonce action.
 	 */
 	const ACTION = 'tempogrant_deactivation_feedback';
@@ -224,7 +230,11 @@ final class Deactivation_Feedback {
 	}
 
 	/**
-	 * AJAX: validates the answer and forwards it. The browser does not wait for this response.
+	 * AJAX: validates the answer and queues it for sending after the response.
+	 *
+	 * The reply never claims delivery: the endpoint is contacted only after the browser has its answer, and its
+	 * reply is not read (so deactivation never waits for it). "status" is "queued" (will be sent once, delivery
+	 * not confirmed) or "not_sent" (throttled or emptied by the payload filter); "sent" is always false.
 	 *
 	 * @return void
 	 */
@@ -252,13 +262,18 @@ final class Deactivation_Feedback {
 		// One answer per user per minute: a repeated click or a script cannot flood the endpoint.
 		$throttle = 'tempogrant_feedback_' . get_current_user_id();
 		if ( get_transient( $throttle ) ) {
-			wp_send_json_success();
+			wp_send_json_success(
+				array(
+					'status' => 'not_sent',
+					'sent'   => false,
+				)
+			);
 		}
 		set_transient( $throttle, 1, MINUTE_IN_SECONDS );
 
 		$payload = array(
 			'token'          => self::TOKEN,
-			'plugin'         => dirname( TEMPOGRANT_BASENAME ),
+			'plugin'         => self::PLUGIN_SLUG,
 			'plugin_version' => TEMPOGRANT_VERSION,
 			'reason'         => $reason,
 			'details'        => $details,
@@ -278,12 +293,23 @@ final class Deactivation_Feedback {
 		 */
 		$payload = apply_filters( 'tempogrant_deactivation_feedback_payload', $payload );
 
-		if ( is_array( $payload ) && $payload ) {
-			$this->payload = $payload;
-			// Answer the browser first (it is waiting to deactivate), then contact the endpoint.
-			add_action( 'shutdown', array( $this, 'send' ), 0 );
+		if ( ! is_array( $payload ) || ! $payload ) {
+			wp_send_json_success(
+				array(
+					'status' => 'not_sent',
+					'sent'   => false,
+				)
+			);
 		}
-		wp_send_json_success();
+		$this->payload = $payload;
+		// Answer the browser first (it is waiting to deactivate), then contact the endpoint.
+		add_action( 'shutdown', array( $this, 'send' ), 0 );
+		wp_send_json_success(
+			array(
+				'status' => 'queued',
+				'sent'   => false,
+			)
+		);
 	}
 
 	/**
