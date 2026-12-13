@@ -29,8 +29,8 @@ Sources (read on the research date):
 | 3 | Stable version available from the directory | Req. | PASS | `Stable tag: 1.0.0` = `tags/1.0.0`. |
 | 4 | Human-readable code, public source and build tools | Req. | PASS | No minified/compiled/obfuscated code; JS/CSS shipped as written. Nothing is built, so the shipped files are the source (the GitHub repository being private does not matter). |
 | 5 | No trialware | Req. | PASS | Everything is free; no locked features. |
-| 6 | SaaS must be documented | Req. | N/A | No external service. |
-| 7 | No tracking without consent | Req. | PASS | No outbound HTTP (`wp_remote_*`, curl, sockets: none in the code). Runtime-verified: every request made while TempoGrant code is on the call stack is logged during the lifecycle suite (activation, screens, deactivation, uninstall): none. The language field gives core a local translations list, so `wp_dropdown_languages()` no longer asks api.wordpress.org (second review, item 6). |
+| 6 | SaaS must be documented | Req. | PASS | 1.1.0: one optional service (deactivation feedback via Google Apps Script), documented in readme → External services with what, when, where and the Google privacy policy and terms. |
+| 7 | No tracking without consent | Req. | PASS | 1.1.0: the only outbound request is the deactivation feedback, sent only after the administrator chooses a reason and clicks **Send & deactivate**; skipping, cancelling, bulk deactivation and WP-CLI send nothing; site address and e-mail only with the separate contact checkbox; the request uses its own user agent (core's default contains the site address). 1.0.0: no outbound HTTP (`wp_remote_*`, curl, sockets: none in the code). Runtime-verified: every request made while TempoGrant code is on the call stack is logged during the lifecycle suite (activation, screens, deactivation, uninstall): none. The language field gives core a local translations list, so `wp_dropdown_languages()` no longer asks api.wordpress.org (second review, item 6). |
 | 8 | No remote code / external updates | Req. | PASS | No update checker, no remote assets. |
 | 9 | Legal and honest | Req. | PASS | Readme states limitations honestly. |
 | 10 | No unsolicited credit links | Req. | PASS | None. |
@@ -65,8 +65,8 @@ Sources (read on the research date):
 | Licence declared and consistent | PASS | Header and readme both GPLv2-or-later. |
 | Changing active plugins | PASS | TempoGrant never changes any plugin's activation status. (Rollback deactivates only TempoGrant itself.) |
 | Interfering with another plugin | PASS (documented) | Only after an administrator approved the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), while that approved upgrade is running or after it completed, and only while that plugin is still active, TempoGrant skips that plugin's own `plugins_loaded` boot callback (`Migration::suppress_legacy()`) so two plugins never enforce the same accounts. Before approval it never interferes (regression-tested); activation status is never changed; the notice links to core's own deactivation. No guideline prohibits this. Disclosed in the readme FAQ "Does TempoGrant change other plugins?", in README.md (*Coexistence and the old plugin*) and in the submission's Additional Information. |
-| Update checker / phone home | PASS | None. |
-| External services documented | N/A | None used (readme FAQ says so). |
+| Update checker / phone home | PASS | None (the feedback request is user-initiated, see 7). |
+| External services documented | PASS | 1.1.0: readme → External services (Google Apps Script, deactivation feedback); FAQ updated. |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
 | ZIP ≤ 10 MB | PASS | 139,248 bytes, 41 files (GitHub release asset of the replaced `v1.0.0`, 2026-12-10, commit `d3c2cbd`, SHA-256 `d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169`; its files are identical to the locally tested build). |
@@ -182,3 +182,34 @@ Deployment and the permanent release rules: `docs/release-and-svn.md`.
 **Released 2026-12-13:** SVN r3865667 (`trunk/`, `tags/1.0.0`, `assets/`), deployed by the workflow from the
 unchanged `v1.0.0` release and verified file by file; the directory serves 1.0.0 and its download contains the same
 41 files. Record: `docs/release-and-svn.md` → Deployment record.
+
+## 1.1.0: optional deactivation feedback (development version on `main`, not released)
+
+Merged into `main` on 2026-12-13; not part of the published 1.0.0 package. When an administrator clicks
+TempoGrant's own Deactivate / Network Deactivate link on the Plugins screen, a dialog asks why. **Skip & deactivate**
+deactivates at once without any request; **Cancel**, × , Esc and a backdrop click keep the plugin active; **Send &
+deactivate** sends the answer and deactivates as soon as the site has acknowledged it (1.5 s at most). Bulk
+deactivation and WP-CLI are not intercepted, and without JavaScript or `<dialog>` support the link works as before.
+
+| Area | Implementation |
+|---|---|
+| Capability | Dialog only for users who can deactivate TempoGrant on that screen (`deactivate_plugin`; network admin: `manage_network_plugins`, only when network-active; nothing on a sub-site when network-active); never for temporary users. AJAX: nonce (`check_ajax_referer`), `activate_plugins` or `manage_network_plugins`, not a temporary user. |
+| Validation | Reason from a fixed list (otherwise 400, nothing sent); free text only for reasons with a text field, `sanitize_textarea_field`, 1000 characters; contact flag `'1'` only; one answer per user per minute. All output escaped. |
+| Data | Reason, text, plugin slug and version, WordPress and PHP versions, locale, multisite yes/no; with the contact checkbox, the site address and the **current user's** e-mail (shown in the checkbox label), not the site's admin e-mail. Theme not collected. Nothing stored on the site except the one-minute throttle transient. |
+| Delivery | Server answers the browser first and posts to the endpoint on `shutdown` (`fastcgi_finish_request`/`litespeed_finish_request` when available), timeout 5 s, no redirects, user agent `TempoGrant/<version>`. Endpoint errors are ignored. Waiting for the acknowledgement prevents the race in which WordPress deactivates TempoGrant before the answer arrives (observed with a fire-and-forget beacon). |
+| Assets | `deactivation-feedback.css/js` only on `plugins.php` when the dialog applies; CSS scoped to `.tempogrant-feedback`; no jQuery; RTL-safe logical properties. |
+| Control | `tempogrant_deactivation_feedback_enabled` (turns the dialog and handler off), `tempogrant_deactivation_feedback_payload` (edit or empty the data). |
+| Destination | The developer's Google Apps Script web app (shared with the developer's other plugins; rows identified by plugin slug). The token in the code is public and only filters stray requests. |
+
+Test results (exact 1.1.0 ZIP; disposable Docker sites, MariaDB 11.4; outbound requests logged and the endpoint
+answered locally):
+
+| Suite | WordPress 6.2 / PHP 7.4.33 | WordPress 7.2 / PHP 8.4.28 |
+|---|---|---|
+| Lifecycle + feedback (install, activate, dialog/asset scoping, nonce/capability/temporary-user/validation/throttle/consent/endpoint-failure/filter checks, deactivation via the real link with feedback sent at the same moment, reactivate, uninstall, debug log, outbound requests) | 39/39 | 39/39 |
+| Multisite (network activate, network screen, sub-site screen, network deactivate; per-site activation by a site administrator, site deactivation) | 14/14 | 14/14 |
+| Integration (existing) | 148/148 | 148/148 |
+| HTTP security (existing) | 88/88 | 88/88 |
+| Browser (headless Edge: open/Esc/×/Cancel/backdrop, reason fields, slow endpoint, skip sends nothing, consent, keyboard, 390 px, axe WCAG 2.1 A/AA) | — | 24/24 |
+| Plugin Check 2.2.0 (static + runtime, experimental, low severity) | — | No errors found |
+| PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8) / PHP 7.4 lint of the ZIP | 0 violations / 35 files clean | |

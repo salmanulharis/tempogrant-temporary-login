@@ -96,3 +96,18 @@ settings. Back up the database first. (Automated: `tests/upgrade-tests.sh`, `tes
 | 7.6 | Open an old bookmark `users.php?page=secure-temporary-login`. | Redirected to the TempoGrant screen. |
 | 7.7 | Rollback: reinstall Secure Temporary Login (inactive), run `wp tempogrant migration rollback`, activate Secure Temporary Login. | TempoGrant deactivated; Secure Temporary Login shows the same access, including changes made in TempoGrant. Activating TempoGrant again and approving repeats the upgrade. |
 | 7.8 | Multisite with the old plugin network-active: activate TempoGrant on one site only. | Notice: TempoGrant can take over "once it is network-activated…"; nothing moves and the old plugin keeps working. Network-activate TempoGrant and approve in Network Admin → Plugins: the upgrade completes for all sites. |
+
+## 7. Deactivation feedback (1.1.0)
+
+| # | Steps | Expected result |
+|---|---|---|
+| 7.1 | Plugins → **Deactivate** under TempoGrant. | Dialog "Before you deactivate TempoGrant"; TempoGrant still active; **Send & deactivate** disabled. |
+| 7.2 | Press Esc; reopen and click ×, **Cancel**, then outside the dialog. | Each closes the dialog; TempoGrant stays active; nothing is sent. |
+| 7.3 | Choose a reason with a text field. | Only that reason's text field appears; **Send & deactivate** becomes available. |
+| 7.4 | Fill in a reason and text, tick the contact box, click **Skip & deactivate**. | Deactivated at once; nothing is sent. |
+| 7.5 | Reactivate; choose a reason, click **Send & deactivate**. | Deactivated within about 1.5 s; one row in the feedback sheet with the reason, text and versions, no site address or e-mail. |
+| 7.6 | Repeat 7.5 a minute later with the contact box ticked. | The row contains this site's address and your own e-mail (the one shown in the checkbox label). |
+| 7.7 | Sign in with a temporary administrator link, open Plugins. | No Deactivate link and no dialog for TempoGrant. |
+| 7.8 | Multisite: network-activate; Network Admin → Plugins → **Network Deactivate**. | Dialog appears there; a sub-site's Plugins screen shows no dialog while TempoGrant is network-active. |
+| 7.9 | Bulk-deactivate TempoGrant, or `wp plugin deactivate tempogrant-temporary-login`. | Deactivates normally, no dialog, nothing sent. |
+| 7.10 | Add `add_filter( 'tempogrant_deactivation_feedback_enabled', '__return_false' );` in a must-use plugin. | No dialog; Deactivate works as in WordPress core. |

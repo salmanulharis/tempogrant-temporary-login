@@ -83,6 +83,10 @@ final class Plugin {
 		add_action( 'admin_notices', array( Migration::class, 'notices' ) );
 		add_action( 'network_admin_notices', array( Migration::class, 'notices' ) );
 		add_action( 'admin_post_tempogrant_upgrade', array( Migration::class, 'handle_upgrade_request' ) );
+		if ( is_admin() ) {
+			// Optional feedback when TempoGrant is deactivated (Plugins screen and its AJAX handler only).
+			( new Admin\Deactivation_Feedback() )->register();
+		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'tempogrant', CLI\Command::class );
 			\WP_CLI::add_command(
