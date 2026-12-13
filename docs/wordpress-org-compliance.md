@@ -159,3 +159,22 @@ and 7.2 on PHP 8.4.0, single site and subdirectory Multisite, `WP_DEBUG` + `WP_D
 Not re-run in this round (no affected code): e-mail suite; legacy import suite. Browser + accessibility suite: not
 re-run (headless browser unavailable in the test environment); the changed language field renders the same `select`
 (id, name and options verified in the HTML).
+
+## Post-approval audit (2026-12-13)
+
+The plugin was approved by the WordPress.org Plugins Team; SVN https://plugins.svn.wordpress.org/tempogrant-temporary-login
+was created with empty `trunk/`, `tags/` and `assets/` (r3865501). Before the first deployment:
+
+| Check | Result |
+|---|---|
+| Approved package = GitHub release `v1.0.0` | Remote tag `v1.0.0` → commit `d3c2cbd`; release published, not a pre-release; asset SHA-256 `d8055e00…6169` matches its `.sha256` file and GitHub's upload digest. |
+| Release ZIP = rebuild of the tag | `build/build-zip.php` at `d3c2cbd`: 41 files, identical contents. |
+| Version, Stable tag, slug, text domain | `1.0.0` in header, `TEMPOGRANT_VERSION`, `Stable tag` and changelog; folder and main file `tempogrant-temporary-login`; `Text Domain: tempogrant-temporary-login`. |
+| Review corrections preserved | No plugin file changed since `d3c2cbd` (only this checklist); integration (148/148) and HTTP security (88/88) suites, which cover review items 1–6, pass on WordPress 6.2 / PHP 7.4 and 7.2 / PHP 8.4. |
+| Plugin Check 2.2.0 (static + runtime, experimental, low severity) | No errors found (WordPress 7.2 / PHP 8.4). |
+| PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8, PHP 7.4+) | 0 violations. |
+| Lifecycle from the ZIP (install, activate, temporary sign-in, deactivate, reactivate, uninstall; debug log; outbound requests) | 14/14 on WordPress 6.2 / PHP 7.4.33 and 7.2 / PHP 8.4.28; no outbound request from TempoGrant. |
+| Assets | Icons 128/256 px + SVG, banners 772×250 and 1544×500, 8 screenshots (2560×1920) for 8 captions; unchanged since the approved tag. |
+| Deployment dry-run against the live SVN (anonymous, no commit) | 118 pending changes: 41 files in `trunk/`, `tags/1.0.0` copied from trunk, 13 files in `assets/`. |
+
+Deployment and the permanent release rules: `docs/release-and-svn.md`.

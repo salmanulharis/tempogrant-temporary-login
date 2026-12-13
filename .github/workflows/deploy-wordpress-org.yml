@@ -1,0 +1,237 @@
+# Publishes a GitHub release to the WordPress.org plugin directory (SVN): trunk/, tags/X.Y.Z/ and assets/.
+#
+# Triggers
+#   * Manual (Actions → "Deploy to WordPress.org" → Run workflow, branch main):
+#       mode dry-run      verify the release and stage the SVN changes; never commits, uses no credentials (default)
+#       mode deploy       publish the release; "confirm" must be the version, e.g. 1.0.0
+#       mode assets-dry-run   preview an update of the listing assets (banner, icon, screenshots) from main; no commit
+#       mode assets-only      update only the listing assets from main; "confirm" must be "assets"
+#   * Automatic, after the Release workflow succeeds for a stable tag pushed to main (vX.Y.Z):
+#       deploys only when the repository variable WPORG_AUTO_DEPLOY is "true"; otherwise runs a dry-run.
+#   Drafts, pre-releases (vX.Y.Z-rcN), pull requests and branch pushes never deploy.
+#
+# What is deployed is the exact content of the GitHub release ZIP, after checking it against its checksum and
+# against a rebuild of the tagged commit. Published SVN tags are never overwritten.
+#
+# Secrets (repository): SVN_USERNAME, SVN_PASSWORD (the WordPress.org SVN password). Only the deploy job, and only
+# in deploy / assets-only mode, receives them. See docs/release-and-svn.md.
+
+name: Deploy to WordPress.org
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'GitHub release tag to deploy (vX.Y.Z). Ignored for the assets modes.'
+        required: true
+        default: 'v1.0.0'
+      mode:
+        description: 'dry-run (no commit), deploy, assets-dry-run (no commit) or assets-only'
+        required: true
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - deploy
+          - assets-dry-run
+          - assets-only
+      confirm:
+        description: 'deploy: type the version (e.g. 1.0.0). assets-only: type "assets". Leave empty for dry-run.'
+        required: false
+        default: ''
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# One WordPress.org deployment at a time, never cancelled half-way.
+concurrency:
+  group: wordpress-org-svn
+  cancel-in-progress: false
+
+env:
+  PLUGIN_SLUG: tempogrant-temporary-login
+
+jobs:
+  prepare:
+    name: Verify release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Automatic runs: only a successful Release run started by a tag push in this repository.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - name: Decide what to do
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_CONFIRM: ${{ inputs.confirm }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          AUTO_DEPLOY: ${{ vars.WPORG_AUTO_DEPLOY }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" = workflow_dispatch ]; then
+            [ "${REF}" = refs/heads/main ] || { echo "::error::Run this workflow from the main branch (selected: ${REF})."; exit 1; }
+            MODE="${IN_MODE}"
+            TAG="${IN_TAG}"
+            SHA=""
+          else
+            TAG="${RUN_TAG}"
+            SHA="${RUN_SHA}"
+            if ! [[ "${TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Release run for '${TAG}' is not a stable version tag: nothing to deploy."
+              echo "mode=skip" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "${AUTO_DEPLOY:-}" = true ]; then MODE=deploy; else MODE=dry-run; fi
+          fi
+          if [ "${MODE}" = assets-only ] || [ "${MODE}" = assets-dry-run ]; then
+            if [ "${MODE}" = assets-only ] && [ "${IN_CONFIRM:-}" != assets ]; then
+              echo "::error::For assets-only, type \"assets\" in the confirm field."; exit 1
+            fi
+            TAG=""
+            VERSION=""
+          else
+            [[ "${TAG}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'${TAG}' is not a stable version tag (vX.Y.Z)."; exit 1; }
+            VERSION="${TAG#v}"
+            if [ "${EVENT}" = workflow_dispatch ] && [ "${MODE}" = deploy ] && [ "${IN_CONFIRM:-}" != "${VERSION}" ]; then
+              echo "::error::To deploy, type the version (${VERSION}) in the confirm field."; exit 1
+            fi
+          fi
+          echo "Event ${EVENT}: mode=${MODE} tag=${TAG:-none} version=${VERSION:-none}"
+          { echo "mode=${MODE}"; echo "tag=${TAG}"; echo "version=${VERSION}"; echo "sha=${SHA}"; } >> "$GITHUB_OUTPUT"
+          echo "### WordPress.org deployment: ${MODE} ${TAG}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out main
+        if: steps.plan.outputs.mode != 'skip'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the tagged commit
+        if: steps.plan.outputs.mode != 'skip' && !startsWith(steps.plan.outputs.mode, 'assets')
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          RUN_SHA: ${{ steps.plan.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git rev-parse -q --verify "refs/tags/${TAG}" > /dev/null || { echo "::error::Tag ${TAG} does not exist."; exit 1; }
+          COMMIT="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          git merge-base --is-ancestor "${COMMIT}" origin/main || { echo "::error::${TAG} (${COMMIT}) is not on main."; exit 1; }
+          if [ -n "${RUN_SHA}" ] && [ "${RUN_SHA}" != "${COMMIT}" ]; then
+            echo "::error::${TAG} now points to ${COMMIT}, but the Release run built ${RUN_SHA}."; exit 1
+          fi
+          git worktree add --detach "${RUNNER_TEMP}/source" "${COMMIT}"
+          echo "${TAG} = ${COMMIT}"
+          echo "**Tag:** \`${TAG}\` = \`${COMMIT}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up PHP (runs the tag's build script)
+        if: steps.plan.outputs.mode != 'skip' && !startsWith(steps.plan.outputs.mode, 'assets')
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: zip
+          coverage: none
+          tools: none
+
+      - name: Verify the GitHub release against a rebuild of the tag
+        if: steps.plan.outputs.mode != 'skip' && !startsWith(steps.plan.outputs.mode, 'assets')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          SOURCE_DIR: ${{ runner.temp }}/source
+          OUT_DIR: ${{ runner.temp }}/deploy
+        run: bash .github/scripts/verify-release-package.sh
+
+      - name: Collect listing assets from main (assets-only)
+        if: startsWith(steps.plan.outputs.mode, 'assets')
+        run: |
+          mkdir -p "${RUNNER_TEMP}/deploy"
+          cp -R .wordpress-org "${RUNNER_TEMP}/deploy/assets"
+          echo "**Assets:** from main at \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the verified bundle
+        if: steps.plan.outputs.mode != 'skip'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wporg-bundle
+          path: ${{ runner.temp }}/deploy
+          if-no-files-found: error
+          retention-days: 14
+
+  svn:
+    name: WordPress.org SVN (${{ needs.prepare.outputs.mode }})
+    needs: prepare
+    if: needs.prepare.outputs.mode != 'skip'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the deployment scripts from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Download the verified bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wporg-bundle
+          path: ${{ runner.temp }}/deploy
+
+      - name: Install Subversion
+        run: |
+          command -v svn > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq subversion > /dev/null; }
+          svn --version --quiet
+
+      - name: Re-check the bundle after transfer
+        if: "!startsWith(needs.prepare.outputs.mode, 'assets')"
+        run: |
+          cd "${RUNNER_TEMP}/deploy/package"
+          diff <(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sed 's#  \./#  #') ../package.sha256
+          echo "Bundle intact: $(wc -l < ../package.sha256) files."
+
+      - name: Stage and ${{ endsWith(needs.prepare.outputs.mode, 'dry-run') && 'preview (no commit)' || 'commit' }}
+        env:
+          MODE: ${{ needs.prepare.outputs.mode }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PACKAGE_DIR: ${{ runner.temp }}/deploy/package
+          ASSETS_DIR: ${{ runner.temp }}/deploy/assets
+          WORK_DIR: ${{ runner.temp }}/svn-work
+          COMMIT_MESSAGE: ${{ startsWith(needs.prepare.outputs.mode, 'assets') && 'Update listing assets from GitHub main' || format('Release {0} (GitHub {1})', needs.prepare.outputs.version, needs.prepare.outputs.tag) }}
+          # Credentials only exist in this step, and only when something is committed.
+          SVN_USERNAME: ${{ (needs.prepare.outputs.mode == 'deploy' || needs.prepare.outputs.mode == 'assets-only') && secrets.SVN_USERNAME || '' }}
+          SVN_PASSWORD: ${{ (needs.prepare.outputs.mode == 'deploy' || needs.prepare.outputs.mode == 'assets-only') && secrets.SVN_PASSWORD || '' }}
+        run: bash .github/scripts/wporg-svn-deploy.sh
+
+      - name: Directory status (informational)
+        if: needs.prepare.outputs.mode == 'deploy'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          # New releases pass WordPress.org's automated security review and a cooldown (up to about 6 hours)
+          # before the directory offers them, so the version below may still be the previous one.
+          INFO="$(curl -fsS "https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request%5Bslug%5D=${PLUGIN_SLUG}" || true)"
+          SERVED="$(printf '%s' "${INFO}" | jq -r '.version // "not yet listed"' 2>/dev/null || echo unknown)"
+          echo "Committed ${VERSION}; the directory currently serves: ${SERVED}"
+          {
+            echo ""
+            echo "Committed **${VERSION}**. The directory currently serves **${SERVED}**."
+            echo "WordPress.org reviews each release automatically before offering it; follow docs/release-and-svn.md → Release confirmation."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -260,10 +260,10 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
 5. Merge to `main`, then push a version tag — this is the only thing that triggers a release:
 
    ```bash
-   git tag v1.0.0 && git push origin v1.0.0          # stable release (commit must be on main)
-   git tag v1.0.1-rc1 && git push origin v1.0.1-rc1  # pre-release (any branch)
+   git tag vX.Y.Z && git push origin vX.Y.Z          # stable release (commit must be on main; new version only)
+   git tag vX.Y.Z-rc1 && git push origin vX.Y.Z-rc1  # pre-release (any branch; never deployed to WordPress.org)
 
-   TempoGrant tags use a `v` prefix (`v1.0.0` is the only release). The workflow also accepts plain `X.Y.Z` tags.
+   TempoGrant tags use a `v` prefix. Published tags are never moved or reused. The workflow also accepts plain X.Y.Z tags.
    ```
 
    [`.github/workflows/release.yml`](.github/workflows/release.yml) then: validates the tag format
@@ -273,11 +273,13 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
    with the right `Version:` and `Text Domain:`, no development files); and publishes a GitHub Release (marked
    *pre-release* for `-rcN`) with the ZIP, a `.sha256` checksum and notes from the readme changelog. The ZIP is
    also kept as a workflow artifact. Pushes to branches never run it. Re-running the workflow for an existing
-   release replaces its assets.
-6. WordPress.org (not automated yet): copy the ZIP contents to SVN `trunk/` and tag `tags/<version>/`.
-   Copy `.wordpress-org/` (icon, banners, screenshots) to the SVN `assets/` folder; they are never part of the
-   plugin. Their editable sources are in [`design/`](design/README.md); regenerate icons, banners and
-   screenshots with the scripts in [`tools/`](tools/README.md).
+   release never replaces it: the run fails if its ZIP would contain different files.
+6. WordPress.org: [`.github/workflows/deploy-wordpress-org.yml`](.github/workflows/deploy-wordpress-org.yml)
+   publishes the release to SVN (`trunk/`, `tags/<version>/` and the listing images from `.wordpress-org/` in
+   `assets/`), after verifying the release ZIP against its checksum and a rebuild of the tag. Manual SVN uploads are
+   not needed. Procedure, secrets, recovery and the release rules: [`docs/release-and-svn.md`](docs/release-and-svn.md).
+   Listing images are never part of the plugin; their editable sources are in [`design/`](design/README.md), and
+   the scripts in [`tools/`](tools/README.md) regenerate icons, banners and screenshots.
 
 ## Local development setup
 

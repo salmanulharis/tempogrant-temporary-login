@@ -6,7 +6,8 @@
 # TempoGrant tags carry a "v" prefix (v1.0.0 is the first release). Plain X.Y.Z tags are still accepted.
 #
 # Pushes and commits to branches never run this workflow.
-# WordPress.org SVN deployment is intentionally not part of this workflow yet.
+# WordPress.org: .github/workflows/deploy-wordpress-org.yml runs after this workflow succeeds for a stable tag.
+# A published release is never changed: a re-run only checks that its assets match the rebuild.
 
 name: Release
 
@@ -36,7 +37,7 @@ jobs:
 
     steps:
       - name: Check out the tagged commit
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Needed to verify the tag is on main.
 
@@ -84,7 +85,7 @@ jobs:
           exit "${ERR}"
 
       - name: Set up PHP 7.4 (minimum supported version)
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '7.4'
           extensions: zip
@@ -160,7 +161,7 @@ jobs:
           cat "${RUNNER_TEMP}/notes.md"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.PLUGIN_SLUG }}-${{ steps.tag.outputs.bare }}
           path: |
@@ -177,8 +178,21 @@ jobs:
           CHECKSUM: ${{ steps.build.outputs.checksum }}
         run: |
           if gh release view "${TAG}" >/dev/null 2>&1; then
-            echo "Release ${TAG} already exists: replacing its assets (re-run)."
-            gh release upload "${TAG}" "${ASSET}" "${CHECKSUM}" --clobber
+            # Re-run: a published release (and what WordPress.org received from it) is never replaced.
+            NAME="$(basename "${ASSET}")"
+            mkdir -p "${RUNNER_TEMP}/published"
+            if ! gh release download "${TAG}" --pattern "${NAME}" --dir "${RUNNER_TEMP}/published" 2>/dev/null; then
+              echo "Release ${TAG} exists without ${NAME}: uploading it."
+              gh release upload "${TAG}" "${ASSET}" "${CHECKSUM}"
+              exit 0
+            fi
+            files() { mkdir -p "$2" && unzip -q "$1" -d "$2" && (cd "$2" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum); }
+            if diff <(files "${RUNNER_TEMP}/published/${NAME}" "${RUNNER_TEMP}/a") <(files "${ASSET}" "${RUNNER_TEMP}/b"); then
+              echo "Release ${TAG} already exists and its ZIP has the same files as this build: nothing changed."
+            else
+              echo "::error::Release ${TAG} already exists with different files. Published releases are never replaced: release a new version."
+              exit 1
+            fi
           else
             FLAGS="--verify-tag"
             if [ "${PRERELEASE}" = "true" ]; then FLAGS="${FLAGS} --prerelease"; else FLAGS="${FLAGS} --latest"; fi

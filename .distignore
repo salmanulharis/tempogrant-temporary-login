@@ -18,6 +18,7 @@
 /vendor
 /README.md
 /TESTING.md
+/CLAUDE.md
 /phpcs.xml.dist
 /composer.json
 /composer.lock

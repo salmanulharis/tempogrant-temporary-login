@@ -17,4 +17,5 @@
 /reference-plugin export-ignore
 /README.md export-ignore
 /TESTING.md export-ignore
+/CLAUDE.md export-ignore
 /phpcs.xml.dist export-ignore
