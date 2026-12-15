@@ -17,7 +17,7 @@ procedure), `docs/wordpress-org-compliance.md` and `docs/security.md`.
    WordPress.org deployment.
 2. **A published version is immutable.** Never move, delete, reuse or re-point a version tag (`vX.Y.Z`), never
    replace a published GitHub release asset, never modify an SVN `tags/X.Y.Z`. Every change, however small, gets a
-   new, higher version. (`v1.0.0` = commit `d3c2cbd` is final.)
+   new, higher version. (`v1.0.0` = commit `d3c2cbd` and `v1.1.0` = commit `a5b6530` are final.)
 3. Git tags are `vX.Y.Z`; SVN tags are `X.Y.Z`. The plugin header `Version:`, `TEMPOGRANT_VERSION`, readme
    `Stable tag:` and the changelog entry must all equal the version; `build/build-zip.php` and both workflows check
    this.
@@ -33,7 +33,7 @@ procedure), `docs/wordpress-org-compliance.md` and `docs/security.md`.
 5. Never print, log or store the `SVN_USERNAME` / `SVN_PASSWORD` secrets; keep third-party actions pinned to commit
    SHAs. After changing a workflow or `.github/scripts/`, run `python3 tests/deploy/workflow-tests.py`, the SVN
    scenario tests, `actionlint` and `shellcheck` (docs/release-and-svn.md).
-6. `main` is the only long-lived branch. Published: 1.0.0. `main` currently holds the unreleased 1.1.0.
+6. `main` is the only long-lived branch. Published: 1.0.0, 1.1.0 (2026-12-15). The next change needs a new, higher version.
 
 ## Plugin rules (WordPress.org review history: keep these fixed)
 

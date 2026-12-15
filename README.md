@@ -284,8 +284,7 @@ add_filter( 'wp_mail_from', function () { return 'wordpress@example.test'; } ); 
    editable sources are in [`design/`](design/README.md), and the scripts in [`tools/`](tools/README.md)
    regenerate icons, banners and screenshots.
 
-Current state: WordPress.org and GitHub serve **1.0.0**; `main` is the unreleased development version **1.1.0**
-(optional deactivation feedback). See docs/release-and-svn.md → Published and development versions.
+Current state: WordPress.org and GitHub serve **1.1.0** (released 2026-12-15; optional deactivation feedback). See docs/release-and-svn.md → Published and development versions.
 
 ## Local development setup
 

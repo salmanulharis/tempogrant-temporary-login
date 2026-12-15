@@ -183,7 +183,7 @@ Deployment and the permanent release rules: `docs/release-and-svn.md`.
 unchanged `v1.0.0` release and verified file by file; the directory serves 1.0.0 and its download contains the same
 41 files. Record: `docs/release-and-svn.md` → Deployment record.
 
-## 1.1.0: optional deactivation feedback (development version on `main`, not released)
+## 1.1.0: optional deactivation feedback (released 2026-12-15)
 
 Merged into `main` on 2026-12-13; not part of the published 1.0.0 package. When an administrator clicks
 TempoGrant's own Deactivate / Network Deactivate link on the Plugins screen, a dialog asks why. **Skip & deactivate**
@@ -344,3 +344,27 @@ Tests (exact 1.1.0 build, disposable Docker sites):
 | PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8, 7.4+) | 0 violations |
 | Production ZIP | 44 files, allowlist only; readme in the ZIP contains the policy URL |
 | Not re-run (code unchanged) | Integration, HTTP security, multisite, upgrade, lifecycle suites, live endpoint |
+
+### Production release 1.1.0 (2026-12-15)
+
+Approved by the owner after `v1.1.0-rc.2`. The privacy policy was re-checked before the release: it now says the
+active theme is “not collected by TempoGrant – Temporary Login” and that, for TempoGrant 1.1.0 and later, the contact
+e-mail is “the email address of the administrator who is submitting the form”, so both inaccuracies recorded above
+are corrected; the other statements still match.
+
+| Package | Commit | SHA-256 | Files |
+|---|---|---|---|
+| `v1.1.0-rc.1` (pre-release) | `0079386` | `4010d3ad829787549754d2b4fcf970a587683ce06989e19a8eea433b9a31d157` | 44 |
+| `v1.1.0-rc.2` (pre-release, tested) | `4d782b7` | `217bf1bd959fe66baee418d50bdeecee3b2711375bf34fe7a96cb691dfd761d8` | 44 |
+| **`v1.1.0`** (GitHub release, Latest) | `a5b6530` | `387b0f202b66f6f10a66361340183078f48cf842ed02dc3ec08d235b2c63dd25` | 44, identical to rc.2 |
+| WordPress.org `tempogrant-temporary-login.1.1.0.zip` | SVN r3870392 | `39828a7f08b5936ddc0a8f3a4374e3e512a4095281b0c53553865a65941d8866` | 44, identical to `v1.1.0` |
+
+`a5b6530` differs from rc.2 only in `.github/workflows/release.yml` (fix for the failed first stable run; see
+docs/release-and-svn.md → Deployment record: 1.1.0), so no plugin test was repeated. Verified after deployment: SVN
+`trunk/` and `tags/1.1.0` (anonymous export) identical to the release, trunk `Stable tag: 1.1.0`, `tags/1.0.0`
+unchanged, plugin API and listing show 1.1.0 with its changelog.
+
+Pending after release: none known. The directory served 1.1.0 about two minutes after the SVN commit, so the
+automated security review did not hold it; review findings, if any, arrive by e-mail to the `techbysh` account and
+would be fixed in a new version. Not repeated: the install-from-directory smoke test (the directory ZIP has the same
+files as the tested package).

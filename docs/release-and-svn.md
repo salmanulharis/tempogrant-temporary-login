@@ -124,15 +124,31 @@ deployment on stable tags existed. It is not affected by later workflow changes.
 | Directory | At 17:17 UTC the plugin API reported version 1.0.0 (requires 6.2, tested 7.2, PHP 7.4); the listing showed the banner, icon and 8 screenshots; `downloads.wordpress.org/plugin/tempogrant-temporary-login.1.0.0.zip` (141,533 bytes, SHA-256 `d0e962a3…e246`, built by WordPress.org) contains the same 41 files as the GitHub release, byte for byte. |
 | Automatic deployment | Not used for 1.0.0 (manual run). Stable tags pushed after 2026-12-13 deploy automatically. |
 
+### Deployment record: 1.1.0 (2026-12-15)
+
+First automatic deployment (tag push → Release run → WordPress.org), approved by the owner after testing
+`v1.1.0-rc.2`.
+
+| | |
+|---|---|
+| First attempt | `v1.1.0` on `4d782b7`, Actions run [49548775615](https://github.com/salmanulharis/tempogrant-temporary-login/actions/runs/49548775615): **failed** in *Stable releases must come from main* before anything was built or published. `git fetch origin main` had no credentials (checkout with `persist-credentials: false`, private repository); this stable-only step had never run (1.0.0 was deployed manually, pre-releases skip it). No GitHub release, no SVN commit. |
+| Fix | Commit `a5b6530`: the step asks the compare API (`main...<tag commit>`, job token) instead of fetching; `behind`/`identical` pass, anything else fails. Workflow tests 60/60, actionlint (with shellcheck) clean. No plugin file changed. |
+| Re-tag (one-time exception) | With the owner's approval, the unpublished `v1.1.0` tag (object `a483b11` → `4d782b7`) was deleted and re-created on `a5b6530`, because a tag push runs the workflow of the tagged commit. Allowed only because that tag had produced no release, asset, SVN commit or download. Published tags remain immutable. |
+| Release | Actions run [49549334556](https://github.com/salmanulharis/tempogrant-temporary-login/actions/runs/49549334556): build, *Verify release package* and *WordPress.org SVN (deploy)* succeeded; main check `identical`. GitHub release `v1.1.0` (Latest) published 2026-12-15 13:19:14 UTC. |
+| Package | `tempogrant-temporary-login-1.1.0.zip`, 149,609 bytes, 44 files, SHA-256 `387b0f202b66f6f10a66361340183078f48cf842ed02dc3ec08d235b2c63dd25` (matches `.sha256` and the upload digest; rebuild of the tag identical). Its 44 files are identical, byte for byte, to the tested pre-release `v1.1.0-rc.2` (`4d782b7`, SHA-256 `217bf1bd…61d8`). |
+| SVN commit | **r3870392** by `techbysh`, 2026-12-15 13:20:02 UTC, "Release 1.1.0 (GitHub v1.1.0)": `tags/1.1.0` copied from trunk, 15 changes. Workflow read-back: trunk and `tags/1.1.0` match the package (44 files), assets match (13 files). |
+| Independent check | Anonymous `svn export -r 3870392` of `trunk/` and `tags/1.1.0`: identical to the release ZIP; trunk `Stable tag: 1.1.0`; `svn ls tags/` = `1.0.0/ 1.1.0/`; `tags/1.0.0` last changed in r3865667 (unchanged); assets MIME types `image/png` (12), `image/svg+xml` (1). |
+| Directory | At 13:22 UTC the plugin API reported version 1.1.0 (requires 6.2, tested 7.2, PHP 7.4; versions 1.0.0, 1.1.0), changelog with 1.1.0, listing page “Version 1.1.0”. `downloads.wordpress.org/plugin/tempogrant-temporary-login.1.1.0.zip` (151,903 bytes, SHA-256 `39828a7f…8866`, built by WordPress.org) contains the same 44 files as the GitHub release, byte for byte. |
+
 ## Published and development versions
 
 | | Version | Where |
 |---|---|---|
+| Published (current) | **1.1.0** | GitHub release `v1.1.0` (commit `a5b6530`, Latest), SVN `trunk/` + `tags/1.1.0` (r3870392), WordPress.org (2026-12-15). Adds the optional deactivation feedback dialog, linked to the Techbysh plugin privacy policy. |
 | Published | **1.0.0** | GitHub release `v1.0.0` (commit `d3c2cbd`), SVN `trunk/` + `tags/1.0.0` (r3865667), WordPress.org. |
-| Development | **1.1.0**, unreleased | `main`. Adds the optional deactivation feedback dialog (`includes/admin/class-deactivation-feedback.php`, `assets/js/` and `assets/css/deactivation-feedback.*`), the readme's External services section, FAQ and 1.1.0 changelog / upgrade notice, and 26 new translatable strings. Verified against the live feedback endpoint on 2026-12-13. Details and test results: `docs/wordpress-org-compliance.md` → 1.1.0. |
+| Development | none | `main` = 1.1.0 plus non-shipped files. The next change needs a new, higher version. |
 
-The version references on `main` already say 1.1.0, so `main` is ready to be tagged `v1.1.0` once approved; no tag
-exists yet. Everything else that changed since `v1.0.0` (workflows, tests, docs) is never shipped.
+Workflows, tests and docs on `main` are never shipped.
 
 ## Future releases
 
@@ -268,7 +284,8 @@ locally before the removal.
 
 The plugin was approved in December 2026 (submitted from the `techbysh` account; slug fixed as
 `tempogrant-temporary-login`); the SVN repository was created on 2026-12-13. From approval on, the release rules
-above apply: `v1.0.0` (commit `d3c2cbd`) is final.
+above apply: `v1.0.0` (commit `d3c2cbd`) and `v1.1.0` (commit `a5b6530`) are final (see the 1.1.0 record for the
+one-time re-tag of the unpublished first `v1.1.0`).
 
 Note for local clones made before 2026-12-10: their `v1.0.0` tag may still point to the retired commit `cd16edb`.
 `git fetch origin --tags --force` updates it to `d3c2cbd` (the workflows always use the remote tag).
