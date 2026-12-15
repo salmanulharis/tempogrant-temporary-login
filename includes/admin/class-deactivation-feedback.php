@@ -14,7 +14,8 @@
  * deactivation is not intercepted.
  *
  * Destination: a Google Apps Script web app of the plugin developer (techbysh) that appends the answer to a
- * Google Sheet. Disclosed in readme.txt → External services. Nothing is stored on the site.
+ * Google Sheet. Disclosed in readme.txt → External services and in the developer's privacy policy
+ * (PRIVACY_POLICY_URL), linked from the dialog. Nothing is stored on the site.
  *
  * @package TempoGrant
  */
@@ -40,6 +41,11 @@ final class Deactivation_Feedback {
 	 * Token checked by the Apps Script. It is public (this file is public) and only filters out stray requests.
 	 */
 	const TOKEN = 'RObugXJsyrGIlwX4UEpXS591iPqcrkNftrZZBoWn';
+
+	/**
+	 * The developer's privacy policy for its WordPress plugins: how the answers are used, kept and deleted.
+	 */
+	const PRIVACY_POLICY_URL = 'https://www.techbysh.com/policy/wordpress-plugins/';
 
 	/**
 	 * Plugin identifier sent with every answer: the WordPress.org slug, fixed so that the endpoint's allowlist
@@ -210,8 +216,9 @@ final class Deactivation_Feedback {
 					<p class="tempogrant-feedback__privacy">
 						<?php
 						printf(
-							/* translators: %s: link to Google's privacy policy. */
-							esc_html__( '“Send & deactivate” sends your answer, the TempoGrant, WordPress and PHP versions, the site language and whether this is a multisite network to the TempoGrant developer through Google Apps Script (%s). Nothing is stored on this site, and nothing is sent if you skip.', 'tempogrant-temporary-login' ),
+							/* translators: 1: link to the TempoGrant developer's privacy policy, 2: link to Google's privacy policy. */
+							esc_html__( '“Send & deactivate” sends your answer, the TempoGrant, WordPress and PHP versions, the site language and whether this is a multisite network to the TempoGrant developer (techbysh) through Google Apps Script. Nothing is stored on this site, and nothing is sent if you skip. How the developer uses, keeps and deletes answers: %1$s. Google: %2$s.', 'tempogrant-temporary-login' ),
+							'<a href="' . esc_url( self::PRIVACY_POLICY_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Techbysh plugin privacy policy', 'tempogrant-temporary-login' ) . '</a>',
 							'<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Google privacy policy', 'tempogrant-temporary-login' ) . '</a>'
 						);
 						?>

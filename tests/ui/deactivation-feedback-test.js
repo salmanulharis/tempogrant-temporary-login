@@ -75,6 +75,10 @@ const isOpen = ( page ) => page.evaluate( () => document.getElementById( 'tempog
 	await page.evaluate( axeSource );
 	const violations = await page.evaluate( async () => ( await window.axe.run( { include: [ '#tempogrant-feedback' ] }, { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa' ] } ) ).violations.map( ( v ) => v.id + ' (' + v.nodes.length + ')' ) );
 	check( 'axe WCAG 2.1 A/AA: no violations in the dialog', violations.length === 0, violations.join( ', ' ) );
+	const policyLinks = await page.$$eval( '.tempogrant-feedback__privacy a', ( links ) => links.map( ( a ) => ( { href: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() } ) ) );
+	const newTab = ( l ) => l && l.target === '_blank' && /noopener/.test( l.rel ) && /noreferrer/.test( l.rel );
+	check( 'privacy text links the developer\'s plugin privacy policy (new tab)', policyLinks.length === 2 && policyLinks[ 0 ].href === 'https://www.techbysh.com/policy/wordpress-plugins/' && newTab( policyLinks[ 0 ] ), JSON.stringify( policyLinks ) );
+	check( 'and Google\'s privacy policy (new tab)', policyLinks[ 1 ] && policyLinks[ 1 ].href === 'https://policies.google.com/privacy' && newTab( policyLinks[ 1 ] ) );
 
 	await page.keyboard.press( 'Escape' );
 	await sleep( 200 );

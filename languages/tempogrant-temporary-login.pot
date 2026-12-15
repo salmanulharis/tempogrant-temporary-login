@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-13T16:35:57+00:00\n"
+"POT-Creation-Date: 2026-12-15T08:23:43+00:00\n"
 "Project-Id-Version: TempoGrant – Temporary Login 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tempogrant-temporary-login\n"
 "X-Domain: tempogrant-temporary-login\n"
@@ -232,117 +232,121 @@ msgstr ""
 msgid "Their old links stop working; you can generate new ones afterwards."
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:133
+#: includes/admin/class-deactivation-feedback.php:153
 msgid "It is temporary: I am troubleshooting"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:134
+#: includes/admin/class-deactivation-feedback.php:154
 msgid "I no longer need to give temporary access"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:135
+#: includes/admin/class-deactivation-feedback.php:155
 msgid "It did not work as expected"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:135
+#: includes/admin/class-deactivation-feedback.php:155
 msgid "What went wrong?"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:136
+#: includes/admin/class-deactivation-feedback.php:156
 msgid "It caused a problem or a conflict on my site"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:136
+#: includes/admin/class-deactivation-feedback.php:156
 msgid "What happened, and with which plugin or theme?"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:137
+#: includes/admin/class-deactivation-feedback.php:157
 msgid "It is missing a feature I need"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:137
+#: includes/admin/class-deactivation-feedback.php:157
 msgid "Which feature?"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:138
+#: includes/admin/class-deactivation-feedback.php:158
 msgid "It is too hard to use"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:138
+#: includes/admin/class-deactivation-feedback.php:158
 msgid "What was confusing?"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:139
+#: includes/admin/class-deactivation-feedback.php:159
 msgid "I found a better plugin"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:139
+#: includes/admin/class-deactivation-feedback.php:159
 msgid "Which plugin?"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:140
+#: includes/admin/class-deactivation-feedback.php:160
 #: templates/admin/dialogs.php:102
 msgid "Other"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:140
+#: includes/admin/class-deactivation-feedback.php:160
 msgid "Please tell us more"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:158
+#: includes/admin/class-deactivation-feedback.php:178
 msgid "Before you deactivate TempoGrant"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:159
+#: includes/admin/class-deactivation-feedback.php:179
 msgid "Cancel and keep TempoGrant active"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:163
+#: includes/admin/class-deactivation-feedback.php:183
 msgid "If you have a moment, tell us why. It is optional: TempoGrant is deactivated either way."
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:166
+#: includes/admin/class-deactivation-feedback.php:186
 msgid "Reason for deactivating"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:175
+#: includes/admin/class-deactivation-feedback.php:195
 #: templates/admin/dialogs.php:34
 #: templates/admin/dialogs.php:38
 msgid "(optional)"
 msgstr ""
 
 #. translators: %s: the current user's e-mail address.
-#: includes/admin/class-deactivation-feedback.php:189
+#: includes/admin/class-deactivation-feedback.php:209
 #, php-format
 msgid "You may reply to me at %s. This also sends the address of this site."
 msgstr ""
 
-#. translators: %s: link to Google's privacy policy.
-#: includes/admin/class-deactivation-feedback.php:200
+#. translators: 1: link to the TempoGrant developer's privacy policy, 2: link to Google's privacy policy.
+#: includes/admin/class-deactivation-feedback.php:220
 #, php-format
-msgid "“Send & deactivate” sends your answer, the TempoGrant, WordPress and PHP versions, the site language and whether this is a multisite network to the TempoGrant developer through Google Apps Script (%s). Nothing is stored on this site, and nothing is sent if you skip."
+msgid "“Send & deactivate” sends your answer, the TempoGrant, WordPress and PHP versions, the site language and whether this is a multisite network to the TempoGrant developer (techbysh) through Google Apps Script. Nothing is stored on this site, and nothing is sent if you skip. How the developer uses, keeps and deletes answers: %1$s. Google: %2$s."
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:201
+#: includes/admin/class-deactivation-feedback.php:221
+msgid "Techbysh plugin privacy policy"
+msgstr ""
+
+#: includes/admin/class-deactivation-feedback.php:222
 msgid "Google privacy policy"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:208
+#: includes/admin/class-deactivation-feedback.php:229
 #: templates/admin/dialogs.php:257
 #: templates/admin/dialogs.php:327
 #: templates/admin/dialogs.php:341
 msgid "Cancel"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:210
+#: includes/admin/class-deactivation-feedback.php:231
 msgid "Skip & deactivate"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:211
+#: includes/admin/class-deactivation-feedback.php:232
 msgid "Deactivating…"
 msgstr ""
 
-#: includes/admin/class-deactivation-feedback.php:211
+#: includes/admin/class-deactivation-feedback.php:232
 msgid "Send & deactivate"
 msgstr ""
 

@@ -152,6 +152,7 @@ TempoGrant works without any external service. The only connection it can make i
 * **Google Apps Script** (https://script.google.com), operated by Google for the plugin developer (techbysh), who stores the answers in a Google Sheet to improve TempoGrant.
 * **When:** only when an administrator deactivates TempoGrant on the Plugins screen, chooses a reason and clicks **Send & deactivate**. **Skip & deactivate**, **Cancel**, closing the dialog, bulk deactivation and WP-CLI send nothing. Temporary users never see the dialog.
 * **What:** the chosen reason, any text typed, the TempoGrant, WordPress and PHP versions, the site language and whether the site is a multisite network. The site address and the administrator's own e-mail address are sent only if they tick "You may reply to me". Nothing is stored on your site.
+* How the developer uses, keeps and deletes the answers, and how to ask for deletion: Techbysh WordPress plugin privacy policy, https://www.techbysh.com/policy/wordpress-plugins/
 * Google privacy policy: https://policies.google.com/privacy — Google terms of service: https://policies.google.com/terms
 
 == Changelog ==

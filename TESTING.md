@@ -111,3 +111,4 @@ settings. Back up the database first. (Automated: `tests/upgrade-tests.sh`, `tes
 | 7.8 | Multisite: network-activate; Network Admin → Plugins → **Network Deactivate**. | Dialog appears there; a sub-site's Plugins screen shows no dialog while TempoGrant is network-active. |
 | 7.9 | Bulk-deactivate TempoGrant, or `wp plugin deactivate tempogrant-temporary-login`. | Deactivates normally, no dialog, nothing sent. |
 | 7.10 | Add `add_filter( 'tempogrant_deactivation_feedback_enabled', '__return_false' );` in a must-use plugin. | No dialog; Deactivate works as in WordPress core. |
+| 7.11 | In the dialog, open **Techbysh plugin privacy policy** and **Google privacy policy**. | Each opens in a new tab (https://www.techbysh.com/policy/wordpress-plugins/, https://policies.google.com/privacy); the dialog stays open and nothing is sent. |

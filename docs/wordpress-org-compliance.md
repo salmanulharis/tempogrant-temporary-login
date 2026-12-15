@@ -29,7 +29,7 @@ Sources (read on the research date):
 | 3 | Stable version available from the directory | Req. | PASS | `Stable tag: 1.0.0` = `tags/1.0.0`. |
 | 4 | Human-readable code, public source and build tools | Req. | PASS | No minified/compiled/obfuscated code; JS/CSS shipped as written. Nothing is built, so the shipped files are the source (the GitHub repository being private does not matter). |
 | 5 | No trialware | Req. | PASS | Everything is free; no locked features. |
-| 6 | SaaS must be documented | Req. | PASS | 1.1.0: one optional service (deactivation feedback via Google Apps Script), documented in readme → External services with what, when, where and the Google privacy policy and terms. |
+| 6 | SaaS must be documented | Req. | PASS | 1.1.0: one optional service (deactivation feedback via Google Apps Script), documented in readme → External services with what, when, where, the developer's plugin privacy policy (https://www.techbysh.com/policy/wordpress-plugins/, linked from the dialog too since 1.1.0-rc.2) and the Google privacy policy and terms. |
 | 7 | No tracking without consent | Req. | PASS | 1.1.0: the only outbound request is the deactivation feedback, sent only after the administrator chooses a reason and clicks **Send & deactivate**; skipping, cancelling, bulk deactivation and WP-CLI send nothing; site address and e-mail only with the separate contact checkbox; the request uses its own user agent (core's default contains the site address). 1.0.0: no outbound HTTP (`wp_remote_*`, curl, sockets: none in the code). Runtime-verified: every request made while TempoGrant code is on the call stack is logged during the lifecycle suite (activation, screens, deactivation, uninstall): none. The language field gives core a local translations list, so `wp_dropdown_languages()` no longer asks api.wordpress.org (second review, item 6). |
 | 8 | No remote code / external updates | Req. | PASS | No update checker, no remote assets. |
 | 9 | Legal and honest | Req. | PASS | Readme states limitations honestly. |
@@ -66,7 +66,7 @@ Sources (read on the research date):
 | Changing active plugins | PASS | TempoGrant never changes any plugin's activation status. (Rollback deactivates only TempoGrant itself.) |
 | Interfering with another plugin | PASS (documented) | Only after an administrator approved the upgrade from Secure Temporary Login (the plugin's own previous name, never on WordPress.org), while that approved upgrade is running or after it completed, and only while that plugin is still active, TempoGrant skips that plugin's own `plugins_loaded` boot callback (`Migration::suppress_legacy()`) so two plugins never enforce the same accounts. Before approval it never interferes (regression-tested); activation status is never changed; the notice links to core's own deactivation. No guideline prohibits this. Disclosed in the readme FAQ "Does TempoGrant change other plugins?", in README.md (*Coexistence and the old plugin*) and in the submission's Additional Information. |
 | Update checker / phone home | PASS | None (the feedback request is user-initiated, see 7). |
-| External services documented | PASS | 1.1.0: readme → External services (Google Apps Script, deactivation feedback); FAQ updated. |
+| External services documented | PASS | 1.1.0: readme → External services (Google Apps Script, deactivation feedback, Techbysh plugin privacy policy); FAQ updated. |
 | Unneeded / not-permitted files | PASS | ZIP: 41 runtime files only (see manifest in the release report). |
 | Trademarks in slug | PASS | Slug starts with the invented brand. |
 | ZIP ≤ 10 MB | PASS | 139,248 bytes, 41 files (GitHub release asset of the replaced `v1.0.0`, 2026-12-10, commit `d3c2cbd`, SHA-256 `d8055e007470008d7871a6660b946ddd2b016207c471af57d762c09dba616169`; its files are identical to the locally tested build). |
@@ -297,3 +297,50 @@ recipient (techbysh, Google Sheet) and links Google's privacy policy and terms, 
 using the same endpoint do. **Open (owner):** publish a privacy notice covering the feedback data (the reason, any
 text, the site address and e-mail when the checkbox is ticked, retention and deletion), then reference it in readme
 → External services and in the dialog.
+
+### Release candidate 1.1.0-rc.2: developer privacy policy (2026-12-15)
+
+The open item above is resolved. Techbysh published a shared privacy policy for its WordPress plugins:
+https://www.techbysh.com/policy/wordpress-plugins/ (effective 2026-12-15). It names TempoGrant
+(`tempogrant-temporary-login`) and states that 1.0.0 makes no external request and that from 1.1.0 the only one is
+the optional deactivation feedback.
+
+Changes (version stays 1.1.0):
+
+* Dialog: the privacy sentence now names the developer (techbysh) and links the Techbysh plugin privacy policy
+  (`Deactivation_Feedback::PRIVACY_POLICY_URL`, `esc_url`, new tab, `noopener noreferrer`) besides Google's. Only
+  the template changed: the AJAX handler, payload, consent checkbox, skip, throttle, nonce/capability checks and the
+  after-response sending are untouched.
+* readme → External services: link to the Techbysh policy (use, retention, deletion requests).
+* POT regenerated with WP-CLI 3.0.1 (as before): one msgid changed, one added (“Techbysh plugin privacy policy”).
+* TESTING.md 7.11 and two browser-test checks for the links.
+
+Policy checked against the code (fetched 2026-12-15):
+
+| Policy statement | TempoGrant | Result |
+|---|---|---|
+| Sent only on an explicit submit; skip, closing the form, bulk deactivation and WP-CLI send nothing; deactivation never blocked | Same (1.5 s maximum wait) | Matches |
+| Reason, typed details (≤ 1,000 characters), plugin slug and version, WordPress and PHP versions, site language, multisite | Same fields | Matches |
+| Site URL and e-mail only with the unticked-by-default opt-in checkbox, otherwise sent empty | Same | Matches |
+| Destination: Techbysh's Google Apps Script → Google Sheet; Google hosts it; no selling, no advertising | Same endpoint | Matches |
+| Retention 12 months (with contact details) / 24 months (without); deletion via info@techbysh.com within 30 days | Not in the plugin | Covered by the policy |
+| On-site data (section 3): grants, log with IP/user agent, IP anonymization option, security cookie, exporter/eraser | Same (see `Privacy`) | Matches |
+| “The name of the active theme” is sent | TempoGrant sends `active_theme` empty | **Inaccurate for TempoGrant** (over-states; owner to correct) |
+| With the checkbox, “the site's Administration Email Address” is sent | TempoGrant sends the e-mail of the user who ticks the box (shown in its label), not the site's admin e-mail | **Inaccurate for TempoGrant** (owner to correct) |
+| Button labels “Submit & Deactivate” / “Skip & Deactivate” | “Send & deactivate” / “Skip & deactivate” | Wording only |
+
+Both inaccuracies say more, or something different, than TempoGrant sends; neither under-states what is
+collected, and the dialog itself shows the exact e-mail address before it is sent. They are corrected on the policy
+page, not in the plugin.
+
+Tests (exact 1.1.0 build, disposable Docker sites):
+
+| Check | Result |
+|---|---|
+| Deactivation feedback browser suite (WordPress 7.2 / PHP 8.4.28, MariaDB 11.8, local stand-in endpoint) | 26/26 (24 previous + 2 link checks): skip sends nothing, consent, slow endpoint not awaited (1.98 s), keyboard, 390 px, axe WCAG 2.1 A/AA |
+| Request log of that run | Feedback requests: same 12 fields, `plugin` = `tempogrant-temporary-login`, `active_theme` empty, user agent `TempoGrant/1.1.0`; nothing reached script.google.com |
+| Dialog render on WordPress 6.2 / PHP 7.4.33 (`WP_DEBUG_LOG`) | Both links rendered, escaped; debug.log empty |
+| Plugin Check 2.2.0, all checks incl. runtime, experimental, low severity (WordPress 7.2 / PHP 8.4.28) | No errors found (runtime checks also run alone: none) |
+| PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8, 7.4+) | 0 violations |
+| Production ZIP | 44 files, allowlist only; readme in the ZIP contains the policy URL |
+| Not re-run (code unchanged) | Integration, HTTP security, multisite, upgrade, lifecycle suites, live endpoint |
