@@ -267,3 +267,33 @@ Regression tests (rebuilt 1.1.0 ZIP, local stand-in endpoint, no rows written to
 
 Not re-run (unaffected by these changes): integration, HTTP security, multisite and upgrade suites, Plugin Check, and
 the live endpoint run (the slug value sent is unchanged for normal installs).
+
+### Release candidate 1.1.0-rc.1 (2026-12-15)
+
+Pre-release `v1.1.0-rc.1` (annotated tag) on commit `0079386` (= `main`), published by the Release workflow
+(run 49482096315: build job succeeded, *Deploy to WordPress.org* skipped). Not deployed: no Deploy workflow run, SVN
+still has only `tags/1.0.0`, trunk `Stable tag: 1.0.0`. `v1.0.0` unchanged (tag → `d3c2cbd`, still Latest, assets of
+2026-12-10, SHA-256 `d8055e00…6169`).
+
+Asset `tempogrant-temporary-login-1.1.0-rc.1.zip`: 149,323 bytes, 44 files, SHA-256
+`4010d3ad829787549754d2b4fcf970a587683ce06989e19a8eea433b9a31d157` (matches the published `.sha256`); its files are
+identical, file by file, to the local `php build/build-zip.php` build that was audited.
+
+| Check | Result |
+|---|---|
+| Changes since `v1.0.0` | Shipped code: only the deactivation feedback (`includes/admin/class-deactivation-feedback.php`, its CSS/JS, registration in `class-plugin.php`), version bump, readme, POT. Reviewed: nonce and capability, temporary users excluded, fixed reason list, sanitized and capped text, throttle, contact data only with the checkbox, nothing sent on skip/cancel/bulk/WP-CLI, non-blocking deactivation, escaped output, disclosure in readme → External services. No blocker. |
+| Version consistency | Header `Version`, `TEMPOGRANT_VERSION`, `Stable tag`, changelog and upgrade notice all `1.1.0`; POT `Project-Id-Version` 1.1.0 and its msgids identical to a fresh `wp i18n make-pot`. |
+| ZIP contents | Allowlist only (main file, `uninstall.php`, `readme.txt`, `assets/`, `includes/`, `languages/`, `templates/`); no tests, docs, dotfiles or `CLAUDE.md`. |
+| PHPCS (WPCS 3.4.1, PHPCompatibilityWP 2.1.8, `testVersion 7.4-`) | 0 violations, whole project. PHP 7.4 lint of the shipped files: passed in the release run. |
+| Plugin Check 2.2.0, static (extracted ZIP, all checks, experimental, low severity) | No errors found. A planted unescaped `$_GET` echo in a throwaway copy was reported, so the scan was effective. |
+| Plugin Check 2.2.0, runtime (isolated Docker site: WordPress 7.2, PHP 8.4.28, MariaDB 11.8; RC ZIP installed and active, checksum verified in the container; `--require=…/plugin-check/cli.php`) | Full run and the runtime checks alone (`enqueued_scripts_size`, `enqueued_styles_size`, `enqueued_scripts_scope`, `enqueued_styles_scope`, `non_blocking_scripts`): no errors found. A canary plugin enqueuing a script on every page was flagged (`EnqueuedScriptsScope`, `NonBlockingScripts`), so the runtime environment worked. No drop-in left behind; site removed afterwards. These checks load front-end pages; the feedback assets load only on `plugins.php`, which the lifecycle and browser suites cover (above). |
+| Release workflow tests (`tests/deploy/workflow-tests.py`) | 60/60, including `-rc.N` tags (pre-release, never deployed). |
+| Not re-run (unchanged since the runs above) | Integration, HTTP security, multisite, upgrade, lifecycle and browser suites; live endpoint run. |
+
+Developer privacy policy (checked 2026-12-15): techbysh.com publishes privacy policies only for its mobile apps
+(FlipTap, Cliply, Trackpit), none of which covers WordPress plugins or the deactivation feedback;
+`/privacy-policy/` and `/privacy/` return 404. No Techbysh policy is referenced in the readme. The readme names the
+recipient (techbysh, Google Sheet) and links Google's privacy policy and terms, as the developer's other plugins
+using the same endpoint do. **Open (owner):** publish a privacy notice covering the feedback data (the reason, any
+text, the site address and e-mail when the checkbox is ticked, retention and deletion), then reference it in readme
+→ External services and in the dialog.
