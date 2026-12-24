@@ -2,6 +2,10 @@
 
 > Share access, not passwords.
 
+**Status:** published. Version 1.1.0 is available on WordPress.org as
+[TempoGrant – Temporary Login](https://wordpress.org/plugins/tempogrant-temporary-login/); GitHub releases are built
+from tags by the Release workflow.
+
 This repository **is** the plugin: the main plugin file is [`tempogrant-temporary-login.php`](tempogrant-temporary-login.php)
 at the root. Development-only files live beside it (`tests/`, `build/`, `tools/`, `design/`, `.wordpress-org/`,
 `phpcs.xml.dist`, this README, dotfiles; `reference-plugin/` is git-ignored) and are never shipped — releases are
