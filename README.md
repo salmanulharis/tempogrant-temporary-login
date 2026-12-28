@@ -295,3 +295,7 @@ Current state: WordPress.org and GitHub serve **1.1.0** (released 2026-12-15; op
 Clone the repository as `wp-content/plugins/tempogrant-temporary-login` of a **development** site; WordPress then
 loads `tempogrant-temporary-login/tempogrant-temporary-login.php`. Do **not** use “Delete” on this development
 copy — it would delete the repository. Test deletion, uninstall and upgrades with the built ZIP on separate sites.
+
+## Licence
+
+GPL-2.0-or-later, the same licence as the plugin on WordPress.org. See [LICENSE](LICENSE).
